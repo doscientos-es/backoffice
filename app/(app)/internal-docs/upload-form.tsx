@@ -11,6 +11,7 @@ import { FormRow } from '@/components/ui/form-row'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import { postFormDataWithProgress } from '@/lib/uploads/form-data'
 import { todayIsoLocal } from '@/lib/utils/date'
 
 const CATEGORIES = [
@@ -26,7 +27,10 @@ const CATEGORIES = [
 const ACCEPTED = '.pdf,.doc,.docx,.xls,.xlsx,.csv,.txt,.png,.jpg,.jpeg'
 
 /** Human message for responses that did not carry a JSON `error` (usually platform-level failures). */
-function uploadErrorMessage(status: number): string {
+function uploadErrorMessage(status: number, errorCode?: string): string {
+  if (errorCode === 'file_empty') return 'El archivo está vacío. Selecciona otro archivo.'
+  if (errorCode === 'file_too_large') return 'El archivo supera el límite de 50 MB.'
+  if (errorCode === 'file_required') return 'Selecciona un archivo.'
   if (status === 401) return 'Tu sesión ha caducado. Recarga la página e inicia sesión de nuevo.'
   if (status === 403) return 'No tienes permiso para subir documentos.'
   if (status === 413)
@@ -44,6 +48,7 @@ export function UploadForm() {
   const fileRef = useRef<HTMLInputElement>(null)
   const [fileName, setFileName] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
   // Avoid SSR/client hydration mismatch: set today's date after mount only.
   const [effectiveDate, setEffectiveDate] = useState('')
@@ -67,27 +72,42 @@ export function UploadForm() {
     formData.set('file', file)
 
     setUploading(true)
+    setUploadProgress(0)
     try {
-      const res = await fetch('/api/internal-docs/upload', {
-        method: 'POST',
-        body: formData,
-      })
-      // The body may not be JSON (e.g. platform 413/504 HTML pages), so parse defensively.
-      const json = (await res.json().catch(() => null)) as {
+      const response = await postFormDataWithProgress(
+        '/api/internal-docs/upload',
+        formData,
+        setUploadProgress,
+      )
+      let payload: unknown = null
+      try {
+        payload = JSON.parse(response.responseText) as unknown
+      } catch {
+        // Proxies can return non-JSON error responses, e.g. platform-level 413/504 pages.
+      }
+      const json = (payload && typeof payload === 'object' ? payload : null) as {
         id?: string
         error?: string
+        errorCode?: string
       } | null
 
-      if (!res.ok || !json?.id) {
-        setError(json?.error ?? uploadErrorMessage(res.status))
+      if (response.status < 200 || response.status >= 300 || !json?.id) {
+        setError(json?.error ?? uploadErrorMessage(response.status, json?.errorCode))
         return
       }
 
       router.push(`/internal-docs/${json.id}`)
-    } catch {
+    } catch (uploadError) {
+      if (uploadError instanceof Error && uploadError.name === 'AbortError') {
+        setError(
+          'La subida se interrumpió. Comprueba si el documento llegó a guardarse antes de reintentar.',
+        )
+        return
+      }
       setError('No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.')
     } finally {
       setUploading(false)
+      setUploadProgress(null)
     }
   }
 
@@ -103,6 +123,7 @@ export function UploadForm() {
             type="file"
             accept={ACCEPTED}
             className="sr-only"
+            disabled={uploading}
             onChange={(e) => setFileName(e.target.files?.[0]?.name ?? null)}
             required
           />
@@ -124,6 +145,24 @@ export function UploadForm() {
           )}
         </div>
       </FormRow>
+
+      {uploading && (
+        <div className="space-y-1" role="status" aria-live="polite">
+          <p className="text-sm text-muted-foreground">
+            {uploadProgress !== null && uploadProgress >= 100
+              ? 'Archivo enviado. Procesando en el servidor…'
+              : uploadProgress
+                ? `Subiendo archivo… ${uploadProgress}%`
+                : 'Preparando la subida…'}
+          </p>
+          <progress
+            aria-label="Progreso de subida"
+            className="h-2 w-full accent-primary"
+            max={100}
+            value={uploadProgress ?? 0}
+          />
+        </div>
+      )}
 
       <FormRow label="Nombre del documento" htmlFor="name" required>
         <Input

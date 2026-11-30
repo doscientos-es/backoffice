@@ -42,25 +42,48 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   const file = formData.get('file')
-  if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ error: 'Archivo requerido' }, { status: 400 })
+  if (!(file instanceof File)) {
+    return NextResponse.json(
+      { error: 'Archivo requerido', errorCode: 'file_required' },
+      { status: 400 },
+    )
+  }
+  if (file.size === 0) {
+    return NextResponse.json(
+      { error: 'El archivo está vacío', errorCode: 'file_empty' },
+      { status: 400 },
+    )
   }
   if (file.size > INTERNAL_DOC_MAX_SIZE_BYTES) {
-    return NextResponse.json({ error: 'El archivo supera el límite de 50 MB' }, { status: 413 })
+    return NextResponse.json(
+      { error: 'El archivo supera el límite de 50 MB', errorCode: 'file_too_large' },
+      { status: 413 },
+    )
   }
 
   const name = (formData.get('name') as string | null)?.trim()
-  if (!name) return NextResponse.json({ error: 'Nombre requerido' }, { status: 400 })
+  if (!name) {
+    return NextResponse.json(
+      { error: 'Nombre requerido', errorCode: 'name_required' },
+      { status: 400 },
+    )
+  }
 
   const rawCategory = (formData.get('category') as string | null) ?? 'other'
   if (!(INTERNAL_DOC_CATEGORIES as readonly string[]).includes(rawCategory)) {
-    return NextResponse.json({ error: 'Categoría inválida' }, { status: 400 })
+    return NextResponse.json(
+      { error: 'Categoría inválida', errorCode: 'category_invalid' },
+      { status: 400 },
+    )
   }
   const category = rawCategory as InternalDocCategory
 
   const rawVisibility = (formData.get('visibility') as string | null) ?? 'all_team'
   if (!(INTERNAL_DOC_VISIBILITIES as readonly string[]).includes(rawVisibility)) {
-    return NextResponse.json({ error: 'Visibilidad inválida' }, { status: 400 })
+    return NextResponse.json(
+      { error: 'Visibilidad inválida', errorCode: 'visibility_invalid' },
+      { status: 400 },
+    )
   }
   const visibility = rawVisibility as InternalDocVisibility
 

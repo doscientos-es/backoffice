@@ -1,3 +1,5 @@
+import { postFormDataWithProgress } from '@/lib/uploads/form-data'
+
 export async function uploadAttachment(
   file: File,
   entityType: string,
@@ -9,37 +11,30 @@ export async function uploadAttachment(
   data.set('entityType', entityType)
   data.set('entityId', entityId)
 
-  return new Promise((resolve) => {
-    const request = new XMLHttpRequest()
-    request.open('POST', '/api/attachments/upload')
-    request.upload.onprogress = (event) => {
-      if (event.lengthComputable && event.total > 0) {
-        onProgress(Math.min(100, Math.floor((event.loaded / event.total) * 100)))
-      }
+  try {
+    const response = await postFormDataWithProgress('/api/attachments/upload', data, onProgress)
+    let result: unknown = null
+    try {
+      result = JSON.parse(response.responseText) as unknown
+    } catch {
+      // Proxies can return non-JSON error responses.
     }
-    request.onload = () => {
-      let result: unknown = null
-      try {
-        result = JSON.parse(request.responseText) as unknown
-      } catch {
-        // Proxies can return non-JSON error responses.
-      }
-      const payload =
-        result && typeof result === 'object' ? (result as Record<string, unknown>) : null
-      resolve(
-        request.status >= 200 &&
-          request.status < 300 &&
-          typeof payload?.id === 'string' &&
-          payload.id
-          ? null
-          : typeof payload?.error === 'string'
-            ? payload.error
-            : 'No se pudo subir el archivo',
-      )
-    }
-    request.onerror = () =>
-      resolve('Error de red. Comprueba si el archivo se ha subido antes de reintentar.')
-    request.onabort = () => resolve('La subida se ha cancelado')
-    request.send(data)
-  })
+    const payload =
+      result && typeof result === 'object' ? (result as Record<string, unknown>) : null
+    return response.status >= 200 &&
+      response.status < 300 &&
+      typeof payload?.id === 'string' &&
+      payload.id
+      ? null
+      : typeof payload?.error === 'string'
+        ? payload.error
+        : 'No se pudo subir el archivo'
+  } catch (error) {
+    return error !== null &&
+      typeof error === 'object' &&
+      'name' in error &&
+      error.name === 'AbortError'
+      ? 'La subida se ha cancelado'
+      : 'Error de red. Comprueba si el archivo se ha subido antes de reintentar.'
+  }
 }
