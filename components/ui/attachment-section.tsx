@@ -715,7 +715,7 @@ export function AttachmentSection({
       />
       <Dialog open={driveDialogOpen} onOpenChange={setDriveDialogOpen}>
         <DialogContent>
-          <form onSubmit={submitDriveLink}>
+          <form onSubmit={(event) => void submitDriveLink(event)}>
             <DialogHeader>
               <DialogTitle>Vincular documento de Drive</DialogTitle>
               <DialogDescription>
