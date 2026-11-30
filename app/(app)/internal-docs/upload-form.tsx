@@ -53,6 +53,7 @@ export function UploadForm() {
   // Avoid SSR/client hydration mismatch: set today's date after mount only.
   const [effectiveDate, setEffectiveDate] = useState('')
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- Date is initialized after hydration to avoid an SSR mismatch.
     setEffectiveDate(todayIsoLocal())
   }, [])
 
@@ -112,10 +113,11 @@ export function UploadForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+    <form onSubmit={(event) => void handleSubmit(event)} className="flex flex-col gap-5">
       {/* File picker */}
       <FormRow label="Archivo" htmlFor="file" required>
         <div className="flex items-center gap-3">
+          {/* oxlint-disable-next-line react/forbid-elements -- The native file input exposes the selected FileList. */}
           <input
             ref={fileRef}
             id="file"
@@ -147,7 +149,7 @@ export function UploadForm() {
       </FormRow>
 
       {uploading && (
-        <div className="space-y-1" role="status" aria-live="polite">
+        <output className="block space-y-1" aria-live="polite">
           <p className="text-sm text-muted-foreground">
             {uploadProgress !== null && uploadProgress >= 100
               ? 'Archivo enviado. Procesando en el servidor…'
@@ -161,7 +163,7 @@ export function UploadForm() {
             max={100}
             value={uploadProgress ?? 0}
           />
-        </div>
+        </output>
       )}
 
       <FormRow label="Nombre del documento" htmlFor="name" required>
