@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.240",
+      "date": "2026-11-30",
+      "title": "v0.1.240",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Add file upload progress tracking and error handling"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "ea1ee3432851a6564b1bb8c63d2b3c1847c8a3f4",
+          "type": "feat",
+          "scope": "upload",
+          "breaking": false,
+          "description": "Add file upload progress tracking and error handling"
+        }
+      ]
+    },
+    {
       "version": "0.1.239",
       "date": "2026-11-27",
       "title": "v0.1.239",

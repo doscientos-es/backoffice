@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-11-30 — v0.1.240
+
+### Nuevas funciones
+
+- Add file upload progress tracking and error handling
+
 ## 2026-11-27 — v0.1.239
 
 ### Correcciones
