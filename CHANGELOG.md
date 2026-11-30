@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-11-30 — v0.1.241
+
+### Correcciones
+
+- Improve file upload form accessibility and error handling
+
 ## 2026-11-30 — v0.1.240
 
 ### Nuevas funciones

@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.241",
+      "date": "2026-11-30",
+      "title": "v0.1.241",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Improve file upload form accessibility and error handling"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "8d2628ead4c2ee2272802711f712e9725fc06c74",
+          "type": "fix",
+          "scope": "upload",
+          "breaking": false,
+          "description": "Improve file upload form accessibility and error handling"
+        }
+      ]
+    },
+    {
       "version": "0.1.240",
       "date": "2026-11-30",
       "title": "v0.1.240",
