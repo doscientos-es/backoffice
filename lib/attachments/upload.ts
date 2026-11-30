@@ -5,6 +5,7 @@ export async function uploadAttachment(
   entityType: string,
   entityId: string,
   onProgress: (percent: number) => void,
+  signal?: AbortSignal,
 ): Promise<string | null> {
   const data = new FormData()
   data.set('file', file)
@@ -12,7 +13,10 @@ export async function uploadAttachment(
   data.set('entityId', entityId)
 
   try {
-    const response = await postFormDataWithProgress('/api/attachments/upload', data, onProgress)
+    const response = await postFormDataWithProgress('/api/attachments/upload', data, {
+      onProgress,
+      signal,
+    })
     let result: unknown = null
     try {
       result = JSON.parse(response.responseText) as unknown
@@ -30,11 +34,9 @@ export async function uploadAttachment(
         ? payload.error
         : 'No se pudo subir el archivo'
   } catch (error) {
-    return error !== null &&
-      typeof error === 'object' &&
-      'name' in error &&
-      error.name === 'AbortError'
-      ? 'La subida se ha cancelado'
-      : 'Error de red. Comprueba si el archivo se ha subido antes de reintentar.'
+    const aborted =
+      error !== null && typeof error === 'object' && 'name' in error && error.name === 'AbortError'
+    if (aborted) throw error
+    return 'Error de red. Comprueba si el archivo se ha subido antes de reintentar.'
   }
 }

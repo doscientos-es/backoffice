@@ -46,6 +46,7 @@ function uploadErrorMessage(status: number, errorCode?: string): string {
 export function UploadForm() {
   const router = useRouter()
   const fileRef = useRef<HTMLInputElement>(null)
+  const uploadController = useRef<AbortController | null>(null)
   const [fileName, setFileName] = useState<string | null>(null)
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
@@ -55,6 +56,7 @@ export function UploadForm() {
   useEffect(() => {
     // oxlint-disable-next-line react/set-state-in-effect -- Date is initialized after hydration to avoid an SSR mismatch.
     setEffectiveDate(todayIsoLocal())
+    return () => uploadController.current?.abort()
   }, [])
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -72,14 +74,15 @@ export function UploadForm() {
 
     formData.set('file', file)
 
+    const controller = new AbortController()
+    uploadController.current = controller
     setUploading(true)
     setUploadProgress(0)
     try {
-      const response = await postFormDataWithProgress(
-        '/api/internal-docs/upload',
-        formData,
-        setUploadProgress,
-      )
+      const response = await postFormDataWithProgress('/api/internal-docs/upload', formData, {
+        onProgress: setUploadProgress,
+        signal: controller.signal,
+      })
       let payload: unknown = null
       try {
         payload = JSON.parse(response.responseText) as unknown
@@ -107,6 +110,7 @@ export function UploadForm() {
       }
       setError('No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo.')
     } finally {
+      if (uploadController.current === controller) uploadController.current = null
       setUploading(false)
       setUploadProgress(null)
     }
@@ -149,21 +153,31 @@ export function UploadForm() {
       </FormRow>
 
       {uploading && (
-        <output className="block space-y-1" aria-live="polite">
-          <p className="text-sm text-muted-foreground">
-            {uploadProgress !== null && uploadProgress >= 100
-              ? 'Archivo enviado. Procesando en el servidor…'
-              : uploadProgress
-                ? `Subiendo archivo… ${uploadProgress}%`
-                : 'Preparando la subida…'}
-          </p>
-          <progress
-            aria-label="Progreso de subida"
-            className="h-2 w-full accent-primary"
-            max={100}
-            value={uploadProgress ?? 0}
-          />
-        </output>
+        <div className="flex items-center justify-between gap-3">
+          <output className="block min-w-0 flex-1 space-y-1" aria-live="polite">
+            <p className="text-sm text-muted-foreground">
+              {uploadProgress !== null && uploadProgress >= 100
+                ? 'Archivo enviado. Procesando en el servidor…'
+                : uploadProgress
+                  ? `Subiendo archivo… ${uploadProgress}%`
+                  : 'Preparando la subida…'}
+            </p>
+            <progress
+              aria-label="Progreso de subida"
+              className="h-2 w-full accent-primary"
+              max={100}
+              value={uploadProgress ?? 0}
+            />
+          </output>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => uploadController.current?.abort()}
+          >
+            Cancelar subida
+          </Button>
+        </div>
       )}
 
       <FormRow label="Nombre del documento" htmlFor="name" required>

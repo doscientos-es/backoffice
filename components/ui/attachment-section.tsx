@@ -125,6 +125,7 @@ export function AttachmentSection({
     add: addUploads,
     retry: retryUpload,
     dismiss: dismissUpload,
+    cancel: cancelUploads,
   } = useAttachmentUploads(entityType, entityId, () => router.refresh())
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [deletingAll, setDeletingAll] = useState(false)
@@ -500,9 +501,14 @@ export function AttachmentSection({
           </button>
         )}
         {uploading && (
-          <p role="status" className="sr-only">
-            Subiendo {progress?.done ?? 0} de {progress?.total ?? 0} archivos
-          </p>
+          <div className="flex items-center justify-between gap-2">
+            <p role="status" className="sr-only">
+              Subiendo {progress?.done ?? 0} de {progress?.total ?? 0} archivos
+            </p>
+            <Button type="button" variant="outline" size="sm" onClick={cancelUploads}>
+              Cancelar subida
+            </Button>
+          </div>
         )}
         {uploads.length > 0 && (
           <ul aria-label="Estado de las subidas" className="space-y-2">
