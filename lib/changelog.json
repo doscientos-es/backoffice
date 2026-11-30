@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.242",
+      "date": "2026-11-30",
+      "title": "v0.1.242",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Add upload cancellation support and improve error handling"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "03237647dc3dae8912be452cc58dbf3431a7c6a4",
+          "type": "feat",
+          "scope": "upload",
+          "breaking": false,
+          "description": "Add upload cancellation support and improve error handling"
+        }
+      ]
+    },
+    {
       "version": "0.1.241",
       "date": "2026-11-30",
       "title": "v0.1.241",
