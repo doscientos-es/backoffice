@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-11-30 — v0.1.243
+
+### Correcciones
+
+- Prevent form submission from reloading the page
+
 ## 2026-11-30 — v0.1.242
 
 ### Nuevas funciones

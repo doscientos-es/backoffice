@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.243",
+      "date": "2026-11-30",
+      "title": "v0.1.243",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Prevent form submission from reloading the page"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "b1eefb5b9c967ef8d7adede7ba9f628dbabda91d",
+          "type": "fix",
+          "scope": "attachment",
+          "breaking": false,
+          "description": "Prevent form submission from reloading the page"
+        }
+      ]
+    },
+    {
       "version": "0.1.242",
       "date": "2026-11-30",
       "title": "v0.1.242",
