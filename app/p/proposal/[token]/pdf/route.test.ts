@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { DEFAULT_MAINTENANCE_OFFER } from '@/lib/proposals/maintenance'
+import { DEFAULT_PROPOSAL_LEGAL_TERMS } from '@/lib/proposals/proposal-acceptance'
 
 const state = vi.hoisted(() => ({
   isTeam: false,
@@ -163,17 +164,27 @@ describe('GET /p/proposal/[token]/pdf', () => {
 
   it('uses the requested language in preference to the lead language', async () => {
     const { GET } = await import('./route')
-    state.proposal = { ...state.proposal, leads: { language: 'ca' } }
+    state.proposal = {
+      ...state.proposal,
+      leads: { language: 'ca' },
+      legal_terms: DEFAULT_PROPOSAL_LEGAL_TERMS,
+    }
     await GET(request('?lang=en'), context)
     expect(renderProposalPdf).toHaveBeenCalledWith(
       expect.objectContaining({
         language: 'en',
+        legalTerms: expect.stringContaining('Contract, parties and scope'),
         canAccept: true,
         portalUrl: expect.stringContaining(`/p/proposal/${TOKEN}?lang=en`),
       }),
     )
     await GET(request(), context)
-    expect(renderProposalPdf).toHaveBeenLastCalledWith(expect.objectContaining({ language: 'ca' }))
+    expect(renderProposalPdf).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        language: 'ca',
+        legalTerms: expect.stringContaining('Contracte, parts i abast'),
+      }),
+    )
   })
 
   it('allows the QR on the last day of validity for a viewed proposal', async () => {
@@ -241,6 +252,21 @@ describe('GET /p/proposal/[token]/pdf', () => {
     await GET(request(), context)
     expect(renderProposalPdf).toHaveBeenCalledWith(
       expect.objectContaining({ maintenanceOffer: DEFAULT_MAINTENANCE_OFFER, items: [] }),
+    )
+  })
+
+  it('keeps the original annex in a signed PDF even when another download language is requested', async () => {
+    const { GET } = await import('./route')
+    const acceptedAt = '2026-09-10T12:34:56.000Z'
+    state.proposal = { ...state.proposal, status: 'accepted', responded_at: acceptedAt }
+    state.acceptance = {
+      accepted_at: acceptedAt,
+      document_snapshot: { proposal: { items: [], legal_terms: DEFAULT_PROPOSAL_LEGAL_TERMS } },
+    }
+
+    expect((await GET(request('?lang=en'), context)).status).toBe(200)
+    expect(renderProposalPdf).toHaveBeenCalledWith(
+      expect.objectContaining({ language: 'en', legalTerms: DEFAULT_PROPOSAL_LEGAL_TERMS }),
     )
   })
 

@@ -223,6 +223,7 @@ export async function GET(
       : effectiveProposalTerms(
           (documentSource.terms as string | null) ?? null,
           (documentSource.legal_terms as string | null) ?? null,
+          preserved || proposal.status === 'accepted' ? undefined : language,
         )
   const rawItems = Array.isArray(signedProposal?.items)
     ? signedProposal.items

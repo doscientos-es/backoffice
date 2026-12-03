@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { extractPdfPages } from '../internal-documents/pdf-text'
 import { DEFAULT_MAINTENANCE_OFFER } from './maintenance'
+import { effectiveProposalTerms } from './proposal-acceptance'
 import {
   type ProposalPdfData,
   printableMarkdown,
@@ -236,6 +237,51 @@ describe('proposal PDF helpers', () => {
       expect(text).not.toContain('FIRMADELPROVEEDOR')
       expect(pages[0]?.content).not.toMatch(/IVA no inclòs|VAT excluded/i)
       expect(text).not.toMatch(/REVISARIACCEPTARLAPROPOSTA|REVIEWANDACCEPTTHEPROPOSAL/)
+    },
+  )
+
+  it.each([
+    ['ca', 'Annex contractual', 'Contracte, parts i abast', 'Serveis recurrents'],
+    ['en', 'Contractual annex', 'Contract, parties and scope', 'Recurring services'],
+  ] as const)(
+    'renders the complete %s standard annex in the generated PDF',
+    async (language, annex, first, last) => {
+      const pdf = await renderProposalPdf({
+        language,
+        number: 'P-001',
+        title: 'Demo',
+        recipientName: 'Demo',
+        validUntil: null,
+        context: null,
+        problems: [],
+        solutions: [],
+        scopeModules: [],
+        deliverables: null,
+        acceptanceCriteria: null,
+        paymentSchedule: 'half_half',
+        paymentTerms: null,
+        changeManagementTerms: null,
+        legalTerms: effectiveProposalTerms(null, null, language),
+        maintenanceOffer: { ...DEFAULT_MAINTENANCE_OFFER, enabled: false },
+        notes: null,
+        items: [],
+        subtotal: 100,
+        taxAmount: 21,
+        total: 121,
+        portalUrl: 'https://example.test/proposal',
+        companyName: null,
+        iban: null,
+      })
+      const { pages } = await extractPdfPages(Uint8Array.from(pdf).buffer)
+      const text = pages
+        .map((page) => page.content)
+        .join(' ')
+        .replace(/\s+/g, ' ')
+
+      expect(text).toContain(annex)
+      expect(text).toContain(first)
+      expect(text).toContain(last)
+      expect(text).not.toContain('Contrato, partes y alcance')
     },
   )
 

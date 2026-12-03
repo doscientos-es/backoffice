@@ -31,6 +31,7 @@ import {
 import { scopedLogger } from '@/lib/logger'
 import { dispatchNotifications } from '@/lib/notifications/dispatch'
 import { isPortalUnlocked, unlockPortalResource } from '@/lib/portal/access'
+import { isPortalLanguage } from '@/lib/portal/language'
 import {
   CLIENT_REPORTABLE_ENGAGEMENT,
   type EngagementType,
@@ -135,6 +136,7 @@ async function acceptWithFiscal(
   signatureInput: unknown,
   fiscalInput: unknown,
   documentRevision: unknown,
+  annexLanguage: unknown,
 ): Promise<ActionResult> {
   const parsed = ProposalPortalToken.safeParse(token)
   if (!parsed.success) return { ok: false, error: 'Token inválido' }
@@ -298,6 +300,7 @@ async function acceptWithFiscal(
     parties,
     contract,
     parsedSignature.data.handwritten_signature,
+    isPortalLanguage(annexLanguage) ? annexLanguage : undefined,
   )
   const acceptedAt = new Date().toISOString()
   const requestHeaders = await headers()
@@ -444,8 +447,9 @@ export async function acceptProposal(
   signature: AcceptProposalContractSignatureType,
   fiscal?: unknown,
   documentRevision?: number,
+  annexLanguage?: string,
 ): Promise<ActionResult> {
-  return acceptWithFiscal(token, signature, fiscal, documentRevision)
+  return acceptWithFiscal(token, signature, fiscal, documentRevision, annexLanguage)
 }
 
 export async function rejectProposal(token: string, reason?: string): Promise<ActionResult> {
