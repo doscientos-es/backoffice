@@ -120,6 +120,7 @@ describe('attachment list', () => {
           entityType,
           'lead-1',
           expect.any(Function),
+          expect.any(AbortSignal),
         ),
       )
     },
@@ -602,6 +603,7 @@ describe('button upload', () => {
       'lead',
       'lead-1',
       expect.any(Function),
+      expect.any(AbortSignal),
     )
   })
 
@@ -665,7 +667,13 @@ describe('drag-and-drop', () => {
     })
 
     await waitFor(() => expect(mockRefresh).toHaveBeenCalledOnce())
-    expect(mockUpload).toHaveBeenCalledWith(file, 'lead', 'lead-1', expect.any(Function))
+    expect(mockUpload).toHaveBeenCalledWith(
+      file,
+      'lead',
+      'lead-1',
+      expect.any(Function),
+      expect.any(AbortSignal),
+    )
   })
 
   it('disables the dropzone during upload and ignores additional drops', async () => {
