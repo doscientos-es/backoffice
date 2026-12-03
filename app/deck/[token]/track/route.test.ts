@@ -4,10 +4,14 @@ const state = vi.hoisted(() => ({
   auth: { ok: false, reason: 'no_session' } as { ok: boolean; reason?: string },
   proposal: { id: 'p', status: 'sent', is_client_visible: true, portal_password_hash: 'hash' },
   unlocked: true,
+  cookieNames: [] as string[],
 }))
 const insert = vi.hoisted(() => vi.fn(async () => ({ error: null })))
 const notify = vi.hoisted(() => vi.fn())
 
+vi.mock('next/headers', () => ({
+  cookies: async () => ({ getAll: () => state.cookieNames.map((name) => ({ name })) }),
+}))
 vi.mock('@/lib/auth', () => ({ getCurrentUser: async () => state.auth }))
 vi.mock('@/lib/portal/access', () => ({ isPortalUnlocked: async () => state.unlocked }))
 vi.mock('@/lib/notifications/dispatch', () => ({ dispatchNotifications: notify }))
@@ -53,6 +57,7 @@ describe('deck slide tracking', () => {
     state.auth = { ok: false, reason: 'no_session' }
     state.proposal.is_client_visible = true
     state.unlocked = true
+    state.cookieNames = []
   })
 
   it('does not mark a teammate as a customer or notify on preview', async () => {
@@ -69,6 +74,16 @@ describe('deck slide tracking', () => {
     state.unlocked = false
     expect((await POST(request(), context)).status).toBe(404)
     expect(insert).not.toHaveBeenCalled()
+  })
+
+  it('records logged-in portal customers without treating stale sessions as visitors', async () => {
+    state.cookieNames = ['sb-project-auth-token']
+    expect((await POST(request({ ...slide, isFinal: false }), context)).status).toBe(200)
+    expect(insert).not.toHaveBeenCalled()
+
+    state.auth = { ok: false, reason: 'no_team_member' }
+    expect((await POST(request({ ...slide, isFinal: false }), context)).status).toBe(200)
+    expect(insert).toHaveBeenCalledOnce()
   })
 
   it('keeps tracking available to visitors of an unlocked public presentation', async () => {

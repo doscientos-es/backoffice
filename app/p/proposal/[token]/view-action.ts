@@ -1,9 +1,7 @@
 'use server'
 
-import { cookies } from 'next/headers'
-
-import { getCurrentUser } from '@/lib/auth'
 import { isPortalUnlocked } from '@/lib/portal/access'
+import { isExternalProposalViewer } from '@/lib/proposals/external-viewer'
 import type { ProposalViewSurface } from '@/lib/proposals/record-client-view'
 import { ProposalPortalToken } from '@/lib/schemas/proposal'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -18,13 +16,7 @@ export async function trackExternalProposalOpen(
   const parsed = ProposalPortalToken.safeParse(token)
   if (!parsed.success || (surface !== 'portal' && surface !== 'deck')) return
 
-  // A stale team session must not turn a staff visit into a buying signal.
-  // Cookies are provenance for telemetry only, never proof of access.
-  const cookieStore = await cookies()
-  if (cookieStore.getAll().some(({ name }) => /^sb-.+-auth-token(?:\.\d+)?$/.test(name))) return
-
-  const auth = await getCurrentUser()
-  if (auth.ok || auth.reason !== 'no_session') return
+  if (!(await isExternalProposalViewer())) return
 
   const admin = createAdminClient()
   const { data: proposal } = await admin

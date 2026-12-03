@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
-import { getCurrentUser } from '@/lib/auth'
 import { scopedLogger } from '@/lib/logger'
 import { dispatchNotifications } from '@/lib/notifications/dispatch'
 import { isPortalUnlocked } from '@/lib/portal/access'
 import { recordProposalEngagement } from '@/lib/proposals/engagement'
+import { isExternalProposalViewer } from '@/lib/proposals/external-viewer'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 const log = scopedLogger('deck.track')
@@ -33,8 +33,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const parsed = Body.safeParse(json)
   if (!parsed.success) return NextResponse.json({ ok: false }, { status: 400 })
 
-  const auth = await getCurrentUser()
-  if (auth.ok || auth.reason !== 'no_session') return NextResponse.json({ ok: true })
+  if (!(await isExternalProposalViewer())) return NextResponse.json({ ok: true })
 
   const admin = createAdminClient()
 

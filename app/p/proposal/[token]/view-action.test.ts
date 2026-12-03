@@ -54,6 +54,13 @@ describe('external proposal opens', () => {
     },
   )
 
+  it('records an authenticated customer from the client portal', async () => {
+    state.auth = { ok: false, reason: 'no_team_member' }
+    state.cookieNames = ['sb-project-auth-token.0']
+    await trackExternalProposalOpen(token, 'portal')
+    expect(trackProposalView).toHaveBeenCalledOnce()
+  })
+
   it('does not treat team sessions or unavailable authentication as customer visits', async () => {
     state.auth = { ok: true }
     await trackExternalProposalOpen(token, 'portal')
