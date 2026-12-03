@@ -71,6 +71,6 @@ describe('uploadAttachment', () => {
     expect(await failed).toContain('Comprueba si el archivo se ha subido')
     const aborted = uploadAttachment(file, 'lead', '1', vi.fn())
     FakeRequest.last.onabort?.()
-    expect(await aborted).toBe('La subida se ha cancelado')
+    await expect(aborted).rejects.toMatchObject({ name: 'AbortError' })
   })
 })
