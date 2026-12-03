@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.246",
+      "date": "2026-12-03",
+      "title": "v0.1.246",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Avisar solo de aperturas públicas reales (#10)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "7caaf2290686159b9f2768031ecd48b72d9de820",
+          "type": "fix",
+          "scope": "proposals",
+          "breaking": false,
+          "description": "Avisar solo de aperturas públicas reales (#10)"
+        }
+      ]
+    },
+    {
       "version": "0.1.245",
       "date": "2026-12-03",
       "title": "v0.1.245",
