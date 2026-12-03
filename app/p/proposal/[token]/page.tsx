@@ -253,7 +253,7 @@ export default async function PortalProposalPage({
   const solutions = parseKeyPoints(proposal.solutions)
   const terms = (proposal.terms as string | null) ?? null
   const legalTerms = (proposal.legal_terms as string | null) ?? null
-  const contractualAnnex = effectiveProposalTerms(terms, legalTerms)
+  const contractualAnnex = effectiveProposalTerms(terms, legalTerms, portalLanguage)
   const scopeModules = parseScopeModules(proposal.scope_modules)
   const timeline = parseTimeline(proposal.timeline)
   const developmentApproach = ((proposal.development_approach as string | null) ?? '').trim()

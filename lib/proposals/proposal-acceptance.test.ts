@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  DEFAULT_PROPOSAL_LEGAL_TERMS,
   effectiveProposalTerms,
   proposalAcceptanceHash,
   proposalAcceptanceSnapshot,
@@ -33,6 +34,32 @@ describe('proposal acceptance terms', () => {
     expect(effectiveProposalTerms('Condición particular', 'Anexo personalizado')).toBe(
       'Condición particular\n\nAnexo personalizado',
     )
+  })
+
+  it.each([
+    ['es', 'Contrato, partes y alcance'],
+    ['ca', 'Contracte, parts i abast'],
+    ['en', 'Contract, parties and scope'],
+  ] as const)(
+    'uses the entire standard annex in %s without replacing particular terms',
+    (language, title) => {
+      const terms = effectiveProposalTerms(
+        'Condición particular',
+        DEFAULT_PROPOSAL_LEGAL_TERMS,
+        language,
+      )
+
+      expect(terms).toContain(`Condición particular\n\n1. **${title}.**`)
+      expect(Array.from(terms.matchAll(/^(\d+)\. \*\*/gm), (match) => Number(match[1]))).toEqual(
+        Array.from({ length: 17 }, (_, index) => index + 1),
+      )
+    },
+  )
+
+  it('does not replace a modified or historical annex with the current translation', () => {
+    const custom = DEFAULT_PROPOSAL_LEGAL_TERMS.replace('10 días hábiles', '5 días hábiles')
+
+    expect(effectiveProposalTerms(null, custom, 'en')).toBe(custom)
   })
 
   it('includes the development approach in the signed document and its hash', () => {

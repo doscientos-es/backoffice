@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.245",
+      "date": "2026-12-03",
+      "title": "v0.1.245",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Localize the standard contractual annex (#8)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "e2b0d3a0dd84fdd0fa58fcf910a2c20db3088e5e",
+          "type": "fix",
+          "scope": "proposals",
+          "breaking": false,
+          "description": "Localize the standard contractual annex (#8)"
+        }
+      ]
+    },
+    {
       "version": "0.1.243",
       "date": "2026-11-30",
       "title": "v0.1.243",

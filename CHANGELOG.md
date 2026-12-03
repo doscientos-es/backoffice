@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-03 — v0.1.245
+
+### Correcciones
+
+- Localize the standard contractual annex (#8)
+
 ## 2026-11-30 — v0.1.243
 
 ### Correcciones

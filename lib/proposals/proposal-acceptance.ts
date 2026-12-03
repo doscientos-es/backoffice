@@ -1,6 +1,9 @@
 import { createHash } from 'node:crypto'
 
+import type { PortalLanguage } from '@/lib/portal/language'
+
 import type { HandwrittenSignature } from './handwritten-signature'
+import { PROPOSAL_LEGAL_TERMS_CA, PROPOSAL_LEGAL_TERMS_EN } from './proposal-legal-translations'
 
 export const PROPOSAL_ACCEPTANCE_VERSION = 'doscientos-proposal-acceptance-v6'
 
@@ -87,9 +90,34 @@ type ProposalAcceptanceItem = {
   discount_reason?: string | null
 }
 
-export function effectiveProposalTerms(terms: string | null, legalTerms?: string | null): string {
+const DEFAULT_LEGAL_TERMS_BY_LANGUAGE = {
+  es: DEFAULT_PROPOSAL_LEGAL_TERMS,
+  ca: PROPOSAL_LEGAL_TERMS_CA,
+  en: PROPOSAL_LEGAL_TERMS_EN,
+} satisfies Record<PortalLanguage, string>
+
+function resolveStandardProposalLegalTerms(
+  legalTerms: string | null | undefined,
+  language: PortalLanguage,
+): string {
+  const stored = legalTerms?.trim()
+  // Existing proposals store a copy of the Spanish default. Never substitute
+  // a custom annex or an older, materially different standard template.
+  if (!stored || stored.replace(/\r\n/g, '\n') === DEFAULT_PROPOSAL_LEGAL_TERMS) {
+    return DEFAULT_LEGAL_TERMS_BY_LANGUAGE[language]
+  }
+  return stored
+}
+
+export function effectiveProposalTerms(
+  terms: string | null,
+  legalTerms?: string | null,
+  language?: PortalLanguage,
+): string {
   const particularTerms = terms?.trim()
-  const generalTerms = legalTerms?.trim() || DEFAULT_PROPOSAL_LEGAL_TERMS
+  const generalTerms = language
+    ? resolveStandardProposalLegalTerms(legalTerms, language)
+    : legalTerms?.trim() || DEFAULT_PROPOSAL_LEGAL_TERMS
   return particularTerms ? `${particularTerms}\n\n${generalTerms}` : generalTerms
 }
 
@@ -101,6 +129,7 @@ export function proposalAcceptanceSnapshot(
   parties: { provider: ProposalAcceptanceParty; client: ProposalAcceptanceParty } | null = null,
   contract: ProposalAcceptanceContract | null = null,
   handwrittenSignature?: HandwrittenSignature,
+  annexLanguage?: PortalLanguage,
 ) {
   return {
     version: PROPOSAL_ACCEPTANCE_VERSION,
@@ -137,7 +166,9 @@ export function proposalAcceptanceSnapshot(
       maintenance_options: proposal.maintenance_options ?? null,
       maintenance_selected_plan_id: null,
       terms: proposal.terms ?? null,
-      legal_terms: (proposal.legal_terms as string | null) ?? DEFAULT_PROPOSAL_LEGAL_TERMS,
+      legal_terms: annexLanguage
+        ? resolveStandardProposalLegalTerms(proposal.legal_terms as string | null, annexLanguage)
+        : ((proposal.legal_terms as string | null) ?? DEFAULT_PROPOSAL_LEGAL_TERMS),
       notes: proposal.notes ?? null,
       // Only present when a whole-proposal discount exists, so snapshots (and
       // their hashes) of undiscounted proposals stay unchanged.
