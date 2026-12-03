@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { notFound, redirect } from 'next/navigation'
 
 import { resolveRecipientLogo } from '@/app/p/proposal/[token]/_lib/recipient-logo'
+import { trackProposalView } from '@/app/p/proposal/[token]/_lib/track-view'
 import { getCurrentUser } from '@/lib/auth'
 import type { BillingCycle } from '@/lib/finance'
 import { scopedLogger } from '@/lib/logger'
@@ -10,7 +10,6 @@ import { isPortalUnlocked } from '@/lib/portal/access'
 import { resolvePortalLanguage } from '@/lib/portal/language'
 import { type KeyPoint, parseKeyPoints } from '@/lib/proposals/key-points'
 import { proposalTr } from '@/lib/proposals/public-copy'
-import { insertPageViewEvent, recordClientProposalView } from '@/lib/proposals/record-client-view'
 import { type PaymentSchedule, parseScopeModules, type ScopeModule } from '@/lib/proposals/scope'
 import { parseTimeline, type TimelineItem } from '@/lib/proposals/timeline'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -75,10 +74,10 @@ export async function generateMetadata({
   searchParams,
 }: {
   params: Promise<{ token: string }>
-  searchParams: Promise<{ lang?: string }>
+  searchParams: Promise<{ lang?: string; preview?: string }>
 }): Promise<Metadata> {
   const { token } = await params
-  const { lang } = await searchParams
+  const { lang, preview } = await searchParams
   const admin = createAdminClient()
   const { data } = await admin
     .from('proposals')
@@ -99,7 +98,8 @@ export async function generateMetadata({
   const canRead =
     data &&
     (auth.ok ||
-      (data.status !== 'draft' &&
+      (preview !== '1' &&
+        data.status !== 'draft' &&
         data.is_client_visible !== false &&
         (await isPortalUnlocked(token, data.portal_password_hash as string | null))))
   if (!data || !canRead) {
@@ -122,10 +122,10 @@ export default async function DeckPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>
-  searchParams: Promise<{ lang?: string }>
+  searchParams: Promise<{ lang?: string; preview?: string }>
 }) {
   const { token } = await params
-  const { lang } = await searchParams
+  const { lang, preview } = await searchParams
   const admin = createAdminClient()
 
   // Resolve auth first so team members can preview drafts.
@@ -147,7 +147,7 @@ export default async function DeckPage({
   }
 
   // Drafts are only accessible to authenticated team members.
-  if (!proposal || (proposal.status === 'draft' && !isTeam)) notFound()
+  if (!proposal || ((proposal.status === 'draft' || preview === '1') && !isTeam)) notFound()
 
   if (!isTeam) {
     if (proposal.is_client_visible === false) notFound()
@@ -191,47 +191,8 @@ export default async function DeckPage({
           .is('deleted_at', null)
       : { data: [] }
 
-  // Bump status from 'sent' to 'viewed' on the first external (client) open
-  // of the deck. Team previews and drafts never transition the status.
-  if (!isTeam && !isDraft && proposal.status === 'sent') {
-    await admin
-      .from('proposals')
-      .update({ status: 'viewed', viewed_at: new Date().toISOString() })
-      .eq('id', proposal.id as string)
-      .eq('status', 'sent')
-  }
-
-  // Best-effort page-level view tracking. Skipped for draft previews.
-  if (!isDraft) {
-    try {
-      const h = await headers()
-      const forwarded = h.get('x-forwarded-for')
-      const ip = forwarded ? forwarded.split(',')[0]?.trim() : (h.get('x-real-ip') ?? null)
-      const userAgent = h.get('user-agent')
-      const inserted = await insertPageViewEvent({
-        proposalId: proposal.id as string,
-        viewerType: isTeam ? 'team' : 'client',
-        teamMemberId: isTeam ? auth.user.id : null,
-        surface: 'deck',
-        ip: ip ?? null,
-        userAgent,
-      })
-      if (!isTeam && inserted) {
-        await recordClientProposalView(
-          {
-            id: proposal.id as string,
-            number: (proposal.number as string | null) ?? null,
-            title: (proposal.title as string | null) ?? null,
-            lead_id: (proposal.lead_id as string | null) ?? null,
-            client_id: (proposal.client_id as string | null) ?? null,
-            created_by: (proposal.created_by as string | null) ?? null,
-          },
-          'deck',
-        )
-      }
-    } catch (err) {
-      log.warn({ err, proposalId: proposal.id }, 'deck_view_insert_failed')
-    }
+  if (!isDraft && isTeam) {
+    await trackProposalView({ proposal, isTeam, teamMemberId: auth.user.id, surface: 'deck' })
   }
 
   const client = (
@@ -296,6 +257,7 @@ export default async function DeckPage({
       token={token}
       isDraft={isDraft}
       language={language}
+      trackPublicOpen={!isDraft && !isTeam}
     />
   )
 }

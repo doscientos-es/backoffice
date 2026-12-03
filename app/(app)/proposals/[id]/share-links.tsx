@@ -124,7 +124,11 @@ function ShareLinkRow({
   }
 
   const handleOpen = () => {
-    window.open(path, '_blank', 'noopener,noreferrer')
+    window.open(
+      `${path}${path.includes('?') ? '&' : '?'}preview=1`,
+      '_blank',
+      'noopener,noreferrer',
+    )
   }
 
   const handleShare = async () => {
@@ -224,8 +228,8 @@ function ShareLinkRow({
           variant="ghost"
           size="icon-sm"
           onClick={handleOpen}
-          aria-label="Abrir en pestaña nueva"
-          title="Abrir en pestaña nueva"
+          aria-label="Vista previa en pestaña nueva"
+          title="Vista previa en pestaña nueva"
         >
           <ExternalLink className="size-3.5" />
         </Button>

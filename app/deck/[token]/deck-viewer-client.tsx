@@ -14,6 +14,7 @@ import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import { VisibleProposalOpen } from '@/app/p/proposal/[token]/_components/visible-proposal-open'
 import type { PortalLanguage } from '@/lib/portal/language'
 import { proposalTr } from '@/lib/proposals/public-copy'
 
@@ -37,6 +38,7 @@ export function DeckViewer({
   token,
   isDraft = false,
   language = 'es',
+  trackPublicOpen = false,
 }: {
   proposal: DeckProposal
   items: DeckProposalItem[]
@@ -44,6 +46,7 @@ export function DeckViewer({
   token: string
   isDraft?: boolean
   language?: PortalLanguage
+  trackPublicOpen?: boolean
 }) {
   const tr = proposalTr(language)
   const shortcuts = [
@@ -110,7 +113,7 @@ export function DeckViewer({
   // Slide tracking
   useEffect(() => {
     const slide = slides[current]
-    if (!slide) return
+    if (!trackPublicOpen || !slide) return
     const t = setTimeout(() => {
       fetch(`/deck/${token}/track`, {
         method: 'POST',
@@ -124,7 +127,7 @@ export function DeckViewer({
       }).catch(() => {})
     }, 800)
     return () => clearTimeout(t)
-  }, [current, token, total, slides])
+  }, [current, token, total, slides, trackPublicOpen])
 
   // Auto-hide controls
   const resetHideTimer = useCallback(() => {
@@ -260,6 +263,7 @@ export function DeckViewer({
 
   return (
     <main className="deck-root">
+      {trackPublicOpen ? <VisibleProposalOpen token={token} surface="deck" /> : null}
       {isDraft && (
         <div className="no-print fixed inset-x-0 top-0 z-9999 flex items-center justify-center gap-2 bg-amber-400 px-4 py-1.5 text-xs font-semibold text-amber-950">
           <span className="tracking-wider uppercase">{tr('Borrador', 'Esborrany', 'Draft')}</span>

@@ -58,6 +58,32 @@ describe('ShareLinks', () => {
     )
   })
 
+  it('opens a private preview without changing the links that are copied or shared', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    try {
+      render(
+        <ShareLinks
+          token="public-token"
+          proposalTitle="Demo"
+          portalViewedAt={null}
+          deckViewedAt={null}
+        />,
+      )
+      for (const button of screen.getAllByRole('button', {
+        name: 'Vista previa en pestaña nueva',
+      })) {
+        fireEvent.click(button)
+      }
+      expect(open.mock.calls.map(([url]) => url)).toEqual([
+        '/p/proposal/public-token?preview=1',
+        '/p/proposal/public-token?view=summary&preview=1',
+        '/deck/public-token?preview=1',
+      ])
+    } finally {
+      open.mockRestore()
+    }
+  })
+
   it('does not allow sharing draft proposal links', () => {
     render(
       <ShareLinks
