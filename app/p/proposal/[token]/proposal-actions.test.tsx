@@ -65,6 +65,7 @@ describe('ProposalActions', () => {
         },
         undefined,
         2,
+        'es',
       ),
     )
     expect(await screen.findByText('Propuesta firmada y aceptada. Gracias.')).toBeDefined()
@@ -128,6 +129,7 @@ describe('ProposalActions', () => {
           expect.objectContaining({ client_capacity: 'consumer', consumer_early_start: early }),
           undefined,
           2,
+          'es',
         ),
       )
     },
@@ -169,6 +171,7 @@ describe('ProposalActions', () => {
         expect.objectContaining({ client_capacity: 'consumer', consumer_early_start: false }),
         undefined,
         2,
+        'es',
       ),
     )
   })

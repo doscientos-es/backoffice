@@ -180,8 +180,8 @@ let rejectProposal: typeof RejectProposalAction
 
 beforeAll(async () => {
   const actions = await import('./actions')
-  acceptProposal = (token, signature, fiscal, revision = 1) =>
-    actions.acceptProposal(token, signature, fiscal, revision)
+  acceptProposal = (token, signature, fiscal, revision = 1, annexLanguage) =>
+    actions.acceptProposal(token, signature, fiscal, revision, annexLanguage)
   initiateProposalPayment = actions.initiateProposalPayment
   rejectProposal = actions.rejectProposal
 }, 30_000)
@@ -313,6 +313,20 @@ describe('portal proposal actions', () => {
     expect(createProposalDraftInvoices).toHaveBeenCalledWith(expect.anything(), 'p1', null)
     expect(notifyInvoiceDraftsReady).toHaveBeenCalledWith(expect.anything(), 'p1', [])
     expect(revalidatePath).toHaveBeenCalledWith(`/p/proposal/${VALID_TOKEN}`)
+  })
+
+  it('records the annex that the signer read in the selected language', async () => {
+    state.fetchResult = {
+      data: { id: 'p1', status: 'sent', lead_id: null, client_id: 'c1', clients: COMPLETE_CLIENT },
+      error: null,
+    }
+
+    await expect(acceptProposal(VALID_TOKEN, SIGNATURE, undefined, 1, 'ca')).resolves.toEqual({
+      ok: true,
+    })
+    expect(state.lastRpc?.args.p_document_snapshot).toMatchObject({
+      proposal: { legal_terms: expect.stringContaining('Contracte, parts i abast') },
+    })
   })
 
   it('accepts without requesting fiscal data when lead and billing record are both linked', async () => {

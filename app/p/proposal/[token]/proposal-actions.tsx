@@ -304,6 +304,7 @@ export function ProposalActions({
       },
       fiscalData,
       documentRevision,
+      language,
     )
     if (res.ok) setAccepted(true)
     else feedback.setError(res.error)
