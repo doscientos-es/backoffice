@@ -33,10 +33,9 @@ vi.mock('next/navigation', () => ({
   },
 }))
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }))
-vi.mock('@/lib/proposals/record-client-view', () => ({
-  insertPageViewEvent: vi.fn(async () => false),
-  recordClientProposalView: vi.fn(),
-}))
+vi.mock('@/app/p/proposal/[token]/_lib/track-view', () => ({ trackProposalView: vi.fn() }))
+
+import { trackProposalView } from '@/app/p/proposal/[token]/_lib/track-view'
 
 import DeckPage, { generateMetadata } from './page'
 
@@ -85,6 +84,8 @@ describe('deck access', () => {
       leads: { name: 'Ana', company: 'Empresa ficticia', email: null },
     }
     const page = await DeckPage(input)
+    expect(page.props.trackPublicOpen).toBe(true)
+    expect(trackProposalView).not.toHaveBeenCalled()
     expect(page.props.proposal).toMatchObject({
       client_name: 'Empresa ficticia',
       client_logo_url: 'https://example.test/logo.png',

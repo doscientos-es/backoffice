@@ -8,21 +8,25 @@ import { createAdminClient } from '@/lib/supabase/admin'
 
 const log = scopedLogger('portal.proposal')
 
+import type { ProposalViewSurface } from '@/lib/proposals/record-client-view'
+
 type TrackedRow = Record<string, unknown> & { id: unknown }
 
 /**
- * View tracking is best-effort, so it runs after the response is sent instead of
- * blocking the render. Callers must skip draft previews. Request headers are read
+ * View tracking is best-effort and runs after the response. Only teammates may
+ * call this from a page render; external opens must originate from a visible page. Request headers are read
  * here because they are not available inside `after`.
  */
 export async function trackProposalView({
   proposal,
   isTeam,
   teamMemberId,
+  surface = 'portal',
 }: {
   proposal: TrackedRow
   isTeam: boolean
   teamMemberId: string | null
+  surface?: ProposalViewSurface
 }) {
   const h = await headers()
   const forwarded = h.get('x-forwarded-for')
@@ -54,14 +58,15 @@ export async function trackProposalView({
         proposalId: tracked.id,
         viewerType: isTeam ? 'team' : 'client',
         teamMemberId,
-        surface: 'portal',
+        surface,
         ip: ip ?? null,
         userAgent,
       })
       if (!isTeam && inserted) {
-        const visit = await recordClientProposalView(tracked, 'portal')
+        const visit = await recordClientProposalView(tracked, surface)
         // Coming back after hours is a buying signal: heat up the lead.
-        if (visit === 'return') await recordProposalEngagement(tracked, 'return_visit')
+        if (surface === 'portal' && visit === 'return')
+          await recordProposalEngagement(tracked, 'return_visit')
       }
     } catch (err) {
       log.warn({ err, proposalId: tracked.id }, 'proposal_view_insert_failed')

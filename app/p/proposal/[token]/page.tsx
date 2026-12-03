@@ -47,6 +47,7 @@ import { ResponseArea } from './_components/response-area'
 import { DevelopmentApproachSection, ScopeSection } from './_components/scope-section'
 import { TeamSection } from './_components/team-section'
 import { NotesSection, SpecsSection, TermsSection } from './_components/terms-section'
+import { VisibleProposalOpen } from './_components/visible-proposal-open'
 import { ProposalWhatsAppWidget } from './_components/whatsapp-widget'
 import { getPortalCopy, getStatusLabel, makeTr } from './_lib/i18n'
 import { loadProposalData } from './_lib/load-proposal-data'
@@ -72,10 +73,16 @@ export default async function PortalProposalPage({
   searchParams,
 }: {
   params: Promise<{ token: string }>
-  searchParams: Promise<{ success?: string; error?: string; lang?: string; view?: string }>
+  searchParams: Promise<{
+    success?: string
+    error?: string
+    lang?: string
+    view?: string
+    preview?: string
+  }>
 }) {
   const { token } = await params
-  const { success, error, lang, view } = await searchParams
+  const { success, error, lang, view, preview } = await searchParams
   const admin = createAdminClient()
 
   // Auth and proposal lookup are independent, so run them together. Auth decides
@@ -102,6 +109,7 @@ export default async function PortalProposalPage({
     log.error({ token }, 'portal_proposal_not_found — query returned null')
     notFound()
   }
+  if (preview === '1' && !isTeam) notFound()
   if (proposal.status === 'draft' && !isTeam) {
     log.warn({ proposalId: proposal.id, status: proposal.status }, 'portal_draft_blocked_non_team')
     notFound()
@@ -145,13 +153,11 @@ export default async function PortalProposalPage({
     team,
   } = await loadProposalData(proposal)
 
-  if (!isDraft) {
-    await trackProposalView({
-      proposal,
-      isTeam,
-      teamMemberId: auth.ok ? auth.user.id : null,
-    })
+  if (!isDraft && isTeam) {
+    await trackProposalView({ proposal, isTeam, teamMemberId: auth.user.id })
   }
+  const visibleOpen =
+    !isDraft && !isTeam ? <VisibleProposalOpen token={token} surface="portal" /> : null
 
   const client = (
     proposal as unknown as {
@@ -310,6 +316,7 @@ export default async function PortalProposalPage({
         maintenanceOffer={maintenanceOffer}
         canRespond={canRespond}
         isDraft={isDraft}
+        trackPublicOpen={!isDraft && !isTeam}
       />
     )
   }
@@ -358,6 +365,7 @@ export default async function PortalProposalPage({
     <div
       className={`mx-auto flex w-full max-w-4xl flex-col gap-8 px-4 pt-4 sm:px-6 ${canRespond ? 'pb-24 lg:pb-16' : 'pb-16'}`}
     >
+      {visibleOpen}
       {isDraft && (
         <div className="flex items-center justify-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-800 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
           <span className="tracking-wider uppercase">{copy.draft}</span>

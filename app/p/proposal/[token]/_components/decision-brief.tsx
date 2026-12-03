@@ -7,6 +7,7 @@ import type { ScopeModule } from '@/lib/proposals/scope'
 import { billingCycleText, makeTr, type PortalLanguage } from '../_lib/i18n'
 import type { ProposalItem } from '../_lib/types'
 import { ShareDecisionBrief } from './share-decision-brief'
+import { VisibleProposalOpen } from './visible-proposal-open'
 
 type Props = {
   token: string
@@ -23,6 +24,7 @@ type Props = {
   maintenanceOffer: MaintenanceOffer
   canRespond: boolean
   isDraft: boolean
+  trackPublicOpen?: boolean
 }
 
 export function DecisionBrief({
@@ -40,6 +42,7 @@ export function DecisionBrief({
   maintenanceOffer,
   canRespond,
   isDraft,
+  trackPublicOpen = false,
 }: Props) {
   const tr = makeTr(language)
   const proposalUrl = `/p/proposal/${encodeURIComponent(token)}?lang=${language}`
@@ -57,6 +60,7 @@ export function DecisionBrief({
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
+      {trackPublicOpen ? <VisibleProposalOpen token={token} surface="portal" /> : null}
       <article className="overflow-hidden rounded-2xl border border-zinc-200 bg-white text-zinc-950 shadow-sm dark:border-zinc-800 dark:bg-zinc-950 dark:text-white">
         <header className="border-b border-zinc-200 px-6 py-8 sm:px-10 dark:border-zinc-800">
           <h1 className="text-3xl font-semibold tracking-tight break-words">{title}</h1>

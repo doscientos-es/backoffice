@@ -40,6 +40,7 @@ import { PortalPasswordGate } from '@/components/portal/password-gate'
 
 import { DecisionBrief } from './_components/decision-brief'
 import { loadProposalData } from './_lib/load-proposal-data'
+import { trackProposalView } from './_lib/track-view'
 import PortalProposalPage from './page'
 
 const input = {
@@ -69,6 +70,14 @@ describe('summary portal access', () => {
     expect(loadProposalData).not.toHaveBeenCalled()
   })
 
+  it('does not treat an internal preview as a public view when the session is missing', async () => {
+    state.unlocked = true
+    await expect(
+      PortalProposalPage({ ...input, searchParams: Promise.resolve({ preview: '1' }) }),
+    ).rejects.toThrow('NOT_FOUND')
+    expect(trackProposalView).not.toHaveBeenCalled()
+  })
+
   it('requires the same password gate before returning the summary', async () => {
     const locked = await PortalProposalPage(input)
     expect(locked.type).toBe(PortalPasswordGate)
@@ -77,6 +86,8 @@ describe('summary portal access', () => {
     const unlocked = await PortalProposalPage(input)
     expect(unlocked.type).toBe(DecisionBrief)
     expect(unlocked.props.language).toBe('en')
+    expect(unlocked.props.trackPublicOpen).toBe(true)
+    expect(trackProposalView).not.toHaveBeenCalled()
     expect(loadProposalData).toHaveBeenCalledOnce()
   })
 })

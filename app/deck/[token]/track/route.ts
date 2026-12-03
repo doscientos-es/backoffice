@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
+import { getCurrentUser } from '@/lib/auth'
 import { scopedLogger } from '@/lib/logger'
 import { dispatchNotifications } from '@/lib/notifications/dispatch'
+import { isPortalUnlocked } from '@/lib/portal/access'
 import { recordProposalEngagement } from '@/lib/proposals/engagement'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -31,16 +33,26 @@ export async function POST(req: Request, { params }: { params: Promise<{ token: 
   const parsed = Body.safeParse(json)
   if (!parsed.success) return NextResponse.json({ ok: false }, { status: 400 })
 
+  const auth = await getCurrentUser()
+  if (auth.ok || auth.reason !== 'no_session') return NextResponse.json({ ok: true })
+
   const admin = createAdminClient()
 
   const { data: proposal } = await admin
     .from('proposals')
-    .select('id, number, title, status, created_by, lead_id, client_id, clients(name)')
+    .select(
+      'id, number, title, status, created_by, lead_id, client_id, is_client_visible, portal_password_hash, clients(name)',
+    )
     .eq('portal_token', token)
     .is('deleted_at', null)
     .maybeSingle()
 
-  if (!proposal || proposal.status === 'draft') {
+  if (
+    !proposal ||
+    proposal.status === 'draft' ||
+    proposal.is_client_visible === false ||
+    !(await isPortalUnlocked(token, proposal.portal_password_hash))
+  ) {
     return NextResponse.json({ ok: false }, { status: 404 })
   }
 
