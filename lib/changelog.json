@@ -1,6 +1,60 @@
 {
   "releases": [
     {
+      "version": "0.1.249",
+      "date": "2026-12-04",
+      "title": "v0.1.249",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Add count prop to DocumentGroup component",
+            "Update DocumentGroup to use count prop instead of children array",
+            "Add client portal card and update access controls",
+            "Add client portal with document and project sections",
+            "Add client area with projects, proposals, invoices, and NDAs"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "6e9f7358a877a4d85552f71a5bbfd2681ffc1de1",
+          "type": "feat",
+          "scope": "hub-documents",
+          "breaking": false,
+          "description": "Add count prop to DocumentGroup component"
+        },
+        {
+          "sha": "e224a9bf56eb6817449b00907a7327bec432c4ef",
+          "type": "feat",
+          "scope": "hub-documents",
+          "breaking": false,
+          "description": "Update DocumentGroup to use count prop instead of children array"
+        },
+        {
+          "sha": "f75394b0a712671e2a7cdddcd61843af23bebe07",
+          "type": "feat",
+          "scope": "client-portal",
+          "breaking": false,
+          "description": "Add client portal card and update access controls"
+        },
+        {
+          "sha": "42c9736aae8088d302fd8b9cc8a371aed5cabaf3",
+          "type": "feat",
+          "scope": "client-hub",
+          "breaking": false,
+          "description": "Add client portal with document and project sections"
+        },
+        {
+          "sha": "f46e45e52d81d3f72626ba802f55ee35b7ea8b2b",
+          "type": "feat",
+          "scope": "client-hub",
+          "breaking": false,
+          "description": "Add client area with projects, proposals, invoices, and NDAs"
+        }
+      ]
+    },
+    {
       "version": "0.1.248",
       "date": "2026-12-04",
       "title": "v0.1.248",

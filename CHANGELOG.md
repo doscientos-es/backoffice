@@ -2,6 +2,16 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-04 — v0.1.249
+
+### Nuevas funciones
+
+- Add count prop to DocumentGroup component
+- Update DocumentGroup to use count prop instead of children array
+- Add client portal card and update access controls
+- Add client portal with document and project sections
+- Add client area with projects, proposals, invoices, and NDAs
+
 ## 2026-12-04 — v0.1.248
 
 ### Nuevas funciones
