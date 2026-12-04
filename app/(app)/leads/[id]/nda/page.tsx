@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { requireUser } from '@/lib/auth'
+import { loadLeadFiscalIdentity } from '@/lib/nda/lead-fiscal'
 import { createServerClient } from '@/lib/supabase/server'
 import { formatDate } from '@/lib/utils'
 
@@ -43,6 +44,7 @@ export default async function LeadNdaPage({ params }: { params: Promise<{ id: st
 
   const leadName = lead.name as string
   const company = (lead.company as string | null) ?? null
+  const fiscal = await loadLeadFiscalIdentity(supabase, id)
 
   return (
     <div className="flex flex-col gap-6">
@@ -104,7 +106,11 @@ export default async function LeadNdaPage({ params }: { params: Promise<{ id: st
           <CardContent>
             <NdaForm
               leadId={id}
-              defaults={{ name: company ?? leadName, representative: company ? leadName : '' }}
+              defaults={{
+                name: fiscal?.name ?? company ?? leadName,
+                representative: fiscal?.contactPerson ?? (company ? leadName : ''),
+              }}
+              known={{ nif: fiscal?.nif ?? null, address: fiscal?.address ?? null }}
             />
           </CardContent>
         </Card>

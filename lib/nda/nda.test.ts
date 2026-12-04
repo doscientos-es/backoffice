@@ -2,6 +2,7 @@ import { PDFDocument } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 
 import { buildNda } from './clauses'
+import { loadLeadFiscalIdentity } from './lead-fiscal'
 import { renderNdaPdf } from './pdf'
 
 const data = {
@@ -15,6 +16,53 @@ const data = {
   confidentialityYears: 3,
   effectiveDate: '2026-10-27',
 }
+
+function fakeSupabase(row: Record<string, unknown> | null) {
+  const query = {
+    select: () => query,
+    eq: () => query,
+    is: () => query,
+    maybeSingle: () => Promise.resolve({ data: row }),
+  }
+  return { from: () => query } as unknown as Parameters<typeof loadLeadFiscalIdentity>[0]
+}
+
+describe('loadLeadFiscalIdentity', () => {
+  it('returns null when the lead has no billing record', async () => {
+    expect(await loadLeadFiscalIdentity(fakeSupabase(null), 'lead')).toBeNull()
+  })
+
+  it('builds NIF and address from the stored billing data', async () => {
+    const fiscal = await loadLeadFiscalIdentity(
+      fakeSupabase({
+        name: 'Acme S.A.',
+        nif: ' A87654321 ',
+        contact_person: null,
+        billing_address_street: 'Calle Mayor 1',
+        billing_address_zip: '08001',
+        billing_address_city: 'Barcelona',
+        billing_address_province: 'Barcelona',
+        billing_address_country: 'ES',
+      }),
+      'lead',
+    )
+    expect(fiscal).toEqual({
+      name: 'Acme S.A.',
+      nif: 'A87654321',
+      address: 'Calle Mayor 1\n08001 Barcelona\nBarcelona',
+      contactPerson: null,
+    })
+  })
+
+  it('leaves missing fiscal fields as null so the form asks for them', async () => {
+    const fiscal = await loadLeadFiscalIdentity(
+      fakeSupabase({ name: 'Acme S.A.', nif: '', billing_address_country: 'ES' }),
+      'lead',
+    )
+    expect(fiscal?.nif).toBeNull()
+    expect(fiscal?.address).toBeNull()
+  })
+})
 
 describe('NDA', () => {
   it('fills the lead data into the fixed template', () => {

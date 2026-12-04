@@ -10,9 +10,14 @@ import { Textarea } from '@/components/ui/textarea'
 
 import { createNda } from './actions'
 
-type Props = { leadId: string; defaults: { name: string; representative: string } }
+type Props = {
+  leadId: string
+  defaults: { name: string; representative: string }
+  /** Fiscal data already stored for the lead; those fields are not asked again. */
+  known: { nif: string | null; address: string | null }
+}
 
-export function NdaForm({ leadId, defaults }: Props) {
+export function NdaForm({ leadId, defaults, known }: Props) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
@@ -47,13 +52,19 @@ export function NdaForm({ leadId, defaults }: Props) {
         defaultValue={defaults.name}
         required
       />
-      <Field label="NIF / CIF" name="counterpartyNif" />
       <Field
         label="Representante"
         name="representativeName"
         defaultValue={defaults.representative}
       />
-      <Field label="Domicilio" name="counterpartyAddress" />
+      {known.nif ? null : <Field label="NIF / CIF" name="counterpartyNif" />}
+      {known.address ? null : <Field label="Domicilio" name="counterpartyAddress" />}
+      {known.nif || known.address ? (
+        <p className="text-sm text-muted-foreground sm:col-span-2">
+          Se usarán los datos fiscales ya guardados:{' '}
+          {[known.nif, known.address?.replaceAll('\n', ', ')].filter(Boolean).join(' · ')}
+        </p>
+      ) : null}
       <div className="flex flex-col gap-1.5 sm:col-span-2">
         <Label htmlFor="purpose">Finalidad del acuerdo</Label>
         <Textarea

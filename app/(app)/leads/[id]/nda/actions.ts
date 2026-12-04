@@ -3,6 +3,7 @@
 import { z } from 'zod'
 
 import { defineAction } from '@/lib/actions/define-action'
+import { loadLeadFiscalIdentity } from '@/lib/nda/lead-fiscal'
 import { createServerClient } from '@/lib/supabase/server'
 
 const optionalText = (max: number) =>
@@ -31,13 +32,15 @@ export const createNda = defineAction<typeof CreateNdaInput, { token: string }>(
   revalidate: (_payload, input) => [`/leads/${input.leadId}/nda`],
   handler: async (input, { user }) => {
     const supabase = await createServerClient()
+    // Fiscal data we already hold is the source of truth; the form only asks for what is missing.
+    const fiscal = await loadLeadFiscalIdentity(supabase, input.leadId)
     const { data, error } = await supabase
       .from('lead_ndas')
       .insert({
         lead_id: input.leadId,
         counterparty_name: input.counterpartyName,
-        counterparty_nif: input.counterpartyNif,
-        counterparty_address: input.counterpartyAddress,
+        counterparty_nif: input.counterpartyNif ?? fiscal?.nif ?? null,
+        counterparty_address: input.counterpartyAddress ?? fiscal?.address ?? null,
         representative_name: input.representativeName,
         purpose: input.purpose,
         confidentiality_years: input.confidentialityYears,
