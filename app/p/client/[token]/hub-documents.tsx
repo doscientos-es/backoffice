@@ -16,20 +16,17 @@ function DocumentGroup({
 }: {
   title: string
   icon: ReactNode
-  children: ReactNode[]
+  count: number
+  children: ReactNode
 }) {
   return (
     <div className="min-w-0">
       <h3 className="flex items-center gap-2 text-sm font-semibold">
         {icon}
         {title}
-        <span className="text-xs font-medium text-zinc-500 tabular-nums">{children.length}</span>
+        <span className="text-xs font-medium text-zinc-500 tabular-nums">{count}</span>
       </h3>
-      <ul className="mt-3 grid gap-2">
-        {children.map((child, index) => (
-          <li key={index}>{child}</li>
-        ))}
-      </ul>
+      <ul className="mt-3 grid gap-2">{children}</ul>
     </div>
   )
 }
@@ -46,18 +43,20 @@ function DocumentRow({
   badge: ReactNode
 }) {
   return (
-    <a
-      href={href}
-      className={`${hubCardClass} flex items-center justify-between gap-3 rounded-xl p-3.5`}
-    >
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-medium">{title}</span>
-        <span className="mt-0.5 block truncate text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-          {meta}
+    <li>
+      <a
+        href={href}
+        className={`${hubCardClass} flex items-center justify-between gap-3 rounded-xl p-3.5`}
+      >
+        <span className="min-w-0">
+          <span className="block truncate text-sm font-medium">{title}</span>
+          <span className="mt-0.5 block truncate text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+            {meta}
+          </span>
         </span>
-      </span>
-      <span className="shrink-0">{badge}</span>
-    </a>
+        <span className="shrink-0">{badge}</span>
+      </a>
+    </li>
   )
 }
 
@@ -84,6 +83,7 @@ export function DocumentsSection({
         {content.proposals.length > 0 ? (
           <DocumentGroup
             title={copy.proposals}
+            count={content.proposals.length}
             icon={<FileText className="size-4 text-violet-600" aria-hidden />}
           >
             {content.proposals.map((proposal) => (
@@ -104,6 +104,7 @@ export function DocumentsSection({
         {content.invoices.length > 0 ? (
           <DocumentGroup
             title={copy.invoices}
+            count={content.invoices.length}
             icon={<Receipt className="size-4 text-emerald-600" aria-hidden />}
           >
             {content.invoices.map((invoice) => (
@@ -125,6 +126,7 @@ export function DocumentsSection({
         {content.ndas.length > 0 ? (
           <DocumentGroup
             title={copy.ndas}
+            count={content.ndas.length}
             icon={<ShieldCheck className="size-4 text-sky-600" aria-hidden />}
           >
             {content.ndas.map((nda) => (
