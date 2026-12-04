@@ -1,4 +1,5 @@
 import {
+  ArrowLeft,
   CalendarDays,
   Check,
   CircleCheck,
@@ -19,6 +20,7 @@ import { PortalPasswordGate } from '@/components/portal/password-gate'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { getCurrentUser } from '@/lib/auth'
 import { isPortalUnlocked } from '@/lib/portal/access'
+import { getClientHubCopy } from '@/lib/portal/client-hub-copy'
 import { formatPortalDate, formatPortalEUR, resolvePortalLanguage } from '@/lib/portal/language'
 import { PROJECT_STATUS, TASK_STATUS } from '@/lib/status'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -55,14 +57,14 @@ export default async function ProjectPortalPage({
   const { data: project } = await admin
     .from('projects')
     .select(
-      'id, name, status, starts_at, ends_at, portal_password_hash, is_client_visible, clients(name), leads(language)',
+      'id, name, status, starts_at, ends_at, portal_password_hash, is_client_visible, clients(name, portal_token, is_client_visible), leads(language)',
     )
     .eq('portal_token', token)
     .is('deleted_at', null)
     .maybeSingle()
   if (!project) notFound()
   const { clients: clientRelation, leads: leadRelation } = project as unknown as {
-    clients: { name: string } | null
+    clients: { name: string; portal_token: string | null; is_client_visible: boolean } | null
     leads: { language: string | null } | null
   }
   const portalLanguage = resolvePortalLanguage(leadRelation?.language, lang)
@@ -278,7 +280,7 @@ export default async function ProjectPortalPage({
       .eq('project_id', project.id as string)
       .eq('is_client_visible', true)
       .not('portal_token', 'is', null)
-      .not('status', 'in', '(draft,cancelled)')
+      .neq('status', 'draft')
       .is('deleted_at', null)
       .order('created_at', { ascending: false }),
     admin
@@ -337,6 +339,16 @@ export default async function ProjectPortalPage({
             <strong>{copy.preview}</strong> {copy.hidden}
           </p>
         </div>
+      ) : null}
+
+      {clientRelation?.portal_token && clientRelation.is_client_visible ? (
+        <a
+          href={`/p/client/${clientRelation.portal_token}?lang=${portalLanguage}`}
+          className="-mb-1 inline-flex w-fit items-center gap-1.5 text-sm font-medium text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {getClientHubCopy(portalLanguage).backToHub}
+        </a>
       ) : null}
 
       <header className="relative isolate overflow-hidden rounded-[1.75rem] bg-[#172416] px-5 py-7 text-white sm:px-8 sm:py-9">

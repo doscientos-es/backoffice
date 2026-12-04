@@ -4,6 +4,7 @@ const es = {
   preview: 'Vista previa interna.',
   hidden: 'Esta área todavía está oculta para el cliente.',
   tagline: 'Tu espacio con doscientos',
+  backToHub: 'Volver a tu espacio',
   intro: 'Proyectos, propuestas, facturas y archivos en un único lugar.',
   stats: {
     projects: (n: number) => (n === 1 ? '1 proyecto' : `${n} proyectos`),
@@ -69,6 +70,7 @@ const ca: ClientHubCopy = {
   preview: 'Vista prèvia interna.',
   hidden: 'Aquesta àrea encara està oculta per al client.',
   tagline: 'El teu espai amb doscientos',
+  backToHub: 'Tornar al teu espai',
   intro: 'Projectes, propostes, factures i arxius en un únic lloc.',
   stats: {
     projects: (n) => (n === 1 ? '1 projecte' : `${n} projectes`),
@@ -132,6 +134,7 @@ const en: ClientHubCopy = {
   preview: 'Internal preview.',
   hidden: 'This area is still hidden from the client.',
   tagline: 'Your space with doscientos',
+  backToHub: 'Back to your space',
   intro: 'Projects, proposals, invoices and files in one place.',
   stats: {
     projects: (n) => (n === 1 ? '1 project' : `${n} projects`),

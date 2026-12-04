@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 
 import { DetailGrid, DetailRow } from '@/components/layout/detail-grid'
 import { PageHeader } from '@/components/layout/page-header'
+import { ClientPortalCard } from '@/components/portal/client-portal-card'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -493,6 +494,11 @@ export default async function LeadDetailPage({
               projects={projects}
               invoices={invoices}
             />
+            {canReadBilling && linkedClientId ? (
+              <SectionBoundary label="No se pudo cargar el área de cliente">
+                <ClientPortalCard clientId={linkedClientId} canEdit={canEditBilling} />
+              </SectionBoundary>
+            ) : null}
             <LeadDiscoveryQuestionsPanel
               leadId={lead.id as string}
               initialQuestions={discoveryQuestions}

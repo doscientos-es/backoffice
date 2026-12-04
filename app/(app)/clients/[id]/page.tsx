@@ -4,6 +4,7 @@ import { notFound, redirect } from 'next/navigation'
 import { RemindersSection } from '@/app/(app)/inicio/_components/reminders-section'
 import { DetailGrid, DetailRow } from '@/components/layout/detail-grid'
 import { PageHeader } from '@/components/layout/page-header'
+import { ClientPortalCard } from '@/components/portal/client-portal-card'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { CopyButton } from '@/components/ui/copy-button'
@@ -209,6 +210,10 @@ export default async function ClientDetailPage({ params }: { params: Promise<{ i
           ) : null}
         </CardContent>
       </Card>
+
+      <SectionBoundary label="No se pudo cargar el área de cliente">
+        <ClientPortalCard clientId={client.id as string} canEdit={canEdit} />
+      </SectionBoundary>
 
       <SectionBoundary label="No se pudieron cargar los adjuntos">
         <LeadClientAttachmentsSection

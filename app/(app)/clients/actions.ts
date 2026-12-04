@@ -243,6 +243,31 @@ export const deleteClient = defineAction({
   },
 })
 
+// ---------- CLIENT AREA (shared public link) ----------
+/** Enables/hides the shared client area link and sets or clears its password. */
+export async function updateClientPortalAccess(
+  input: unknown,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  try {
+    await requirePermission('clients.write')
+  } catch {
+    return { ok: false, error: 'No autorizado' }
+  }
+  const parsed = UpdatePortalAccessInput.safeParse(input)
+  if (!parsed.success) {
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
+  }
+  const patch = buildPortalAccessPatch(parsed.data)
+  if (Object.keys(patch).length === 0) return { ok: true }
+
+  const supabase = await createServerClient()
+  const { error } = await supabase.from('clients').update(patch).eq('id', parsed.data.id)
+  if (error) return { ok: false, error: error.message }
+
+  revalidatePath(`/clients/${parsed.data.id}`)
+  return { ok: true }
+}
+
 // ---------- VAT / NIF VALIDATION ----------
 // Called client-side (via server action) from the NIF input field.
 // Returns a serialisable result — no throws — so the caller can render inline

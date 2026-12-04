@@ -9,6 +9,43 @@ export const dynamic = 'force-dynamic'
 
 const log = scopedLogger('attachments.delete')
 
+/** Shares or hides a file in the client area (`/p/client/[token]`). */
+export async function PATCH(
+  req: NextRequest,
+  { params }: { params: Promise<{ id: string }> },
+): Promise<NextResponse> {
+  let user: Awaited<ReturnType<typeof requireUser>>
+  try {
+    user = await requireUser()
+  } catch {
+    return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
+  }
+  if (user.role === 'viewer') {
+    return NextResponse.json({ error: 'Sin permiso' }, { status: 403 })
+  }
+
+  const body = (await req.json().catch(() => null)) as { is_client_visible?: unknown } | null
+  if (typeof body?.is_client_visible !== 'boolean') {
+    return NextResponse.json({ error: 'Datos no válidos' }, { status: 400 })
+  }
+
+  const { id } = await params
+  const supabase = await createServerClient()
+  const { data, error } = await supabase
+    .from('attachments')
+    .update({ is_client_visible: body.is_client_visible })
+    .eq('id', id)
+    .is('deleted_at', null)
+    .select('id')
+    .maybeSingle()
+  if (error) {
+    log.error({ attachmentId: id, err: error }, 'attachment_visibility_update_failed')
+    return NextResponse.json({ error: 'No se pudo actualizar el adjunto' }, { status: 500 })
+  }
+  if (!data) return NextResponse.json({ error: 'Adjunto no encontrado' }, { status: 404 })
+  return NextResponse.json({ ok: true })
+}
+
 export async function DELETE(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> },

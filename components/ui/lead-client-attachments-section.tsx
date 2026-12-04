@@ -19,7 +19,7 @@ export async function LeadClientAttachmentsSection({
   const supabase = await createServerClient()
   const query = supabase
     .from('attachments')
-    .select('id, name, mime_type, size_bytes, created_at, source, web_view_link')
+    .select('id, name, mime_type, size_bytes, created_at, source, web_view_link, is_client_visible')
     .is('deleted_at', null)
   const scoped =
     leadId && clientId

@@ -22,6 +22,7 @@ import {
   Eye,
   FileText,
   LoaderCircle as Loader2,
+  Share2,
   Trash2,
   Upload as UploadCloud,
 } from 'lucide-react'
@@ -47,6 +48,7 @@ export type AttachmentItem = {
   created_at: string
   source?: 'storage' | 'drive' | null
   web_view_link?: string | null
+  is_client_visible?: boolean | null
 }
 
 type EntityType = 'lead' | 'project' | 'proposal' | 'client' | 'expense'
@@ -141,6 +143,11 @@ export function AttachmentSection({
   const [previewAttachment, setPreviewAttachment] = useState<AttachmentItem | null>(null)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState('all')
+  const [sharedOverrides, setSharedOverrides] = useState<Record<string, boolean>>({})
+  const [sharingId, setSharingId] = useState<string | null>(null)
+  const canShareWithClient = canEdit && (entityType === 'lead' || entityType === 'client')
+  const isShared = (attachment: AttachmentItem) =>
+    sharedOverrides[attachment.id] ?? attachment.is_client_visible ?? false
   const visibleAttachments = attachments.filter((attachment) => !removedIds.has(attachment.id))
   const storedAttachments = visibleAttachments.filter((attachment) => attachment.source !== 'drive')
   const hasDriveAttachments = visibleAttachments.some((attachment) => attachment.source === 'drive')
@@ -177,6 +184,30 @@ export function AttachmentSection({
       return remaining.size === current.size ? current : remaining
     })
   }, [attachments, deletingId, deletingAll])
+
+  async function toggleShared(attachment: AttachmentItem) {
+    if (sharingId) return
+    const next = !isShared(attachment)
+    setErrors([])
+    setSharingId(attachment.id)
+    try {
+      const response = await fetch(`/api/attachments/${attachment.id}`, {
+        method: 'PATCH',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ is_client_visible: next }),
+      })
+      if (!response.ok) {
+        const result = (await response.json()) as { error?: string }
+        throw new Error(result.error ?? 'No se pudo actualizar el adjunto')
+      }
+      setSharedOverrides((current) => ({ ...current, [attachment.id]: next }))
+      router.refresh()
+    } catch (error) {
+      setErrors([error instanceof Error ? error.message : 'No se pudo actualizar el adjunto'])
+    } finally {
+      setSharingId(null)
+    }
+  }
 
   function hideAttachments(ids: string[]) {
     setRemovedIds((current) => new Set([...current, ...ids]))
@@ -641,6 +672,11 @@ export function AttachmentSection({
                   >
                     {attachmentType(a)}
                     {a.size_bytes ? ` · ${formatSize(a.size_bytes)}` : ''}
+                    {isShared(a) ? (
+                      <span className="font-medium text-emerald-700 dark:text-emerald-400">
+                        {' · Compartido con el cliente'}
+                      </span>
+                    ) : null}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-0.5 transition-opacity group-focus-within/attachment:opacity-100 group-hover/attachment:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:opacity-0">
@@ -681,6 +717,36 @@ export function AttachmentSection({
                       </Button>
                     </>
                   )}
+                  {canShareWithClient ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className={cn(
+                        'size-7 shrink-0',
+                        isShared(a) && 'text-emerald-700 dark:text-emerald-400',
+                      )}
+                      aria-pressed={isShared(a)}
+                      aria-label={
+                        isShared(a)
+                          ? `Dejar de compartir ${a.name} con el cliente`
+                          : `Compartir ${a.name} con el cliente`
+                      }
+                      title={
+                        isShared(a)
+                          ? 'Dejar de compartir con el cliente'
+                          : 'Compartir con el cliente'
+                      }
+                      disabled={sharingId !== null}
+                      onClick={() => void toggleShared(a)}
+                    >
+                      {sharingId === a.id ? (
+                        <Loader2 className="size-3.5 animate-spin" />
+                      ) : (
+                        <Share2 className="size-3.5" />
+                      )}
+                    </Button>
+                  ) : null}
                   {canEdit ? (
                     <Button
                       type="button"
