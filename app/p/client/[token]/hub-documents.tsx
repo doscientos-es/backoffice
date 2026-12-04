@@ -12,6 +12,7 @@ import { SectionHeading, hubCardClass, localizeStatus } from './hub-sections'
 function DocumentGroup({
   title,
   icon,
+  count,
   children,
 }: {
   title: string
