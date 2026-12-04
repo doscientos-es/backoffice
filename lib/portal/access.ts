@@ -111,7 +111,7 @@ export async function isPortalUnlocked(
  * refuses resources the admin has hidden from the client.
  */
 export async function unlockPortalResource(
-  table: 'proposals' | 'invoices' | 'projects',
+  table: 'proposals' | 'invoices' | 'projects' | 'clients',
   input: unknown,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = PortalUnlockInput.safeParse(input)

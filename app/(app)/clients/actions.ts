@@ -5,12 +5,13 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { defineAction } from '@/lib/actions/define-action'
-import { requireUser } from '@/lib/auth'
+import { requirePermission, requireUser } from '@/lib/auth'
 import { validateAndRecordClientFiscalIdentity } from '@/lib/clients/fiscal-verification'
 import type { FiscalVerificationStatus } from '@/lib/clients/types'
 import { VersionConflictError } from '@/lib/concurrency/version-conflict'
 import { findCompanyByCif, getCompanyDetails, isCifNumber } from '@/lib/openmercantil/client'
 import { effectiveAccessScope } from '@/lib/permissions'
+import { buildPortalAccessPatch } from '@/lib/portal/access'
 import {
   CreateClientInput,
   CreateLeadBillingInput,
@@ -18,6 +19,7 @@ import {
   ValidateClientFiscalIdentityInput,
 } from '@/lib/schemas/client'
 import { uuidIdInput } from '@/lib/schemas/common'
+import { UpdatePortalAccessInput } from '@/lib/schemas/portal'
 import { createServerClient } from '@/lib/supabase/server'
 import { type ViesResult, validateVatVies } from '@/lib/vies/client'
 import { validateNifEs } from '@/lib/vies/nif'
