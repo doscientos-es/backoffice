@@ -2,6 +2,13 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-04 — v0.1.248
+
+### Nuevas funciones
+
+- Add function to load member's handwritten signature
+- Add support for custom clauses and richer signature data
+
 ## 2026-12-04 — v0.1.247
 
 ### Nuevas funciones

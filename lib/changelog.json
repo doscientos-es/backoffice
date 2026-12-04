@@ -1,6 +1,36 @@
 {
   "releases": [
     {
+      "version": "0.1.248",
+      "date": "2026-12-04",
+      "title": "v0.1.248",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Add function to load member's handwritten signature",
+            "Add support for custom clauses and richer signature data"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "fd065c7f1e96cab81a4fc269c2393c58b34dd7fe",
+          "type": "feat",
+          "scope": "member-signature",
+          "breaking": false,
+          "description": "Add function to load member's handwritten signature"
+        },
+        {
+          "sha": "93652f943be8afd616737dd706e241a0446e57e0",
+          "type": "feat",
+          "scope": "nda",
+          "breaking": false,
+          "description": "Add support for custom clauses and richer signature data"
+        }
+      ]
+    },
+    {
       "version": "0.1.247",
       "date": "2026-12-04",
       "title": "v0.1.247",
