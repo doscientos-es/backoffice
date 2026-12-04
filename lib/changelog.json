@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.247",
+      "date": "2026-12-04",
+      "title": "v0.1.247",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Load fiscal data for leads to pre-fill NDA form fields"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "1ea85cbcbf8124a698125f969c0aa407c29e5f32",
+          "type": "feat",
+          "scope": "nda",
+          "breaking": false,
+          "description": "Load fiscal data for leads to pre-fill NDA form fields"
+        }
+      ]
+    },
+    {
       "version": "0.1.246",
       "date": "2026-12-03",
       "title": "v0.1.246",
