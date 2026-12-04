@@ -44,7 +44,11 @@ export default async function NdaPortalPage({ params }: { params: Promise<{ toke
           <p className="flex items-center gap-2 text-sm">
             <CheckCircle2 className="size-4 text-emerald-600" aria-hidden />
             Firmado por <strong>{nda.signedName}</strong>
-            {nda.signedAt ? ` el ${new Date(nda.signedAt).toLocaleDateString('es-ES')}` : ''}.
+            {nda.signedRole ? `, ${nda.signedRole}` : ''}
+            {nda.signedAt
+              ? ` el ${new Date(nda.signedAt).toLocaleDateString('es-ES', { timeZone: 'Europe/Madrid' })}`
+              : ''}
+            .
           </p>
         ) : (
           <SignNdaForm token={token} />

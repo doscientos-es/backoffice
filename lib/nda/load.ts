@@ -1,57 +1,46 @@
-import { formatAddress } from '@/lib/address'
+import {
+  type HandwrittenSignature,
+  HandwrittenSignatureSchema,
+} from '@/lib/proposals/handwritten-signature'
 import { createAdminClient } from '@/lib/supabase/admin'
 
 import { type NdaDocument, buildNda } from './clauses'
+import { loadCompanyParty } from './company-party'
 
 export type LoadedNda = {
   id: string
   status: 'pending' | 'signed' | 'void'
   signedAt: string | null
   signedName: string | null
+  signedRole: string | null
+  signedIp: string | null
+  signedSignature: HandwrittenSignature | null
+  /** SHA-256 of the text the counterparty signed (or will sign). */
+  documentHash: string | null
   document: NdaDocument
 }
 
-/** Loads an NDA by its public token (service role) and builds its text. */
+/**
+ * Loads an NDA by its public token (service role). NDAs issued after the text
+ * snapshot existed return the frozen document; older ones are rebuilt from the
+ * default template and the current company settings.
+ */
 export async function loadNdaByToken(token: string): Promise<LoadedNda | null> {
   const admin = createAdminClient()
-  const [{ data: nda }, { data: settings }] = await Promise.all([
-    admin
-      .from('lead_ndas')
-      .select(
-        'id, status, signed_at, signed_name, counterparty_name, counterparty_nif, counterparty_address, representative_name, purpose, confidentiality_years, effective_date',
-      )
-      .eq('portal_token', token)
-      .is('deleted_at', null)
-      .maybeSingle(),
-    admin
-      .from('settings')
-      .select(
-        'company_name, company_nif, company_address_street, company_address_zip, company_address_city, company_address_province, company_address_country',
-      )
-      .eq('id', 1)
-      .maybeSingle(),
-  ])
+  const { data: nda } = await admin
+    .from('lead_ndas')
+    .select(
+      'id, status, signed_at, signed_name, signed_role, signed_ip, signed_signature, signed_document_hash, document, document_hash, counterparty_name, counterparty_nif, counterparty_address, representative_name, purpose, confidentiality_years, effective_date',
+    )
+    .eq('portal_token', token)
+    .is('deleted_at', null)
+    .maybeSingle()
   if (!nda || nda.status === 'void') return null
 
-  return {
-    id: nda.id as string,
-    status: nda.status as LoadedNda['status'],
-    signedAt: (nda.signed_at as string | null) ?? null,
-    signedName: (nda.signed_name as string | null) ?? null,
-    document: buildNda({
-      disclosing: {
-        name: (settings?.company_name as string | null) ?? 'doscientos',
-        nif: settings?.company_nif as string | null,
-        address: settings
-          ? formatAddress({
-              street: settings.company_address_street,
-              zip: settings.company_address_zip,
-              city: settings.company_address_city,
-              province: settings.company_address_province,
-              country: settings.company_address_country,
-            })
-          : null,
-      },
+  const document =
+    (nda.document as NdaDocument | null) ??
+    buildNda({
+      disclosing: await loadCompanyParty(admin),
       counterparty: {
         name: nda.counterparty_name as string,
         nif: nda.counterparty_nif as string | null,
@@ -61,6 +50,18 @@ export async function loadNdaByToken(token: string): Promise<LoadedNda | null> {
       purpose: nda.purpose as string,
       confidentialityYears: Number(nda.confidentiality_years),
       effectiveDate: nda.effective_date as string,
-    }),
+    })
+
+  return {
+    id: nda.id as string,
+    status: nda.status as LoadedNda['status'],
+    signedAt: (nda.signed_at as string | null) ?? null,
+    signedName: (nda.signed_name as string | null) ?? null,
+    signedRole: (nda.signed_role as string | null) ?? null,
+    signedIp: (nda.signed_ip as string | null) ?? null,
+    signedSignature: HandwrittenSignatureSchema.safeParse(nda.signed_signature).data ?? null,
+    documentHash:
+      (nda.signed_document_hash as string | null) ?? (nda.document_hash as string | null) ?? null,
+    document,
   }
 }

@@ -16,7 +16,16 @@ export async function GET(
 
   const pdf = await renderNdaPdf(
     nda.document,
-    nda.signedAt && nda.signedName ? { name: nda.signedName, signedAt: nda.signedAt } : null,
+    nda.signedAt && nda.signedName
+      ? {
+          name: nda.signedName,
+          role: nda.signedRole,
+          drawing: nda.signedSignature,
+          signedAt: nda.signedAt,
+          documentHash: nda.documentHash,
+        }
+      : null,
+    nda.documentHash,
   )
   return new NextResponse(new Uint8Array(pdf), {
     headers: {

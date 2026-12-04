@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 
 import { createNda } from './actions'
+import { ClausesEditor, type EditableClause, defaultEditableClauses } from './clauses-editor'
 
 type Props = {
   leadId: string
@@ -21,6 +22,7 @@ export function NdaForm({ leadId, defaults, known }: Props) {
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
+  const [clauses, setClauses] = useState<EditableClause[]>(defaultEditableClauses)
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -33,9 +35,11 @@ export function NdaForm({ leadId, defaults, known }: Props) {
       counterpartyNif: String(form.get('counterpartyNif') ?? ''),
       counterpartyAddress: String(form.get('counterpartyAddress') ?? ''),
       representativeName: String(form.get('representativeName') ?? ''),
+      representativeRole: String(form.get('representativeRole') ?? ''),
       purpose: String(form.get('purpose') ?? ''),
       confidentialityYears: Number(form.get('confidentialityYears') ?? 3),
       effectiveDate: String(form.get('effectiveDate') ?? ''),
+      clauses: clauses.map(({ title, body }) => ({ title, body })),
     })
     if (result.ok) router.refresh()
     else setError(result.error)
@@ -56,6 +60,11 @@ export function NdaForm({ leadId, defaults, known }: Props) {
         label="Representante"
         name="representativeName"
         defaultValue={defaults.representative}
+      />
+      <Field
+        label="Cargo del representante"
+        name="representativeRole"
+        placeholder="Administrador, apoderado…"
       />
       {known.nif ? null : <Field label="NIF / CIF" name="counterpartyNif" />}
       {known.address ? null : <Field label="Domicilio" name="counterpartyAddress" />}
@@ -81,6 +90,7 @@ export function NdaForm({ leadId, defaults, known }: Props) {
         defaultValue="3"
       />
       <Field label="Fecha de efecto" name="effectiveDate" type="date" defaultValue={today} />
+      <ClausesEditor clauses={clauses} onChange={setClauses} />
       {error ? <p className="text-sm text-destructive sm:col-span-2">{error}</p> : null}
       <div className="sm:col-span-2">
         <Button type="submit" disabled={pending}>

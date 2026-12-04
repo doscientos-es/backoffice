@@ -2,6 +2,7 @@ import { PDFDocument } from 'pdf-lib'
 import { describe, expect, it } from 'vitest'
 
 import { buildNda } from './clauses'
+import { hashNdaDocument } from './hash'
 import { loadLeadFiscalIdentity } from './lead-fiscal'
 import { renderNdaPdf } from './pdf'
 
@@ -71,7 +72,66 @@ describe('NDA', () => {
     expect(nda.intro[0]).toContain('representada por José Antonio Gómez')
     expect(nda.intro[0]).toContain('27 de octubre de 2026')
     expect(nda.clauses[0]?.body).toContain('Evaluar una colaboración')
-    expect(nda.clauses.find((c) => c.title.startsWith('5.'))?.body).toContain('3 años')
+    expect(nda.clauses.find((c) => c.title.includes('Duración'))?.body).toContain('3 años')
+    expect(JSON.stringify(nda)).not.toContain('{{')
+  })
+
+  it('numbers custom clauses and keeps unknown placeholders visible', () => {
+    const nda = buildNda({
+      ...data,
+      clauses: [
+        { title: 'Uno', body: 'Finalidad: {{finalidad}}.' },
+        { title: 'Dos', body: 'Valor {{desconocido}}' },
+      ],
+    })
+    expect(nda.clauses.map((c) => c.title)).toEqual(['1. Uno', '2. Dos'])
+    expect(nda.clauses[0]?.body).toBe('Finalidad: Evaluar una colaboración.')
+    expect(nda.clauses[1]?.body).toContain('{{desconocido}}')
+  })
+
+  it('hashes the document independently of key order', () => {
+    const nda = buildNda(data)
+    const reordered = JSON.parse(
+      JSON.stringify({ clauses: nda.clauses, intro: nda.intro, title: nda.title }),
+    )
+    expect(hashNdaDocument(reordered)).toBe(hashNdaDocument(nda))
+    expect(hashNdaDocument({ ...nda, intro: ['otro'] })).not.toBe(hashNdaDocument(nda))
+  })
+
+  it('prints the handwritten signatures of both parties', async () => {
+    const drawing = {
+      version: 1 as const,
+      strokes: [
+        [
+          { x: 100, y: 150 },
+          { x: 200, y: 90 },
+          { x: 300, y: 160 },
+        ],
+      ],
+    }
+    const nda = {
+      ...buildNda(data),
+      issuer: { name: 'Pol', role: 'CEO', issuedAt: '2026-10-27T09:00:00Z', drawing },
+    }
+    const withInk = await renderNdaPdf(nda, {
+      name: 'José Gómez',
+      signedAt: '2026-10-28T10:00:00Z',
+      drawing,
+    })
+    const withoutInk = await renderNdaPdf(buildNda(data), null)
+    expect(withInk.length).toBeGreaterThan(withoutInk.length)
+    expect((await PDFDocument.load(withInk)).getPageCount()).toBeGreaterThanOrEqual(1)
+  })
+
+  it('draws characters the standard font cannot encode without failing', async () => {
+    const nda = buildNda({ ...data, counterparty: { name: 'Zażółć Łódź', nif: 'X1' } })
+    const bytes = await renderNdaPdf(nda, {
+      name: 'Łukasz Żak',
+      role: 'Administrador',
+      signedAt: '2026-10-28T23:30:00Z',
+      documentHash: hashNdaDocument(nda),
+    })
+    expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThanOrEqual(1)
   })
 
   it('renders a multi-page-safe PDF, signed or not', async () => {
