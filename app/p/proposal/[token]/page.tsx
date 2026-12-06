@@ -79,10 +79,11 @@ export default async function PortalProposalPage({
     lang?: string
     view?: string
     preview?: string
+    firma?: string
   }>
 }) {
   const { token } = await params
-  const { success, error, lang, view, preview } = await searchParams
+  const { success, error, lang, view, preview, firma } = await searchParams
   const admin = createAdminClient()
 
   // Auth and proposal lookup are independent, so run them together. Auth decides
@@ -126,8 +127,8 @@ export default async function PortalProposalPage({
 
   // Client-facing access gate: hidden proposals 404 and password-protected
   // ones show the unlock form until the visitor presents a valid cookie. Team
-  // members always bypass so they can preview the link.
-  if (!isTeam) {
+  // members can preview, but the explicit signature handoff uses client access.
+  if (!isTeam || firma === '1') {
     if ((proposal.is_client_visible as boolean | null) === false) {
       log.warn({ proposalId: proposal.id }, 'portal_proposal_hidden_from_client')
       notFound()

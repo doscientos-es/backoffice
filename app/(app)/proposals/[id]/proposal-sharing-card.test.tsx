@@ -15,6 +15,8 @@ const props = {
   portalViewedAt: null,
   deckViewedAt: null,
   isDraft: true,
+  status: 'draft',
+  validUntil: null,
   locked: false,
   visible: false,
   hasPassword: true,
@@ -27,6 +29,7 @@ describe('ProposalSharingCard', () => {
   it('keeps sharing and draft warnings visible while allowing access changes', async () => {
     render(<ProposalSharingCard {...props} />)
 
+    expect(screen.queryByRole('button', { name: /Abrir para firmar/ })).toBeNull()
     expect(screen.getByText(/estos enlaces dan error 404/)).toBeDefined()
     expect(screen.getByRole('button', { name: 'Enviar preview' })).toBeDefined()
     expect(
@@ -45,6 +48,11 @@ describe('ProposalSharingCard', () => {
         is_client_visible: true,
       }),
     )
+  })
+
+  it('offers the public signing handoff for a visible pending proposal', () => {
+    render(<ProposalSharingCard {...props} status="viewed" isDraft={false} visible />)
+    expect(screen.getByRole('button', { name: /Abrir para firmar/ })).toBeDefined()
   })
 
   it('preserves the answered state and omits link controls without a token', () => {

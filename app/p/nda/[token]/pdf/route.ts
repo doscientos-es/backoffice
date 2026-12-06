@@ -1,5 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
+import { externalAppUrl } from '@/lib/email/app-url'
+import { publicEnv } from '@/lib/env'
 import { loadNdaByToken } from '@/lib/nda/load'
 import { renderNdaPdf } from '@/lib/nda/pdf'
 
@@ -26,6 +28,9 @@ export async function GET(
         }
       : null,
     nda.documentHash,
+    nda.status === 'pending'
+      ? `${externalAppUrl(publicEnv.NEXT_PUBLIC_APP_URL)}/p/nda/${encodeURIComponent(token)}`
+      : undefined,
   )
   return new NextResponse(new Uint8Array(pdf), {
     headers: {

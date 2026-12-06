@@ -1,4 +1,5 @@
 import { type PDFFont, LineCapStyle, PDFDocument, StandardFonts, rgb } from 'pdf-lib'
+import { toBuffer } from 'qrcode'
 
 import {
   type HandwrittenSignature,
@@ -71,6 +72,7 @@ export async function renderNdaPdf(
   signature: NdaSignature | null,
   /** Fingerprint of the issued text, shown while the NDA is still unsigned. */
   documentHash?: string | null,
+  signingUrl?: string,
 ): Promise<Uint8Array> {
   const pdf = await PDFDocument.create()
   pdf.setTitle(nda.title)
@@ -176,6 +178,29 @@ export async function renderNdaPdf(
   if (hash) {
     drawLines(['Huella SHA-256 del texto del acuerdo:'], regular, SMALL_SIZE, MUTED)
     drawLines([hash], regular, SMALL_SIZE, MUTED)
+  }
+
+  if (!signature && signingUrl) {
+    const qrSize = 100
+    y -= 14
+    ensureSpace(qrSize + LINE_HEIGHT * 3)
+    drawLines(['Revisar y firmar el acuerdo'], bold, BODY_SIZE)
+    drawLines(
+      ['Escanea el código QR para abrir el acuerdo y firmar en línea.'],
+      regular,
+      SMALL_SIZE,
+    )
+    const qr = await pdf.embedPng(
+      new Uint8Array(
+        await toBuffer(signingUrl, {
+          type: 'png',
+          width: 300,
+          margin: 4,
+          errorCorrectionLevel: 'M',
+        }),
+      ),
+    )
+    page.drawImage(qr, { x: PAGE.margin, y: y - qrSize, width: qrSize, height: qrSize })
   }
 
   const pages = pdf.getPages()

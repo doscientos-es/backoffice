@@ -134,6 +134,18 @@ describe('NDA', () => {
     expect((await PDFDocument.load(bytes)).getPageCount()).toBeGreaterThanOrEqual(1)
   })
 
+  it('embeds a signing QR only in the pending PDF', async () => {
+    const nda = buildNda(data)
+    const url = 'https://firma.example.test/p/nda/synthetic'
+    const pending = await renderNdaPdf(nda, null, null, url)
+    const plainPending = await renderNdaPdf(nda, null)
+    expect(pending.length).toBeGreaterThan(plainPending.length + 500)
+    const signature = { name: 'Persona ficticia', signedAt: '2026-12-06T10:00:00Z' }
+    const signed = await renderNdaPdf(nda, signature, null, url)
+    const signedWithoutUrl = await renderNdaPdf(nda, signature)
+    expect(signed.length).toBe(signedWithoutUrl.length)
+  })
+
   it('renders a multi-page-safe PDF, signed or not', async () => {
     const nda = buildNda(data)
     for (const signature of [

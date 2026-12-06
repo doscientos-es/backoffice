@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import { BackLink } from '@/components/layout/back-link'
 import { PageHeader } from '@/components/layout/page-header'
 import { CopyPortalLink } from '@/components/portal/copy-portal-link'
+import { DocumentSigningDialog } from '@/components/portal/document-signing-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -62,7 +63,7 @@ export default async function LeadNdaPage({ params }: { params: Promise<{ id: st
           <CardContent className="flex flex-col gap-4">
             {(ndas ?? []).map((nda) => {
               const status = nda.status as keyof typeof STATUS_LABEL
-              const path = `/p/nda/${nda.portal_token as string}`
+              const path = `/p/nda/${encodeURIComponent(nda.portal_token as string)}` as const
               return (
                 <div key={nda.id as string} className="flex flex-col gap-2 rounded-lg border p-3">
                   <div className="flex flex-wrap items-center gap-2 text-sm">
@@ -78,7 +79,13 @@ export default async function LeadNdaPage({ params }: { params: Promise<{ id: st
                   </div>
                   {status !== 'void' ? (
                     <div className="flex flex-wrap items-center gap-2">
-                      <div className="min-w-0 flex-1">
+                      {status === 'pending' ? (
+                        <DocumentSigningDialog
+                          path={path}
+                          documentLabel="el acuerdo de confidencialidad"
+                        />
+                      ) : null}
+                      <div className="min-w-0 basis-full sm:flex-1">
                         <CopyPortalLink path={path} label="Enlace público del NDA" />
                       </div>
                       <Button asChild size="sm" variant="outline">

@@ -1,7 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ proposal: {} as Record<string, unknown>, unlocked: false }))
-vi.mock('@/lib/auth', () => ({ getCurrentUser: vi.fn(async () => ({ ok: false })) }))
+const state = vi.hoisted(() => ({
+  proposal: {} as Record<string, unknown>,
+  unlocked: false,
+  team: false,
+}))
+vi.mock('@/lib/auth', () => ({
+  getCurrentUser: vi.fn(async () =>
+    state.team ? { ok: true, user: { id: 'team' } } : { ok: false },
+  ),
+}))
 vi.mock('@/lib/portal/access', () => ({ isPortalUnlocked: vi.fn(async () => state.unlocked) }))
 vi.mock('@/lib/env', () => ({ publicEnv: { NEXT_PUBLIC_APP_URL: 'https://example.test' } }))
 vi.mock('@/lib/supabase/admin', () => ({
@@ -59,6 +67,7 @@ describe('summary portal access', () => {
       portal_password_hash: 'hash',
     }
     state.unlocked = false
+    state.team = false
   })
 
   it('blocks draft and hidden proposals before loading their content', async () => {
@@ -76,6 +85,16 @@ describe('summary portal access', () => {
       PortalProposalPage({ ...input, searchParams: Promise.resolve({ preview: '1' }) }),
     ).rejects.toThrow('NOT_FOUND')
     expect(trackProposalView).not.toHaveBeenCalled()
+  })
+
+  it('requires the customer password for in-person signing even on a team device', async () => {
+    state.team = true
+    const signing = { ...input, searchParams: Promise.resolve({ firma: '1' }) }
+    const locked = await PortalProposalPage(signing)
+    expect(locked.type).toBe(PortalPasswordGate)
+    expect(loadProposalData).not.toHaveBeenCalled()
+    state.proposal.is_client_visible = false
+    await expect(PortalProposalPage(signing)).rejects.toThrow('NOT_FOUND')
   })
 
   it('requires the same password gate before returning the summary', async () => {

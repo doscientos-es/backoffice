@@ -31,11 +31,10 @@ import {
 } from '@/lib/proposals/proposal-pdf-document'
 import { ensureCalendarYearProration, recurringPaymentTerms } from '@/lib/proposals/recurring'
 import { type PaymentSchedule, parseScopeModules } from '@/lib/proposals/scope'
+import { canSignProposal } from '@/lib/proposals/signing'
 import { parseTimeline } from '@/lib/proposals/timeline'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createServerClient } from '@/lib/supabase/server'
-
-import { daysUntilExpiry } from '../_lib/summary'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -312,10 +311,7 @@ export async function GET(
   const title = typeof documentSource.title === 'string' ? documentSource.title : ''
   const validUntil = (documentSource.valid_until as string | null) ?? null
   const canAccept =
-    !historical &&
-    proposal.is_client_visible !== false &&
-    (proposal.status === 'sent' || proposal.status === 'viewed') &&
-    (daysUntilExpiry(validUntil) ?? 0) >= 0
+    !historical && canSignProposal(proposal.status, proposal.is_client_visible, validUntil)
   const recipientName =
     signedSnapshot?.parties?.client?.name ??
     signedSnapshot?.fiscal_data?.name ??
@@ -362,7 +358,7 @@ export async function GET(
     },
     items: pdfItems,
     maintenanceOffer,
-    portalUrl: `${externalAppUrl(publicEnv.NEXT_PUBLIC_APP_URL)}/p/proposal/${encodeURIComponent(token)}?lang=${language}`,
+    portalUrl: `${externalAppUrl(publicEnv.NEXT_PUBLIC_APP_URL)}/p/proposal/${encodeURIComponent(token)}?lang=${language}&firma=1`,
     canAccept,
     companyName:
       signedSnapshot?.parties?.provider?.name ??
