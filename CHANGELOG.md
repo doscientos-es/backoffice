@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-06 — v0.1.250
+
+### Nuevas funciones
+
+- Firma en el dispositivo y por QR
+
 ## 2026-12-04 — v0.1.249
 
 ### Nuevas funciones

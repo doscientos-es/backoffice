@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.250",
+      "date": "2026-12-06",
+      "title": "v0.1.250",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Firma en el dispositivo y por QR"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4d2933823a1090cbffc0e1c9884506e0061785b2",
+          "type": "feat",
+          "scope": "portal",
+          "breaking": false,
+          "description": "Firma en el dispositivo y por QR"
+        }
+      ]
+    },
+    {
       "version": "0.1.249",
       "date": "2026-12-04",
       "title": "v0.1.249",
