@@ -1,7 +1,9 @@
 import type { ComponentProps } from 'react'
 
+import { DocumentSigningDialog } from '@/components/portal/document-signing-dialog'
 import { PortalAccessControls } from '@/components/portal/portal-access-controls'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { canSignProposal } from '@/lib/proposals/signing'
 
 import { SendPreviewButton } from './send-preview-button'
 import { ShareLinks } from './share-links'
@@ -12,6 +14,8 @@ type Props = {
   token: string | null
   portalViewedAt: string | null
   deckViewedAt: string | null
+  status: string
+  validUntil: string | null
   isDraft: boolean
   locked: boolean
   visible: boolean
@@ -27,6 +31,8 @@ export function ProposalSharingCard({
   token,
   portalViewedAt,
   deckViewedAt,
+  status,
+  validUntil,
   isDraft,
   locked,
   visible,
@@ -43,6 +49,13 @@ export function ProposalSharingCard({
       <CardContent className="flex flex-col gap-3">
         {token ? (
           <>
+            {canSignProposal(status, visible, validUntil) ? (
+              <DocumentSigningDialog
+                path={`/p/proposal/${encodeURIComponent(token)}?firma=1`}
+                documentLabel="la propuesta"
+                hasPassword={hasPassword}
+              />
+            ) : null}
             <ShareLinks
               token={token}
               proposalTitle={title}

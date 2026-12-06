@@ -966,6 +966,8 @@ export default async function ProposalDetailPage({
                 token={token}
                 portalViewedAt={portalViewedAt}
                 deckViewedAt={deckViewedAt}
+                status={status}
+                validUntil={(proposal.valid_until as string | null) ?? null}
                 isDraft={status === 'draft'}
                 locked={status === 'accepted' || status === 'rejected'}
                 visible={(proposal.is_client_visible as boolean | null) ?? true}

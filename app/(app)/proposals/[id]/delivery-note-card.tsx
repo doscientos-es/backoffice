@@ -1,10 +1,11 @@
 'use client'
 
-import { CircleCheck as CheckCircle2, Copy, ExternalLink } from 'lucide-react'
+import { CircleCheck as CheckCircle2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { sileo } from 'sileo'
 
+import { CopyPortalLink } from '@/components/portal/copy-portal-link'
+import { DocumentSigningDialog } from '@/components/portal/document-signing-dialog'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -53,7 +54,7 @@ export function DeliveryNoteCard({
   const router = useRouter()
   const [pending, startTransition] = useTransition()
   const [error, setError] = useState<string | null>(null)
-  const path = note ? `/p/delivery/${note.portal_token}` : null
+  const path = note ? (`/p/delivery/${encodeURIComponent(note.portal_token)}` as const) : null
 
   function run(action: () => Promise<{ ok: true } | { ok: false; error: string }>) {
     setError(null)
@@ -65,16 +66,6 @@ export function DeliveryNoteCard({
       }
       router.refresh()
     })
-  }
-
-  async function handleCopy() {
-    if (!path) return
-    try {
-      await navigator.clipboard.writeText(`${window.location.origin}${path}`)
-      sileo.success({ title: 'Enlace copiado' })
-    } catch {
-      sileo.error({ title: 'No se pudo copiar el enlace' })
-    }
   }
 
   const signed = note?.status === 'accepted'
@@ -111,31 +102,8 @@ export function DeliveryNoteCard({
                 : ' · sin abrir'}
               .
             </p>
-            <div className="flex items-center gap-2 rounded-lg border border-border/60 px-2.5 py-2">
-              <span className="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">
-                {path}
-              </span>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={handleCopy}
-                aria-label="Copiar enlace"
-                title="Copiar enlace"
-              >
-                <Copy className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => window.open(path, '_blank', 'noopener,noreferrer')}
-                aria-label="Abrir en pestaña nueva"
-                title="Abrir en pestaña nueva"
-              >
-                <ExternalLink className="size-3.5" />
-              </Button>
-            </div>
+            <DocumentSigningDialog path={path} documentLabel="el albarán" />
+            <CopyPortalLink path={path} label="Enlace público del albarán" />
             {canEdit ? (
               <div className="flex flex-wrap gap-2">
                 <Button
