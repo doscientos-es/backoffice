@@ -328,7 +328,7 @@ export default async function InternalDocDetailPage({
             </CardHeader>
             <CardContent>
               <SectionBoundary label="No se pudo cargar el historial">
-                <InternalDocHistory events={events} />
+                <InternalDocHistory events={events} documentId={id} />
               </SectionBoundary>
             </CardContent>
           </Card>
