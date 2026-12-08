@@ -99,11 +99,9 @@ export async function POST(
     return NextResponse.json({ error: dbError.message }, { status: 500 })
   }
 
-  // Best-effort: drop the previous file now that the row points elsewhere.
-  if (oldPath && oldPath !== newPath) {
-    await storage.remove('internal-docs', [oldPath])
-  }
-
+  // Keep the previous object: the event payload is the stable link to the
+  // historical revision, while the row always points to the current file.
+  // Storage lifecycle policies can prune old files later without changing UX.
   // Audit trail (best-effort).
   await supabase.from('internal_document_events').insert({
     document_id: id,
@@ -112,10 +110,11 @@ export async function POST(
     payload: {
       from: {
         filename: oldPath.split('/').pop() ?? null,
+        storage_path: oldPath,
         size: doc.size_bytes ?? null,
         version: oldVersion,
       },
-      to: { filename: safeFilename, size: file.size, version: nextVersion },
+      to: { filename: safeFilename, storage_path: newPath, size: file.size, version: nextVersion },
     },
   })
 
