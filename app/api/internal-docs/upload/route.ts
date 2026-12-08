@@ -93,7 +93,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const docId = crypto.randomUUID()
   const safeFilename = sanitizeFilename(file.name || 'archivo')
-  const storagePath = `${category}/${docId}/${safeFilename}`
+  // The document id is the stable namespace. Category is mutable metadata and must\n  // never determine where a current or historical revision is stored.\n  const storagePath = `documents/${docId}/v1-${crypto.randomUUID()}-${safeFilename}`
 
   const storage = getStorage()
   const bytes = await file.arrayBuffer()
