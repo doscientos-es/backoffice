@@ -165,7 +165,7 @@ export default async function InternalDocDetailPage({
   )
 
   // Audit trail and extraction status enrich the page but are not required to view the document.
-  const [rawEvents, rawExtraction] = await Promise.all([
+  const [rawEvents, rawExtraction, rawRevisions] = await Promise.all([
     loadOptionalInternalDocData(
       id,
       'events',
@@ -185,13 +185,27 @@ export default async function InternalDocDetailPage({
         .eq('document_id', id)
         .maybeSingle(),
     ),
+    loadOptionalInternalDocData(
+      id,
+      'revisions',
+      supabase
+        .from('internal_document_revisions')
+        .select('replacement_event_id, version')
+        .eq('document_id', id)
+        .order('version', { ascending: false })
+        .limit(50),
+    ),
   ])
 
+  const versionsByEvent = new Map(
+    (rawRevisions ?? []).map((r) => [String(r.replacement_event_id), Number(r.version)]),
+  )
   const events: InternalDocEvent[] = (rawEvents ?? []).map((e) => ({
     id: e.id as string,
     action: e.action as InternalDocEvent['action'],
     created_at: e.created_at as string,
     payload: (e.payload as Record<string, unknown>) ?? {},
+    downloadableVersion: versionsByEvent.get(String(e.id)),
     actorName:
       (e as unknown as { team_members: { name: string } | null }).team_members?.name ?? null,
   }))
@@ -328,7 +342,7 @@ export default async function InternalDocDetailPage({
             </CardHeader>
             <CardContent>
               <SectionBoundary label="No se pudo cargar el historial">
-                <InternalDocHistory events={events} />
+                <InternalDocHistory events={events} documentId={id} />
               </SectionBoundary>
             </CardContent>
           </Card>
