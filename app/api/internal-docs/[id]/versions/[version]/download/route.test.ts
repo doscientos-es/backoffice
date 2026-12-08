@@ -44,8 +44,12 @@ vi.mock('@/lib/supabase/server', () => ({
               maybeSingle: async () => {
                 expect(revisionField).toBe('version')
                 const path = mocks.revisions.get(version)
-                const canRead = mocks.doc.visibility === 'all_team' || mocks.role === 'admin'
-                return { data: path && canRead ? { storage_path: path } : null, error: null }
+                // Intentionally permissive fixture: the route must not sign even if
+                // a database policy returns an admin-only revision.
+                return {
+                  data: path ? { storage_path: path, internal_documents: mocks.doc } : null,
+                  error: null,
+                }
               },
             }),
           }

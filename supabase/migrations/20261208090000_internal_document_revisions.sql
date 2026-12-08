@@ -22,10 +22,13 @@ grant select, insert on public.internal_document_revisions to service_role;
 
 create policy internal_document_revisions_select on public.internal_document_revisions
   for select to authenticated using (
-    exists (
+    public.is_team_member() and exists (
       select 1
       from public.internal_documents d
-      where d.id = internal_document_revisions.document_id and d.deleted_at is null
+      where d.id = internal_document_revisions.document_id
+        and d.deleted_at is null
+        -- The parent policy's full-scope check does not enforce this flag.
+        and (d.visibility = 'all_team' or public.current_member_role() in ('owner', 'admin'))
     )
   );
 

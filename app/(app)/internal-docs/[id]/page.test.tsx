@@ -141,6 +141,7 @@ describe('InternalDocDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.documentResult.error = null
+    mocks.documentResult.data.visibility = 'all_team'
     mocks.eventsResult = { data: null, error: null }
     mocks.extractionResult = { data: null, error: null }
     mocks.extractionRejects = false
@@ -177,6 +178,16 @@ describe('InternalDocDetailPage', () => {
       { documentId: 'doc-1', source: 'events', errorCode: 'PGRST205', errorMessage: undefined },
       'could not load optional internal document data',
     )
+  })
+
+  it('hides admin-only documents even if full-scope RLS returns their metadata', async () => {
+    mocks.user.role = 'member'
+    mocks.documentResult.data.visibility = 'admins_only'
+
+    await expect(
+      InternalDocDetailPage({ params: Promise.resolve({ id: 'doc-1' }) }),
+    ).rejects.toThrow('not found')
+    expect(mocks.getInternalDocPreviewUrl).not.toHaveBeenCalled()
   })
 
   it('does not fail when Google environment parsing fails for an editor', async () => {

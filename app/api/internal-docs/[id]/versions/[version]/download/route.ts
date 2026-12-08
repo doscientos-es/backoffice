@@ -13,8 +13,9 @@ export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string; version: string }> },
 ): Promise<NextResponse> {
+  let user: Awaited<ReturnType<typeof requireUser>>
   try {
-    await requireUser()
+    user = await requireUser()
   } catch {
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
@@ -30,12 +31,24 @@ export async function GET(
   // document's visibility and deletion status. There is no audit-payload fallback.
   const { data: revision, error: revisionError } = await supabase
     .from('internal_document_revisions')
-    .select('storage_path')
+    .select('storage_path, internal_documents!inner(visibility, deleted_at)')
     .eq('document_id', id)
     .eq('version', versionNumber)
     .maybeSingle()
 
-  if (revisionError || !revision || typeof revision.storage_path !== 'string') {
+  // Recheck the parent document before asking privileged Storage to sign.
+  const document = revision?.internal_documents as unknown as {
+    visibility: string
+    deleted_at: string | null
+  } | null
+  if (
+    revisionError ||
+    !revision ||
+    typeof revision.storage_path !== 'string' ||
+    !document ||
+    document.deleted_at ||
+    (document.visibility !== 'all_team' && !['owner', 'admin'].includes(user.role))
+  ) {
     return NextResponse.json({ error: 'Versión no disponible' }, { status: 404 })
   }
 
