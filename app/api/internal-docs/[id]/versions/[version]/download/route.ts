@@ -30,7 +30,7 @@ export async function GET(
   const [{ data: doc, error: docError }, { data: events, error: eventError }] = await Promise.all([
     supabase
       .from('internal_documents')
-      .select('id, visibility, deleted_at')
+      .select('id, category, visibility, deleted_at')
       .eq('id', id)
       .maybeSingle(),
     supabase
@@ -56,7 +56,8 @@ export async function GET(
   const payload = (matchingEvent?.payload as Record<string, unknown> | undefined) ?? {}
   const from = (payload.from as Record<string, unknown> | undefined) ?? {}
   const storagePath = typeof from.storage_path === 'string' ? from.storage_path : null
-  if (!storagePath) {
+  const expectedPrefix = `${String(doc.category)}/${id}/`
+  if (!storagePath || !storagePath.startsWith(expectedPrefix) || storagePath.includes('..')) {
     return NextResponse.json({ error: 'Versión no disponible' }, { status: 404 })
   }
 
