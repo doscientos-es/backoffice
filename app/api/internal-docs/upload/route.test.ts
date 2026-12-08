@@ -134,8 +134,9 @@ describe('POST /api/internal-docs/upload', () => {
     mocks.dbResult = { data: null, error: { message: 'constraint violation' } }
     const response = await POST(uploadRequest(makeFile()))
     expect(response.status).toBe(500)
-    expect(mocks.removeCalls).toHaveLength(1)
-    expect(mocks.removeCalls[0]?.[0]).toMatch(/^documents\/doc-1\/v1-/)
+    expect(mocks.uploads).toHaveLength(1)
+    expect(mocks.uploads[0]?.path).toMatch(/^documents\/[\da-f-]{36}\/v1-[\da-f-]{36}-guide\.pdf$/)
+    expect(mocks.removeCalls).toEqual([[mocks.uploads[0]?.path]])
   })
 
   it('persists and audits the document while keeping indexing best-effort', async () => {
