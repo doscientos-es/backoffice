@@ -72,7 +72,9 @@ export async function POST(
   const nextVersion = oldVersion + 1
   const safeFilename = sanitizeFilename(file.name || 'archivo')
   // An individual upload never shares its path with another request, including retries.
-  const newPath = `${doc.category}/${String(doc.id)}/v${nextVersion}-${crypto.randomUUID()}-${safeFilename}`
+  // Category can change independently of the document. Keep every revision
+  // under the immutable document namespace so old versions remain addressable.
+  const newPath = `documents/${String(doc.id)}/v${nextVersion}-${crypto.randomUUID()}-${safeFilename}`
   const storage = getStorage()
   const admin = createAdminClient()
   const bytes = await file.arrayBuffer()

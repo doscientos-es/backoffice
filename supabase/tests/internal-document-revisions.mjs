@@ -1,14 +1,17 @@
-// Run with PGLITE_MODULE_PATH pointing to an isolated PGlite installation.
 // All SQL runs in a synthetic, in-memory database.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 
-const { PGlite } = await import(process.env.PGLITE_MODULE_PATH)
+import { PGlite } from '@electric-sql/pglite'
 const db = new PGlite()
 const actor = '00000000-0000-0000-0000-000000000001'
 const id = '00000000-0000-0000-0000-000000000002'
 const v1 = `legal/${id}/v1.pdf`
 const v2 = `legal/${id}/v2-replacement.pdf`
+const stablePathMigration = await readFile(
+  new URL('../migrations/20261208133439_internal_document_stable_paths.sql', import.meta.url),
+  'utf8',
+)
 const migration = await readFile(
   new URL('../migrations/20261208090000_internal_document_revisions.sql', import.meta.url),
   'utf8',
@@ -51,6 +54,7 @@ try {
   `)
 
   await db.exec(migration)
+  await db.exec(stablePathMigration)
   const replace =
     'select public.replace_internal_document_file($1,$2,$3,$4,$5,$6,$7,$8,$9) as applied'
   const replacement = [id, actor, 1, v1, 'legal', v2, 'v2.pdf', 'application/pdf', 11]
@@ -103,6 +107,28 @@ try {
       .count,
     1,
   )
+  await db.exec(
+    "reset role; update public.internal_documents set visibility = 'all_team'; set role service_role",
+  )
+  const v3 = `documents/${id}/v3-replacement.pdf`
+  assert.equal(
+    (await db.query(replace, [id, actor, 2, v2, 'finance', v3, 'v3.pdf', 'application/pdf', 12]))
+      .rows[0].applied,
+    true,
+  )
+
+  // A rollback to the old app can still write after a stable-path replacement.
+  const v4 = `finance/${id}/v4-replacement.pdf`
+  assert.equal(
+    (await db.query(replace, [id, actor, 3, v3, 'finance', v4, 'v4.pdf', 'application/pdf', 13]))
+      .rows[0].applied,
+    true,
+  )
+  assert.deepEqual((await db.query(`${readRevisions} order by version`)).rows, [
+    { storage_path: v1, version: 1 },
+    { storage_path: v2, version: 2 },
+    { storage_path: v3, version: 3 },
+  ])
   console.log('Internal document revision SQL checks passed')
 } finally {
   await db.close()
