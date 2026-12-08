@@ -1,4 +1,4 @@
-import { FilePlus as FilePlus2, FileUp, PencilLine, Trash as Trash2 } from 'lucide-react'
+import { Download, FilePlus as FilePlus2, FileUp, PencilLine, Trash as Trash2 } from 'lucide-react'
 
 import { formatDateTime } from '@/lib/utils'
 
@@ -46,7 +46,13 @@ function describe(event: InternalDocEvent): string | null {
  * Append-only audit trail for an internal document. Renders the events as a
  * compact vertical timeline (most recent first).
  */
-export function InternalDocHistory({ events }: { events: InternalDocEvent[] }) {
+export function InternalDocHistory({
+  events,
+  documentId,
+}: {
+  events: InternalDocEvent[]
+  documentId: string
+}) {
   if (events.length === 0) {
     return <p className="text-sm text-muted-foreground">Sin actividad registrada todavía.</p>
   }
@@ -57,6 +63,8 @@ export function InternalDocHistory({ events }: { events: InternalDocEvent[] }) {
         const meta = ACTION_META[event.action]
         const detail = describe(event)
         const Icon = meta.Icon
+        const from = event.payload.from as { version?: number } | undefined
+        const historicalVersion = event.action === 'file_replaced' ? from?.version : undefined
         return (
           <li key={event.id} className="flex gap-3">
             <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
@@ -71,6 +79,15 @@ export function InternalDocHistory({ events }: { events: InternalDocEvent[] }) {
               <time className="text-[11px] text-muted-foreground tabular-nums">
                 {formatDateTime(event.created_at)}
               </time>
+              {historicalVersion ? (
+                <a
+                  className="mt-1 inline-flex w-fit items-center gap-1 text-xs text-primary hover:underline"
+                  href={`/api/internal-docs/${documentId}/versions/${historicalVersion}/download`}
+                >
+                  <Download className="size-3" aria-hidden />
+                  Descargar v{historicalVersion}
+                </a>
+              ) : null}
             </div>
           </li>
         )
