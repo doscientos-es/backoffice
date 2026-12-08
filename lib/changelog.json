@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.252",
+      "date": "2026-12-08",
+      "title": "v0.1.252",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Decouple document revisions from mutable categories (#13)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "0d482097064a0e48fd72f5ccf20a3b8f7217d4db",
+          "type": "fix",
+          "scope": null,
+          "breaking": false,
+          "description": "Decouple document revisions from mutable categories (#13)"
+        }
+      ]
+    },
+    {
       "version": "0.1.251",
       "date": "2026-12-08",
       "title": "v0.1.251",

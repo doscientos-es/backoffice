@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-08 — v0.1.252
+
+### Correcciones
+
+- Decouple document revisions from mutable categories (#13)
+
 ## 2026-12-08 — v0.1.251
 
 ### Nuevas funciones
