@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.251",
+      "date": "2026-12-08",
+      "title": "v0.1.251",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Preserve and download internal document revisions (#12)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "942dca81b49e6cc6824ebd9a38c6670406ccf740",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Preserve and download internal document revisions (#12)"
+        }
+      ]
+    },
+    {
       "version": "0.1.250",
       "date": "2026-12-06",
       "title": "v0.1.250",

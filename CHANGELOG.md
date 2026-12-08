@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-08 — v0.1.251
+
+### Nuevas funciones
+
+- Preserve and download internal document revisions (#12)
+
 ## 2026-12-06 — v0.1.250
 
 ### Nuevas funciones
