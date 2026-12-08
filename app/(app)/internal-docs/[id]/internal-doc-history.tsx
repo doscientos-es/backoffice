@@ -8,6 +8,7 @@ export type InternalDocEvent = {
   created_at: string
   actorName: string | null
   payload: Record<string, unknown>
+  downloadableVersion?: number
 }
 
 const ACTION_META: Record<InternalDocEvent['action'], { label: string; Icon: typeof PencilLine }> =
@@ -63,8 +64,8 @@ export function InternalDocHistory({
         const meta = ACTION_META[event.action]
         const detail = describe(event)
         const Icon = meta.Icon
-        const from = event.payload.from as { version?: number } | undefined
-        const historicalVersion = event.action === 'file_replaced' ? from?.version : undefined
+        const historicalVersion =
+          event.action === 'file_replaced' ? event.downloadableVersion : undefined
         return (
           <li key={event.id} className="flex gap-3">
             <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">

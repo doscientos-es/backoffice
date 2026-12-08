@@ -14,7 +14,7 @@ type QueryResult<T> = {
  */
 export async function loadOptionalInternalDocData<T>(
   documentId: string,
-  source: 'events' | 'extraction',
+  source: 'events' | 'extraction' | 'revisions',
   query: PromiseLike<QueryResult<T>>,
 ): Promise<T | null> {
   try {

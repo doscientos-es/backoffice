@@ -66,7 +66,7 @@ vi.mock('@/lib/supabase/server', () => ({
             }),
           }
         }
-        if (table === 'internal_document_events') {
+        if (table === 'internal_document_events' || table === 'internal_document_revisions') {
           return {
             eq: () => ({ order: () => ({ limit: () => Promise.resolve(mocks.eventsResult) }) }),
           }

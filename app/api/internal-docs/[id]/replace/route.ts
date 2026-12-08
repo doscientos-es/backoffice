@@ -2,21 +2,26 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 import { requireUser } from '@/lib/auth'
 import { indexInternalDocument } from '@/lib/internal-documents'
+import { scopedLogger } from '@/lib/logger'
 import { INTERNAL_DOC_MAX_SIZE_BYTES } from '@/lib/schemas/internal-doc'
 import { getStorage } from '@/lib/storage'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { createServerClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
+const log = scopedLogger('internal-documents.replace')
+
 function sanitizeFilename(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200)
+  return name.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 200) || 'archivo'
 }
 
-/**
- * Replace the underlying file of an internal document, bumping its version
- * and recording a `file_replaced` event. Metadata is edited separately via
- * the `updateInternalDoc` server action.
- */
+// These responses prove the call did not commit. A transport/API gateway error
+// can be ambiguous, so do not delete a possibly-current object in that case.
+function definitelyNotCommitted(code: string | undefined) {
+  return code === 'PGRST202' || (code != null && /^(22|23|40|42)[A-Z0-9]{3}$/.test(code))
+}
+
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -28,16 +33,15 @@ export async function POST(
     return NextResponse.json({ error: 'No autenticado' }, { status: 401 })
   }
 
-  if (user.role === 'viewer') {
+  if (!['owner', 'admin', 'member'].includes(user.role)) {
     return NextResponse.json({ error: 'Sin permiso' }, { status: 403 })
   }
 
   const { id } = await params
   const supabase = await createServerClient()
-
   const { data: doc, error: fetchError } = await supabase
     .from('internal_documents')
-    .select('id, category, storage_path, version, mime_type, size_bytes, visibility, deleted_at')
+    .select('id, category, storage_path, version, visibility, deleted_at')
     .eq('id', id)
     .maybeSingle()
 
@@ -45,7 +49,6 @@ export async function POST(
     return NextResponse.json({ error: 'Documento no encontrado' }, { status: 404 })
   }
 
-  // admins_only documents are only editable by owner/admin.
   if ((doc.visibility as string) === 'admins_only' && !['owner', 'admin'].includes(user.role)) {
     return NextResponse.json({ error: 'Sin permiso' }, { status: 403 })
   }
@@ -65,15 +68,14 @@ export async function POST(
     return NextResponse.json({ error: 'El archivo supera el límite de 50 MB' }, { status: 413 })
   }
 
-  const oldPath = doc.storage_path as string
-  const oldVersion = Number(doc.version) || 1
+  const oldVersion = Number(doc.version)
   const nextVersion = oldVersion + 1
   const safeFilename = sanitizeFilename(file.name || 'archivo')
-  const newPath = `${doc.category}/${id}/v${nextVersion}-${safeFilename}`
-
+  // An individual upload never shares its path with another request, including retries.
+  const newPath = `${doc.category}/${String(doc.id)}/v${nextVersion}-${crypto.randomUUID()}-${safeFilename}`
   const storage = getStorage()
+  const admin = createAdminClient()
   const bytes = await file.arrayBuffer()
-
   const { error: storageError } = await storage.upload('internal-docs', newPath, bytes, {
     contentType: file.type || 'application/octet-stream',
   })
@@ -82,48 +84,47 @@ export async function POST(
     return NextResponse.json({ error: storageError }, { status: 500 })
   }
 
-  const { error: dbError } = await supabase
-    .from('internal_documents')
-    .update({
-      storage_path: newPath,
-      mime_type: file.type || null,
-      size_bytes: file.size,
-      version: nextVersion,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('id', id)
+  const { data: committed, error: dbError } = await admin.rpc('replace_internal_document_file', {
+    p_document_id: doc.id,
+    p_actor_id: user.id,
+    p_expected_version: oldVersion,
+    p_expected_path: doc.storage_path,
+    p_expected_category: doc.category,
+    p_new_path: newPath,
+    p_filename: safeFilename,
+    p_mime_type: file.type || null,
+    p_size_bytes: file.size,
+  })
 
-  if (dbError) {
-    // Roll back the newly uploaded object so we don't orphan it.
-    await storage.remove('internal-docs', [newPath])
-    return NextResponse.json({ error: dbError.message }, { status: 500 })
+  if (dbError || committed !== true) {
+    if ((!dbError && committed === false) || definitelyNotCommitted(dbError?.code)) {
+      const cleanup = await storage.remove('internal-docs', [newPath])
+      if (cleanup.error) log.warn({ documentId: id }, 'could not remove uncommitted upload')
+    }
+    if (!dbError && committed === false) {
+      return NextResponse.json(
+        { error: 'El documento ha cambiado. Recarga la página y vuelve a intentarlo.' },
+        { status: 409 },
+      )
+    }
+    log.error({ documentId: id, errorCode: dbError?.code }, 'could not confirm file replacement')
+    return NextResponse.json(
+      { error: 'No se pudo confirmar el reemplazo. Comprueba el documento antes de reintentar.' },
+      { status: 500 },
+    )
   }
 
-  // Keep the previous object: the event payload is the stable link to the
-  // historical revision, while the row always points to the current file.
-  // Storage lifecycle policies can prune old files later without changing UX.
-  // Audit trail (best-effort).
-  await supabase.from('internal_document_events').insert({
-    document_id: id,
-    action: 'file_replaced',
-    actor_id: user.id,
-    payload: {
-      from: {
-        filename: oldPath.split('/').pop() ?? null,
-        storage_path: oldPath,
-        size: doc.size_bytes ?? null,
-        version: oldVersion,
-      },
-      to: { filename: safeFilename, storage_path: newPath, size: file.size, version: nextVersion },
-    },
-  })
-
-  await indexInternalDocument({
-    documentId: id,
-    version: nextVersion,
-    mimeType: file.type || null,
-    bytes,
-  })
+  try {
+    await indexInternalDocument({
+      documentId: id,
+      version: nextVersion,
+      mimeType: file.type || null,
+      bytes,
+    })
+  } catch {
+    // The replacement is already committed. Indexing must not mask its success.
+    log.warn({ documentId: id, version: nextVersion }, 'could not index replacement')
+  }
 
   return NextResponse.json({ ok: true, version: nextVersion }, { status: 200 })
 }
