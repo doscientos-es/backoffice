@@ -135,7 +135,7 @@ describe('POST /api/internal-docs/upload', () => {
     const response = await POST(uploadRequest(makeFile()))
     expect(response.status).toBe(500)
     expect(mocks.removeCalls).toHaveLength(1)
-    expect(mocks.removeCalls[0]?.[0]).toMatch(/^policies\//)
+    expect(mocks.removeCalls[0]?.[0]).toMatch(/^documents\/doc-1\/v1-/)
   })
 
   it('persists and audits the document while keeping indexing best-effort', async () => {
