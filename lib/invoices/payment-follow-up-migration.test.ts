@@ -13,6 +13,14 @@ it('cancels reminders atomically, retaining delivery history and preventing paid
       create role anon;
       create role authenticated;
       create role service_role;
+      create schema auth;
+      grant usage on schema auth to authenticated;
+      create function auth.uid() returns uuid language sql stable as $$
+        select current_setting('request.jwt.claim.sub', true)::uuid
+      $$;
+      create function public.has_permission(permission text) returns boolean language sql stable as $$
+        select permission = 'finance.read' or current_setting('test.finance') = 'write'
+      $$;
       create type public.invoice_status as enum ('draft', 'issued', 'overdue', 'paid', 'cancelled');
       create table public.invoices (
         id uuid primary key, status public.invoice_status, deleted_at timestamptz
@@ -33,6 +41,11 @@ it('cancels reminders atomically, retaining delivery history and preventing paid
         unique(invoice_id, kind)
       );
       grant select, update on public.invoices to authenticated;
+      alter table public.invoices enable row level security;
+      create policy invoices_select on public.invoices for select
+        using (public.has_permission('finance.read'));
+      create policy invoices_update on public.invoices for update
+        using (public.has_permission('finance.write'));
       alter table public.invoice_automations enable row level security;
       insert into public.invoices (id, status) values
         ('${id(1)}', 'issued'), ('${id(2)}', 'overdue'), ('${id(3)}', 'issued'),
@@ -56,6 +69,7 @@ it('cancels reminders atomically, retaining delivery history and preventing paid
       ),
     )
     await db.exec(`
+      set test.finance = 'write';
       set role authenticated;
       update public.invoices set status = 'paid' where id in ('${id(1)}', '${id(2)}', '${id(3)}', '${id(5)}');
       reset role;
@@ -113,18 +127,35 @@ it('cancels reminders atomically, retaining delivery history and preventing paid
         "select public.program_invoice_payment_follow_up($1, now() + interval '1 day', $2) as scheduled",
         [
           id(number),
-          recipient ? JSON.stringify({ recipient, subject: 'Test', message: 'Test' }) : null,
+          recipient
+            ? JSON.stringify({ recipient, subject: 'Test', message: 'Test', created_by: id(2) })
+            : null,
         ],
       )
     await db.exec(`
       grant select, insert, update on public.invoice_automations to authenticated;
-      create policy finance_test on public.invoice_automations for all to authenticated
-        using (true) with check (true);
+      create policy reminder_read on public.invoice_automations for select to authenticated
+        using (public.has_permission('finance.read'));
+      create policy reminder_insert on public.invoice_automations for insert to authenticated
+        with check (public.has_permission('finance.write'));
+      create policy reminder_update on public.invoice_automations for update to authenticated
+        using (public.has_permission('finance.write')) with check (public.has_permission('finance.write'));
+      set request.jwt.claim.sub = '${id(9)}';
       set role authenticated;
     `)
     expect((await schedule(1)).rows).toEqual([{ scheduled: false }])
     expect((await schedule(7, 'client@example.test')).rows).toEqual([{ scheduled: false }])
+    await db.exec("set test.finance = 'read'")
+    expect((await schedule(8, 'client@example.test')).rows).toEqual([{ scheduled: false }])
+    await db.exec("set test.finance = 'write'")
     expect((await schedule(8, 'client@example.test')).rows).toEqual([{ scheduled: true }])
+    expect(
+      (
+        await db.query('select created_by from public.invoice_automations where invoice_id = $1', [
+          id(8),
+        ])
+      ).rows,
+    ).toEqual([{ created_by: id(9) }])
     await db.query("update public.invoices set status = 'paid' where id = $1", [id(8)])
     expect((await schedule(8)).rows).toEqual([{ scheduled: false }])
     expect(

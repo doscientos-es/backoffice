@@ -30,7 +30,6 @@ function followUpDate(sentAt: string | null): string | null {
 export async function scheduleInvoicePaymentFollowUp(
   supabase: DbClient,
   invoiceId: string,
-  createdBy: string,
   sentAt?: string,
 ): Promise<InvoicePaymentFollowUp | null> {
   const { data: invoice, error } = await supabase
@@ -70,7 +69,6 @@ export async function scheduleInvoicePaymentFollowUp(
         recipient,
         subject: `Recordatorio de pago · Factura ${number}`,
         message,
-        created_by: createdBy,
       },
     },
   )

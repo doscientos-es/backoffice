@@ -44,12 +44,7 @@ describe('scheduleInvoicePaymentFollowUp', () => {
       from: (table: string) => (table === 'invoices' ? invoiceBuilder : automationBuilder),
     }
 
-    await scheduleInvoicePaymentFollowUp(
-      supabase as never,
-      INVOICE_ID,
-      'member-1',
-      '2030-01-10T15:00:00.000Z',
-    )
+    await scheduleInvoicePaymentFollowUp(supabase as never, INVOICE_ID, '2030-01-10T15:00:00.000Z')
 
     expect(rpc).toHaveBeenCalledWith(
       'program_invoice_payment_follow_up',
@@ -87,7 +82,7 @@ describe('scheduleInvoicePaymentFollowUp', () => {
             : automationBuilder,
     }
 
-    await scheduleInvoicePaymentFollowUp(supabase as never, INVOICE_ID, 'member-1')
+    await scheduleInvoicePaymentFollowUp(supabase as never, INVOICE_ID)
 
     expect(rpc).toHaveBeenCalledWith(
       'program_invoice_payment_follow_up',

@@ -68,7 +68,7 @@ begin
     ) values (
       p_invoice_id, 'payment_follow_up', 'pending', p_run_at,
       p_new_reminder->>'recipient', p_new_reminder->>'subject', p_new_reminder->>'message',
-      (p_new_reminder->>'created_by')::uuid
+      auth.uid()
     )
     on conflict (invoice_id, kind) do nothing;
     return true;
@@ -91,6 +91,6 @@ begin
 end;
 $$;
 
-revoke all on function public.program_invoice_payment_follow_up(uuid, timestamptz, jsonb) from public, anon, authenticated;
-grant execute on function public.program_invoice_payment_follow_up(uuid, timestamptz, jsonb) to authenticated, service_role;
+revoke all on function public.program_invoice_payment_follow_up(uuid, timestamptz, jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.program_invoice_payment_follow_up(uuid, timestamptz, jsonb) to authenticated;
 

@@ -309,7 +309,7 @@ export const revertInvoicePayment = defineAction({
     })
     after(async () => {
       try {
-        await scheduleInvoicePaymentFollowUp(await createServerClient(), input.id, user.id)
+        await scheduleInvoicePaymentFollowUp(await createServerClient(), input.id)
       } catch (error) {
         log.warn({ err: error, invoiceId: input.id }, 'invoice_payment_follow_up_schedule_failed')
       }
@@ -1020,7 +1020,7 @@ export const sendInvoiceEmail = defineAction<
     const sentAt = new Date().toISOString()
     after(async () => {
       try {
-        await scheduleInvoicePaymentFollowUp(await createServerClient(), id, user.id, sentAt)
+        await scheduleInvoicePaymentFollowUp(await createServerClient(), id, sentAt)
       } catch (error) {
         log.warn({ err: error, invoiceId: id }, 'invoice_payment_follow_up_schedule_failed')
       }
@@ -1060,7 +1060,7 @@ export const logInvoiceWhatsappShare = defineAction<
     const sentAt = new Date().toISOString()
     after(async () => {
       try {
-        await scheduleInvoicePaymentFollowUp(await createServerClient(), id, user.id, sentAt)
+        await scheduleInvoicePaymentFollowUp(await createServerClient(), id, sentAt)
       } catch (error) {
         log.warn({ err: error, invoiceId: id }, 'invoice_payment_follow_up_schedule_failed')
       }
