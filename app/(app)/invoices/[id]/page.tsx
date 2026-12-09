@@ -147,6 +147,10 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     latestFiscalOutbox = result.data
   }
 
+  const issueDateLabel =
+    invoice.status === 'draft' && invoice.subscription_id != null
+      ? 'Se asigna al emitir'
+      : formatDate(invoice.issue_date as string | null)
   const confirmedPayments = (payments ?? []).filter((p) => p.status === 'confirmed')
   const amountPaid = confirmedPayments.reduce((sum, p) => sum + Number(p.amount ?? 0), 0)
   const amountDue = Math.max(0, Number(invoice.total ?? 0) - amountPaid)
@@ -214,7 +218,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     `Tipo: ${invoice.invoice_type as string}`,
     `Cliente: ${client?.name ?? '—'}`,
     project ? `Proyecto: ${project.name}` : null,
-    `Emisión: ${formatDate(invoice.issue_date as string)}`,
+    `Emisión: ${issueDateLabel}`,
     `Vencimiento: ${formatDate(invoice.due_date as string | null)}`,
     invoice.client_nif ? `NIF cliente: ${invoice.client_nif as string}` : null,
     invoice.verifactu_csv ? `CSV AEAT: ${invoice.verifactu_csv as string}` : null,
@@ -519,9 +523,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
                     </Link>
                   </InvoiceInfoField>
                 ) : null}
-                <InvoiceInfoField label="Emisión">
-                  {formatDate(invoice.issue_date as string)}
-                </InvoiceInfoField>
+                <InvoiceInfoField label="Emisión">{issueDateLabel}</InvoiceInfoField>
                 <InvoiceInfoField label="Vencimiento">
                   {formatDate(invoice.due_date as string | null)}
                 </InvoiceInfoField>
