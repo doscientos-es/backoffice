@@ -103,6 +103,7 @@ export async function listClients(params: ClientListParams): Promise<ClientListR
       updated_at: (c.updated_at as string | null) ?? null,
     })),
     count: count ?? 0,
+    error: error ? 'No se pudieron consultar los datos de facturación.' : undefined,
   }
 }
 

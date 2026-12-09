@@ -1,8 +1,8 @@
 'use client'
 
-import { Download } from 'lucide-react'
+import { Download, ListFilter, TriangleAlert } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { type ReactNode, useCallback, useMemo } from 'react'
+import { type ReactNode, useCallback, useMemo, useTransition } from 'react'
 
 import {
   type FilterConfig,
@@ -15,7 +15,14 @@ import { startNavProgress } from '@/components/layout/nav-progress'
 import { type BreadcrumbEntry, PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
-import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '@/components/ui/empty-state'
+import {
+  Empty,
+  EmptyContent,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from '@/components/ui/empty-state'
 
 type ListValue = string | number | null | undefined
 
@@ -49,6 +56,7 @@ export type ListPageProps<Data = undefined, Key extends string = string> = {
   columns: ListColumn<Key>[]
   rows: ListRow<Data, Key>[]
   empty: string
+  emptyDescription?: string
   filteredEmpty?: string
   emptyAction?: ReactNode
   error?: string
@@ -57,6 +65,7 @@ export type ListPageProps<Data = undefined, Key extends string = string> = {
   searchPlaceholder?: string
   filters?: FilterConfig[]
   pagination?: ListControlsProps['pagination']
+  sortState?: { sort: string; dir: 'asc' | 'desc' }
   savedViews?: ListControlsProps['savedViews']
   controlsPresentation?: ListControlsProps['presentation']
   controlsMobileInline?: ListControlsProps['mobileInline']
@@ -76,6 +85,7 @@ export function ListPage<Data, Key extends string>({
   columns,
   rows,
   empty,
+  emptyDescription,
   filteredEmpty,
   emptyAction,
   error,
@@ -84,6 +94,7 @@ export function ListPage<Data, Key extends string>({
   searchPlaceholder,
   filters,
   pagination,
+  sortState,
   savedViews,
   controlsPresentation = 'panel',
   controlsMobileInline,
@@ -95,6 +106,7 @@ export function ListPage<Data, Key extends string>({
   bulkActions = [],
 }: ListPageProps<Data, Key>) {
   const router = useRouter()
+  const [retrying, startRetry] = useTransition()
   const pathname = usePathname()
   const urlParams = useSearchParams()
   const filterKeys = useMemo(
@@ -120,7 +132,7 @@ export function ListPage<Data, Key extends string>({
   const hasControls = !!searchKey || (filters && filters.length > 0) || !!pagination || !!savedViews
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-4 sm:gap-5">
       <PageHeader
         title={title}
         description={description}
@@ -130,8 +142,8 @@ export function ListPage<Data, Key extends string>({
 
       {summary}
 
-      <Card>
-        <CardContent className="px-0 pt-0">
+      <Card className="rounded-md py-0">
+        <CardContent className="px-0">
           {hasControls ? (
             <ListControls
               searchKey={searchKey}
@@ -147,12 +159,14 @@ export function ListPage<Data, Key extends string>({
                   : undefined
               }
               onExport={
-                exportFilename ? () => exportToCSV(columns, rows, exportFilename) : undefined
+                !error && rows.length > 0 && exportFilename
+                  ? () => exportToCSV(columns, rows, exportFilename)
+                  : undefined
               }
             />
           ) : null}
 
-          {!hasControls && exportFilename ? (
+          {!hasControls && !error && rows.length > 0 && exportFilename ? (
             <div className="flex justify-end px-3 py-2">
               <Button
                 size="icon-sm"
@@ -171,24 +185,51 @@ export function ListPage<Data, Key extends string>({
               role="alert"
               className="flex flex-wrap items-center justify-between gap-3 px-5 py-6"
             >
-              <p className="text-sm text-destructive">{error}</p>
-              <Button size="sm" variant="outline" onClick={() => router.refresh()}>
-                Reintentar
+              <div className="flex items-start gap-2 text-sm text-foreground">
+                <TriangleAlert className="mt-0.5 size-4 shrink-0 text-destructive" aria-hidden />
+                <div>
+                  <p className="font-medium">No se pudo cargar la lista</p>
+                  <p className="text-muted-foreground">{error}</p>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={retrying}
+                onClick={() => startRetry(() => router.refresh())}
+              >
+                {retrying ? 'Reintentando…' : 'Reintentar'}
               </Button>
             </div>
           ) : rows.length === 0 ? (
             <Empty className="border-0 py-10">
               <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <ListFilter aria-hidden />
+                </EmptyMedia>
                 <EmptyTitle>
                   {hasActiveFilters
                     ? (filteredEmpty ?? 'No hay resultados con estos filtros')
-                    : empty}
+                    : pagination && pagination.page > 1
+                      ? 'No hay registros en esta página'
+                      : empty}
                 </EmptyTitle>
+                {hasActiveFilters ? (
+                  <EmptyDescription>Prueba otra búsqueda o quita los filtros.</EmptyDescription>
+                ) : emptyDescription ? (
+                  <EmptyDescription>{emptyDescription}</EmptyDescription>
+                ) : null}
               </EmptyHeader>
               {hasActiveFilters ? (
                 <EmptyContent>
                   <Button size="sm" variant="outline" onClick={clearAllFilters}>
                     Limpiar filtros
+                  </Button>
+                </EmptyContent>
+              ) : pagination && pagination.page > 1 ? (
+                <EmptyContent>
+                  <Button size="sm" variant="outline" onClick={clearAllFilters}>
+                    Volver a la primera página
                   </Button>
                 </EmptyContent>
               ) : emptyAction ? (
@@ -198,6 +239,7 @@ export function ListPage<Data, Key extends string>({
           ) : (
             <ListTable
               columns={columns}
+              sortState={sortState}
               rows={rows}
               mobileRow={mobileRow}
               onRowClick={onRowClick}

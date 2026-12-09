@@ -510,8 +510,8 @@ export default async function ProposalDetailPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         title={proposal.title as string}
-        eyebrow={proposalNumber}
         titleClassName="text-pretty"
+        meta={<span className="text-xs text-muted-foreground tabular-nums">{proposalNumber}</span>}
         description={
           client ? (
             <Link href={`/clients/${client.id}`} className="hover:text-foreground hover:underline">
@@ -527,7 +527,7 @@ export default async function ProposalDetailPage({
         }
         back={<BackLink href="/proposals" label="Volver a propuestas" />}
         actions={
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
             <CopySummaryButton
               lines={(() => {
                 const parts: string[] = []
