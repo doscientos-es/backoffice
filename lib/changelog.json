@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.255",
+      "date": "2026-12-09",
+      "title": "v0.1.255",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Cancel collection reminders when an invoice is paid"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "c7fc111415f7d6941b1d0c8523059b9ba8a89fa7",
+          "type": "fix",
+          "scope": null,
+          "breaking": false,
+          "description": "Cancel collection reminders when an invoice is paid"
+        }
+      ]
+    },
+    {
       "version": "0.1.253",
       "date": "2026-12-09",
       "title": "v0.1.253",

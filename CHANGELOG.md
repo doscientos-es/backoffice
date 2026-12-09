@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-09 — v0.1.255
+
+### Correcciones
+
+- Cancel collection reminders when an invoice is paid
+
 ## 2026-12-09 — v0.1.253
 
 ### Correcciones
