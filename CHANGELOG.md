@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-09 — v0.1.253
+
+### Correcciones
+
+- Fechar mantenimiento al emitir, no al crear el borrador (#14)
+
 ## 2026-12-08 — v0.1.252
 
 ### Correcciones

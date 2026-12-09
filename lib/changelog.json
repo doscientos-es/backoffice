@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.253",
+      "date": "2026-12-09",
+      "title": "v0.1.253",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Fechar mantenimiento al emitir, no al crear el borrador (#14)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "ce872a285c505831df8ce78a96f95b8cb23e38b3",
+          "type": "fix",
+          "scope": "billing",
+          "breaking": false,
+          "description": "Fechar mantenimiento al emitir, no al crear el borrador (#14)"
+        }
+      ]
+    },
+    {
       "version": "0.1.252",
       "date": "2026-12-08",
       "title": "v0.1.252",
