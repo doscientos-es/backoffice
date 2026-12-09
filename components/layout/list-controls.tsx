@@ -23,6 +23,7 @@ export type FilterConfig = {
   options: FilterOption[]
   emptyLabel?: string
   searchable?: boolean
+  toolbar?: boolean
   display?: 'select' | 'avatars'
 }
 
@@ -157,7 +158,12 @@ export function ListControls({
   const hasActiveFilters = managedFilterKeys.some((key) => Boolean(params.get(key)))
   const isPanel = presentation === 'panel'
   const avatarFilters = filters.filter((filter) => filter.display === 'avatars')
-  const secondaryFilters = filters.filter((filter) => filter.display !== 'avatars')
+  const toolbarFilters = filters.filter(
+    (filter) => filter.display !== 'avatars' && filter.searchable && filter.toolbar,
+  )
+  const secondaryFilters = filters.filter(
+    (filter) => filter.display !== 'avatars' && !(filter.searchable && filter.toolbar),
+  )
   const activeSecondaryFilters = secondaryFilters.flatMap((filter) => {
     const value = params.get(filter.key)
     if (!value) return []
@@ -262,6 +268,18 @@ export function ListControls({
               </div>
             )
           })}
+
+          {toolbarFilters.map((filter) => (
+            <EntityCombobox
+              key={filter.key}
+              items={filter.options.map((option) => ({ id: option.value, label: option.label }))}
+              value={params.get(filter.key) ?? ''}
+              onChange={(value) => setFilter(filter.key, value)}
+              placeholder={`${filter.label}: todos`}
+              aria-label={filter.label}
+              className="h-9 w-full min-w-0 text-sm sm:w-52"
+            />
+          ))}
 
           {secondaryFilters.length > 0 ? (
             <PopoverTrigger>

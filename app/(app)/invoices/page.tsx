@@ -9,11 +9,12 @@ import {
 } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
+import { z } from 'zod'
 
 import { StatCard } from '@/components/layout/stat-card'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { requireUser } from '@/lib/auth'
-import { listInvoices } from '@/lib/invoices/queries'
+import { listInvoiceClientOptions, listInvoices } from '@/lib/invoices/queries'
 import {
   INVOICE_BILLING_SOURCE_LABELS,
   INVOICE_LIST_PAGE_SIZE,
@@ -69,13 +70,15 @@ export default async function InvoicesPage({
   const status = parseStringParam(sp, 'status')
   const verifactu = parseStringParam(sp, 'verifactu')
   const leadId = parseStringParam(sp, 'lead')
+  const clientId = z.string().uuid().safeParse(parseStringParam(sp, 'client')).data
   const billingSource = parseInvoiceBillingSource(parseStringParam(sp, 'origin'))
   const page = parsePage(sp)
   const { sort, dir } = parseSortParam(sp, INVOICE_SORT_COLUMNS, 'issue_date', 'desc')
 
-  const [{ data, count, stats, error }, aeatHealth] = await Promise.all([
-    listInvoices({ q, status, verifactu, leadId, billingSource, page, sort, dir }),
+  const [{ data, count, stats, error }, aeatHealth, clients] = await Promise.all([
+    listInvoices({ q, status, verifactu, leadId, clientId, billingSource, page, sort, dir }),
     getVerifactuOperationalHealth(),
+    listInvoiceClientOptions(),
   ])
 
   const {
@@ -86,6 +89,10 @@ export default async function InvoicesPage({
     paidMonthTotal,
     verifactuKoCount,
   } = stats
+
+  const hasOtherFilters = Boolean(q || status || verifactu || leadId || billingSource)
+  const filteredEmpty =
+    clientId && !hasOtherFilters && page === 1 ? 'Este cliente aún no tiene facturas.' : undefined
 
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
@@ -185,18 +192,27 @@ export default async function InvoicesPage({
               />
             </div>
           </section>
+          {clients.unavailable ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              No se pudo cargar el filtro de clientes. Puedes seguir usando la búsqueda.
+            </p>
+          ) : null}
         </div>
       }
-      empty={
-        q || status || verifactu || leadId || billingSource
-          ? 'Sin coincidencias.'
-          : 'Aún no hay facturas.'
-      }
+      empty={hasOtherFilters ? 'Sin coincidencias.' : 'Aún no hay facturas.'}
+      filteredEmpty={filteredEmpty}
       error={error ?? undefined}
       searchKey="q"
       searchPlaceholder="Buscar por cliente, nº o IDFACT…"
       actions={<InvoiceRegisterExport year={now.getFullYear()} />}
       filters={[
+        {
+          key: 'client',
+          label: 'Cliente',
+          searchable: true,
+          toolbar: true,
+          options: clients.options,
+        },
         { key: 'status', label: 'Estado', options: STATUS_FILTER_OPTIONS },
         { key: 'verifactu', label: 'Verifactu', options: VERIFACTU_FILTER_OPTIONS },
         { key: 'origin', label: 'Origen', options: BILLING_SOURCE_OPTIONS },
