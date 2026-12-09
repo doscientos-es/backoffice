@@ -221,15 +221,11 @@ export default async function InvoicesPage({
       columns={[
         { key: 'n', label: 'Nº', sortKey: 'full_number', minWidth: '8rem' },
         { key: 'cliente', label: 'Cliente', sortKey: 'client_name', minWidth: '11rem' },
-        { key: 'origen', label: 'Origen' },
-        { key: 'propuesta', label: 'Propuesta', minWidth: '12rem' },
         { key: 'conceptos', label: 'Conceptos', minWidth: '15rem' },
-        { key: 'idfact', label: 'IDFACT', minWidth: '7rem' },
         { key: 'estado', label: 'Estado', sortKey: 'status' },
         { key: 'verifactu', label: 'Verifactu' },
         { key: 'importe', label: 'Importe', align: 'right', sortKey: 'total' },
         { key: 'emision', label: 'Emisión', sortKey: 'issue_date', minWidth: '7rem' },
-        { key: 'vencimiento', label: 'Vencimiento', sortKey: 'due_date', minWidth: '7rem' },
       ]}
 
       exportFilename="facturas"
@@ -258,24 +254,6 @@ export default async function InvoicesPage({
             ) : null,
             value: i.client_name ?? '',
           },
-          origen: { content: INVOICE_BILLING_SOURCE_LABELS[i.billing_source] },
-          propuesta: {
-            content: i.proposal_url ? (
-              <Link
-                key="proposal"
-                href={i.proposal_url}
-                className="block max-w-48 text-sm text-primary hover:underline"
-                title={i.proposal_title ?? undefined}
-              >
-                <span className="line-clamp-2">
-                  {i.proposal_number ?? i.proposal_title ?? 'Ver propuesta'}
-                </span>
-              </Link>
-            ) : (
-              <span className="text-muted-foreground/50">—</span>
-            ),
-            value: i.proposal_number ?? i.proposal_title ?? '',
-          },
           conceptos: {
             content:
               i.concepts.length > 0 ? (
@@ -288,22 +266,6 @@ export default async function InvoicesPage({
                 </span>
               ) : null,
             value: i.concepts.join(' | '),
-          },
-          idfact: {
-            content: i.idfact ? (
-              <span
-                key="idfact"
-                className="line-clamp-2 max-w-28 font-mono text-[10px] leading-4 break-all text-muted-foreground"
-                title={i.idfact}
-              >
-                {i.idfact}
-              </span>
-            ) : (
-              <span key="idfact" className="text-muted-foreground/50">
-                —
-              </span>
-            ),
-            value: i.idfact ?? '',
           },
           estado: {
             content: <StatusBadge key="status" meta={INVOICE_STATUS} value={i.status ?? ''} />,
@@ -337,14 +299,6 @@ export default async function InvoicesPage({
               </span>
             ),
             value: i.issue_date ?? '',
-          },
-          vencimiento: {
-            content: (
-              <span key="due-date" className="whitespace-nowrap tabular-nums">
-                {formatDate(i.due_date)}
-              </span>
-            ),
-            value: i.due_date ?? '',
           },
         },
 

@@ -86,8 +86,16 @@ describe('InvoicesPage', () => {
 
     const props = capturedListPageProps.current as {
       rows: Array<{ cells: Record<string, { content: ReactNode }> }>
+      columns: Array<{ key: string }>
+      filters: Array<{ key: string }>
+      searchPlaceholder: string
     }
+    const visibleKeys = ['n', 'cliente', 'conceptos', 'estado', 'verifactu', 'importe', 'emision']
+    expect(props.columns.map((column) => column.key)).toEqual(visibleKeys)
+    expect(props.filters.map((filter) => filter.key)).toContain('origin')
+    expect(props.searchPlaceholder).toContain('IDFACT')
     expect(props.rows).toHaveLength(1)
+    expect(Object.keys(props.rows[0]?.cells ?? {})).toEqual(visibleKeys)
     expect(
       findEventHandlers(Object.values(props.rows[0]?.cells ?? {}).map((cell) => cell.content)),
     ).toEqual([])
