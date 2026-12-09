@@ -61,22 +61,21 @@ export async function scheduleInvoicePaymentFollowUp(
 
   const number = (invoice.full_number as string | null) ?? 'sin número'
   const message = `Te recordamos que la factura ${number} por ${Number(invoice.total ?? 0).toFixed(2)} € sigue pendiente de pago. Si ya has realizado el pago, puedes ignorar este mensaje.`
-  const { error: insertError } = await supabase.from('invoice_automations').upsert(
+  const { data: scheduled, error: insertError } = await supabase.rpc(
+    'program_invoice_payment_follow_up',
     {
-      invoice_id: invoiceId,
-      kind: 'payment_follow_up',
-      status: 'pending',
-      run_at: runAt,
-      recipient,
-      subject: `Recordatorio de pago · Factura ${number}`,
-      message,
-      created_by: createdBy,
-      updated_at: new Date().toISOString(),
+      p_invoice_id: invoiceId,
+      p_run_at: runAt,
+      p_new_reminder: {
+        recipient,
+        subject: `Recordatorio de pago · Factura ${number}`,
+        message,
+        created_by: createdBy,
+      },
     },
-    { onConflict: 'invoice_id,kind', ignoreDuplicates: true },
   )
   if (insertError) throw new Error(insertError.message)
-  return findInvoicePaymentFollowUp(supabase, invoiceId)
+  return scheduled ? findInvoicePaymentFollowUp(supabase, invoiceId) : null
 }
 
 async function findInvoicePaymentFollowUp(
@@ -112,36 +111,18 @@ export async function cancelInvoicePaymentFollowUp(
   if (error) throw new Error(error.message)
 }
 
-/** Removes the payment reminder once the invoice has been fully paid. */
-export async function deleteInvoicePaymentFollowUp(
-  supabase: DbClient,
-  invoiceId: string,
-): Promise<void> {
-  const { error } = await supabase
-    .from('invoice_automations')
-    .delete()
-    .eq('invoice_id', invoiceId)
-    .eq('kind', 'payment_follow_up')
-  if (error) throw new Error(error.message)
-}
-
 export async function rescheduleInvoicePaymentFollowUp(
   supabase: DbClient,
   invoiceId: string,
   runAt: string,
 ): Promise<void> {
   if (new Date(runAt).getTime() <= Date.now()) throw new Error('La fecha debe estar en el futuro')
-  const { error } = await supabase
-    .from('invoice_automations')
-    .update({
-      status: 'pending',
-      run_at: new Date(runAt).toISOString(),
-      cancelled_at: null,
-      last_error: null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq('invoice_id', invoiceId)
-    .eq('kind', 'payment_follow_up')
-    .in('status', ['pending', 'failed', 'cancelled'])
+  const { data: rescheduled, error } = await supabase.rpc('program_invoice_payment_follow_up', {
+    p_invoice_id: invoiceId,
+    p_run_at: runAt,
+  })
   if (error) throw new Error(error.message)
+  if (!rescheduled) {
+    throw new Error('El seguimiento ya no se puede programar para esta factura')
+  }
 }

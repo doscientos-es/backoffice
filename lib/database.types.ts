@@ -16,6 +16,10 @@ export type Database = {
     >
     Views: { [_ in never]: never }
     Functions: {
+      program_invoice_payment_follow_up: {
+        Args: { p_invoice_id: string; p_run_at: string; p_new_reminder?: Json }
+        Returns: boolean
+      }
       current_member_role: { Args: never; Returns: Database['public']['Enums']['member_role'] }
       is_team_member: { Args: never; Returns: boolean }
       list_entity_audit_timeline: {

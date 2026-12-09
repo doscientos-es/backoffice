@@ -355,6 +355,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
 
       <InvoiceAutomationPanel
         invoiceId={id}
+        invoiceStatus={String(invoice.status)}
         automation={paymentFollowUp as unknown as InvoicePaymentFollowUp | null}
         canEdit={user.role !== 'viewer'}
       />

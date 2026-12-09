@@ -13,6 +13,15 @@ import {
   rescheduleInvoicePaymentFollowUpAction,
 } from '../automation-actions'
 
+const statusLabels = {
+  pending: 'Pendiente',
+  processing: 'Envío en curso',
+  sent: 'Enviado',
+  cancelled: 'Cancelado',
+  skipped: 'No enviado',
+  failed: 'Revisar: falló el envío',
+} satisfies Record<InvoicePaymentFollowUp['status'], string>
+
 function localDateTime(value: string): string {
   const date = new Date(value)
   const pad = (part: number) => String(part).padStart(2, '0')
@@ -21,10 +30,12 @@ function localDateTime(value: string): string {
 
 export function InvoiceAutomationPanel({
   invoiceId,
+  invoiceStatus,
   automation,
   canEdit,
 }: {
   invoiceId: string
+  invoiceStatus: string
   automation: InvoicePaymentFollowUp | null
   canEdit: boolean
 }) {
@@ -33,17 +44,18 @@ export function InvoiceAutomationPanel({
   const [error, setError] = useState<string | null>(null)
   if (!automation) return null
 
-  const active = automation.status === 'pending' || automation.status === 'failed'
-  const statusLabel =
-    automation.status === 'sent'
-      ? 'Enviado'
-      : automation.status === 'cancelled'
-        ? 'Cancelado'
-        : automation.status === 'failed'
-          ? 'Revisar: falló el envío'
-          : automation.status === 'skipped'
-            ? 'No enviado'
-            : 'Pendiente'
+  const awaitingPayment = invoiceStatus === 'issued' || invoiceStatus === 'overdue'
+  const active =
+    awaitingPayment && (automation.status === 'pending' || automation.status === 'failed')
+  const cancelledForPayment =
+    invoiceStatus === 'paid' &&
+    (automation.status === 'cancelled' ||
+      automation.status === 'pending' ||
+      automation.status === 'failed')
+  const canReschedule = awaitingPayment && automation.status === 'cancelled'
+  const statusLabel = cancelledForPayment
+    ? 'Cancelado: factura pagada'
+    : statusLabels[automation.status]
 
   function cancel() {
     setError(null)
@@ -92,14 +104,15 @@ export function InvoiceAutomationPanel({
             </p>
           </div>
 
-          {canEdit && active ? (
+          {canEdit && (active || canReschedule) ? (
             <div className="flex flex-wrap items-end gap-2">
               <label
                 htmlFor="invoice-payment-follow-up-run-at"
                 className="flex min-w-52 flex-1 flex-col gap-1 text-xs text-muted-foreground"
               >
                 <span className="inline-flex items-center gap-1">
-                  <CalendarClock className="size-3" /> Cambiar fecha
+                  <CalendarClock className="size-3" />{' '}
+                  {canReschedule ? 'Programar de nuevo' : 'Cambiar fecha'}
                 </span>
                 <Input
                   id="invoice-payment-follow-up-run-at"
@@ -119,13 +132,15 @@ export function InvoiceAutomationPanel({
                 {pending ? <LoaderCircle className="mr-1.5 size-3.5 animate-spin" /> : null}
                 Guardar fecha
               </Button>
-              <Button type="button" size="sm" variant="ghost" onClick={cancel} disabled={pending}>
-                <CircleX className="mr-1.5 size-3.5" /> No enviarlo
-              </Button>
+              {active ? (
+                <Button type="button" size="sm" variant="ghost" onClick={cancel} disabled={pending}>
+                  <CircleX className="mr-1.5 size-3.5" /> No enviarlo
+                </Button>
+              ) : null}
             </div>
           ) : null}
           {error ? <p className="text-xs text-destructive">{error}</p> : null}
-          {automation.last_error ? (
+          {automation.status === 'failed' && !cancelledForPayment && automation.last_error ? (
             <p className="text-xs text-destructive">{automation.last_error}</p>
           ) : null}
         </div>

@@ -17,10 +17,7 @@ import { publicEnv } from '@/lib/env'
 import { computeLineTotals } from '@/lib/finance'
 import { backupInvoiceToDrive } from '@/lib/google/backup'
 import { pushMetaConversion } from '@/lib/integrations/meta-capi'
-import {
-  deleteInvoicePaymentFollowUp,
-  scheduleInvoicePaymentFollowUp,
-} from '@/lib/invoices/payment-follow-ups'
+import { scheduleInvoicePaymentFollowUp } from '@/lib/invoices/payment-follow-ups'
 import { buildInvoicePdfAttachment } from '@/lib/invoices/pdf-attachment'
 import {
   findClientInfo,
@@ -168,13 +165,6 @@ export const updateInvoiceStatus = defineAction<
     if (status === 'paid') {
       after(async () => {
         try {
-          await deleteInvoicePaymentFollowUp(await createServerClient(), id)
-        } catch (error) {
-          log.warn({ err: error, invoiceId: id }, 'invoice_payment_follow_up_delete_failed')
-        }
-      })
-      after(async () => {
-        try {
           const inv = await findInvoiceForEmail(id)
           if (inv?.client?.email) {
             await pushMetaConversion({
@@ -263,16 +253,6 @@ export const recordInvoicePayment = defineAction<
         ? { payment_method: input.paymentMethod }
         : { payment_method: input.paymentMethod }),
     })
-
-    if (fullyPaid) {
-      after(async () => {
-        try {
-          await deleteInvoicePaymentFollowUp(await createServerClient(), input.id)
-        } catch (error) {
-          log.warn({ err: error, invoiceId: input.id }, 'invoice_payment_follow_up_delete_failed')
-        }
-      })
-    }
 
     return { fullyPaid }
   },
