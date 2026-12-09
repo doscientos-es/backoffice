@@ -1,6 +1,7 @@
 import {
   TriangleAlert as AlertTriangle,
   CircleCheck as CheckCircle2,
+  ChevronDown,
   Clock,
   KeyRound,
   RefreshCcw,
@@ -100,7 +101,6 @@ export default async function InvoicesPage({
   return (
     <InvoicesList
       title="Facturas"
-      description="Consulta el estado de cobro y el envío de cada factura a Verifactu."
       summary={
         <div className="space-y-3">
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
@@ -140,11 +140,41 @@ export default async function InvoicesPage({
               href="/invoices?verifactu=rejected"
             />
           </div>
-          <section aria-labelledby="aeat-health-title" className="space-y-1.5">
-            <h2 id="aeat-health-title" className="text-xs font-semibold">
-              Salud operativa AEAT
-            </h2>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <details
+            className="group rounded-md border border-border bg-card"
+            open={
+              !aeatHealth.queueAvailable ||
+              aeatHealth.retrying > 0 ||
+              aeatHealth.blocked > 0 ||
+              aeatHealth.certificate.status !== 'ok'
+            }
+          >
+            <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
+              <ChevronDown
+                className="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
+                aria-hidden
+              />
+              Estado de Verifactu
+              {!aeatHealth.queueAvailable ? (
+                <span className="text-xs text-muted-foreground">Cola no disponible</span>
+              ) : aeatHealth.blocked > 0 ? (
+                <span className="text-xs text-muted-foreground">
+                  {aeatHealth.blocked} bloqueadas
+                </span>
+              ) : aeatHealth.retrying > 0 ? (
+                <span className="text-xs text-muted-foreground">
+                  {aeatHealth.retrying} en reintento
+                </span>
+              ) : aeatHealth.pending > 0 ? (
+                <span className="text-xs text-muted-foreground">
+                  {aeatHealth.pending} pendientes
+                </span>
+              ) : null}
+              {aeatHealth.certificate.status !== 'ok' ? (
+                <span className="text-xs text-muted-foreground">Revisar certificado</span>
+              ) : null}
+            </summary>
+            <div className="grid grid-cols-1 gap-2 border-t border-border p-2 sm:grid-cols-2 xl:grid-cols-4">
               <StatCard
                 label="Cola pendiente"
                 value={aeatHealth.queueAvailable ? aeatHealth.pending : '—'}
@@ -191,7 +221,7 @@ export default async function InvoicesPage({
                 href="/settings"
               />
             </div>
-          </section>
+          </details>
           {clients.unavailable ? (
             <p role="status" className="text-sm text-muted-foreground">
               No se pudo cargar el filtro de clientes. Puedes seguir usando la búsqueda.
@@ -199,11 +229,12 @@ export default async function InvoicesPage({
           ) : null}
         </div>
       }
-      empty={hasOtherFilters ? 'Sin coincidencias.' : 'Aún no hay facturas.'}
+      empty="Aún no hay facturas."
+      emptyDescription="Aquí aparecerán los borradores y las facturas emitidas."
       filteredEmpty={filteredEmpty}
       error={error ?? undefined}
       searchKey="q"
-      searchPlaceholder="Buscar por cliente, nº o IDFACT…"
+      searchPlaceholder="Buscar por cliente, número o IDFACT…"
       actions={<InvoiceRegisterExport year={now.getFullYear()} />}
       filters={[
         {
@@ -217,6 +248,7 @@ export default async function InvoicesPage({
         { key: 'verifactu', label: 'Verifactu', options: VERIFACTU_FILTER_OPTIONS },
         { key: 'origin', label: 'Origen', options: BILLING_SOURCE_OPTIONS },
       ]}
+      sortState={{ sort, dir }}
       pagination={{ page, pageSize: INVOICE_LIST_PAGE_SIZE, total: count }}
       columns={[
         { key: 'n', label: 'Nº', sortKey: 'full_number', minWidth: '8rem' },

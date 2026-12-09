@@ -171,7 +171,6 @@ export default async function ProposalsPage({
     </Button>
   )
 
-  const hasFilters = !!(q || status || clientId || leadId || expiry || followUp || archive)
   const priceColumn = {
     key: 'importe',
     label: 'Importe',
@@ -191,12 +190,14 @@ export default async function ProposalsPage({
   return (
     <ListPage
       title="Propuestas"
-      empty={hasFilters ? 'Sin coincidencias.' : 'No hay propuestas activas.'}
+      empty="Aún no hay propuestas activas."
+      emptyDescription={
+        canWriteProposals
+          ? 'Crea una propuesta para preparar el alcance y el presupuesto.'
+          : undefined
+      }
       error={error?.message}
       actions={actions}
-      emptyAction={canWriteProposals ? newAction : undefined}
-      addHref={canWriteProposals ? '/proposals/new' : undefined}
-      addLabel={canWriteProposals ? 'Nueva propuesta' : undefined}
       searchKey="q"
       searchPlaceholder="Buscar por número o título…"
       filters={[
@@ -219,15 +220,16 @@ export default async function ProposalsPage({
           options: FOLLOW_UP_FILTER_OPTIONS,
         },
       ]}
+      sortState={{ sort, dir: ascending ? 'asc' : 'desc' }}
       pagination={{ page, pageSize: PAGE_SIZE, total: count ?? 0 }}
       columns={[
+        { key: 'titulo', label: 'Propuesta', sortKey: 'title', minWidth: '14rem' },
         {
           key: 'numero',
           label: 'Número',
           sortKey: 'number',
           minWidth: '8.5rem',
         },
-        { key: 'titulo', label: 'Título', sortKey: 'title', minWidth: '15rem' },
         { key: 'cliente_lead', label: 'Cliente / Lead', minWidth: '13rem' },
         { key: 'proyecto', label: 'Proyecto', minWidth: '10rem' },
         {
