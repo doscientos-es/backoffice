@@ -63,6 +63,7 @@ export type InvoiceListParams = {
   status?: string
   verifactu?: string
   leadId?: string
+  clientId?: string
   billingSource?: InvoiceBillingSource
   page?: number
   sort?: string

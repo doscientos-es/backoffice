@@ -49,6 +49,7 @@ export type ListPageProps<Data = undefined, Key extends string = string> = {
   columns: ListColumn<Key>[]
   rows: ListRow<Data, Key>[]
   empty: string
+  filteredEmpty?: string
   emptyAction?: ReactNode
   error?: string
   actions?: ReactNode
@@ -75,6 +76,7 @@ export function ListPage<Data, Key extends string>({
   columns,
   rows,
   empty,
+  filteredEmpty,
   emptyAction,
   error,
   actions,
@@ -178,7 +180,9 @@ export function ListPage<Data, Key extends string>({
             <Empty className="border-0 py-10">
               <EmptyHeader>
                 <EmptyTitle>
-                  {hasActiveFilters ? 'No hay resultados con estos filtros' : empty}
+                  {hasActiveFilters
+                    ? (filteredEmpty ?? 'No hay resultados con estos filtros')
+                    : empty}
                 </EmptyTitle>
               </EmptyHeader>
               {hasActiveFilters ? (
