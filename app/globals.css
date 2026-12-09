@@ -181,6 +181,37 @@ html[data-startup-splash-seen] #startup-splash {
   --ring: oklch(0.556 0 0);
 }
 
+/* Keep status tints subtle, with a separate readable ink on internal surfaces. */
+.app-shell {
+  --status-success-ink: #166534;
+  --status-warning-ink: #854d0e;
+  --status-info-ink: #1e40af;
+  --status-danger-ink: #991b1b;
+}
+
+.dark .app-shell {
+  --status-success-ink: #86efac;
+  --status-warning-ink: #fde047;
+  --status-info-ink: #bfdbfe;
+  --status-danger-ink: #fecaca;
+}
+
+.app-shell [data-slot='badge'][data-variant='success'] {
+  color: var(--status-success-ink);
+}
+
+.app-shell [data-slot='badge'][data-variant='warning'] {
+  color: var(--status-warning-ink);
+}
+
+.app-shell [data-slot='badge'][data-variant='info'] {
+  color: var(--status-info-ink);
+}
+
+.app-shell [data-slot='badge'][data-variant='danger'] {
+  color: var(--status-danger-ink);
+}
+
 /* Proposal pages keep their bright brand palette without changing other portals. */
 [data-portal-shell]:has([data-proposal-portal]) {
   background: #dfffc2;
