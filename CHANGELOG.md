@@ -2,6 +2,16 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-12 — v0.1.258
+
+### Nuevas funciones
+
+- Sincronizar estados de Sardà en Backoffice
+
+### Correcciones
+
+- Admitir los dos separadores exactos de enlace
+
 ## 2026-12-12 — v0.1.257
 
 ### Nuevas funciones

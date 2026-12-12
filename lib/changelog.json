@@ -1,6 +1,41 @@
 {
   "releases": [
     {
+      "version": "0.1.258",
+      "date": "2026-12-12",
+      "title": "v0.1.258",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Sincronizar estados de Sardà en Backoffice"
+          ]
+        },
+        {
+          "title": "Correcciones",
+          "items": [
+            "Admitir los dos separadores exactos de enlace"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "08e973855c5de66ef99cad8627534524728a9641",
+          "type": "fix",
+          "scope": "jira",
+          "breaking": false,
+          "description": "Admitir los dos separadores exactos de enlace"
+        },
+        {
+          "sha": "e3b6f314b0e478691c750e42d395be6ce51545ad",
+          "type": "feat",
+          "scope": "jira",
+          "breaking": false,
+          "description": "Sincronizar estados de Sardà en Backoffice"
+        }
+      ]
+    },
+    {
       "version": "0.1.257",
       "date": "2026-12-12",
       "title": "v0.1.257",
