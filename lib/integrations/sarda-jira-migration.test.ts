@@ -124,7 +124,7 @@ it('updates only one active linked task, rejects old/repeated deliveries and kee
         client_summary: 'Seguiment',
       })),
     )
-    const audit = await db.query(
+    const audit = await db.query<{ status: string }>(
       "select details->>'to' as status from activity_log where action='jira.status_changed' and entity_id=$1 order by details->>'source_updated_at'",
       [taskId(2)],
     )
