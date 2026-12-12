@@ -22,7 +22,6 @@ import { ScheduleReminderDialog } from '../../reminders/schedule-reminder-dialog
 import { TaskCreateDialog } from '../../tasks/task-create-dialog'
 import { GitHubModeBadge } from '../github-mode-badge'
 import type { GitHubSyncMode } from '../github-sync-section'
-import { AiKickoffPanel } from './ai-kickoff-panel'
 import { type ChecklistItemRow, ChecklistSection } from './checklist-section'
 import { ClientUpdatePanel } from './client-update-panel'
 import { DeleteProjectButton } from './delete-project-button'
@@ -322,18 +321,6 @@ export default async function ProjectDetailPage({
           </div>
         </CardContent>
       </Card>
-
-      {(user.role === 'owner' || user.role === 'admin') &&
-      (proposals ?? []).some((proposal) => proposal.status === 'accepted') ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Arranque asistido</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AiKickoffPanel projectId={id} />
-          </CardContent>
-        </Card>
-      ) : null}
 
       {user.role === 'owner' || user.role === 'admin' || pendingReminders.length > 0 ? (
         <Card>
@@ -640,7 +627,8 @@ export default async function ProjectDetailPage({
                         href={`/invoices/${inv.id}`}
                         className="truncate font-medium hover:underline"
                       >
-                        {inv.full_number as string}
+                        {(inv.full_number as string | null) ??
+                          (inv.status === 'draft' ? 'Borrador' : '—')}
                       </Link>
                       <div className="flex shrink-0 items-center gap-2">
                         <StatusBadge meta={INVOICE_STATUS} value={inv.status as string} />

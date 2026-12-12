@@ -27,9 +27,12 @@ afterEach(() => {
 describe('RepositoryLinkPanel', () => {
   it('links a pasted URL even when GitHub suggestions are unavailable', async () => {
     render(<RepositoryLinkPanel {...props} />)
-    fireEvent.change(screen.getByLabelText('URL del repositorio de GitHub'), {
-      target: { value: 'https://github.com/example/project' },
-    })
+    fireEvent.change(
+      await screen.findByPlaceholderText('https://github.com/organizacion/repositorio'),
+      {
+        target: { value: 'https://github.com/example/project' },
+      },
+    )
     fireEvent.submit(screen.getByRole('form', { name: 'Enlazar repositorio de GitHub' }))
     await waitFor(() =>
       expect(action).toHaveBeenCalledWith({
@@ -39,6 +42,29 @@ describe('RepositoryLinkPanel', () => {
       }),
     )
     expect(refresh).toHaveBeenCalled()
+  })
+
+  it('lists organization repositories and offers a custom URL option', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        json: async () => ({
+          repos: [
+            {
+              id: 1,
+              name: 'project',
+              full_name: '202-ES/project',
+              html_url: 'https://github.com/202-ES/project',
+            },
+          ],
+        }),
+      }),
+    )
+    render(<RepositoryLinkPanel {...props} />)
+
+    expect(await screen.findByRole('option', { name: '202-ES/project' })).toBeTruthy()
+    expect(screen.getByRole('option', { name: 'URL personalizada…' })).toBeTruthy()
   })
 
   it('does not change active synchronization or show editing to read-only users', () => {
@@ -60,7 +86,7 @@ describe('RepositoryLinkPanel', () => {
     render(<RepositoryLinkPanel {...props} />)
     fireEvent.submit(screen.getByRole('form', { name: 'Enlazar repositorio de GitHub' }))
     await waitFor(() => expect(screen.getByText('Version changed')).toBeTruthy())
-    expect(screen.getByLabelText('URL del repositorio de GitHub')).toBeTruthy()
+    expect(screen.getByPlaceholderText('https://github.com/organizacion/repositorio')).toBeTruthy()
     expect(refresh).not.toHaveBeenCalled()
   })
 })

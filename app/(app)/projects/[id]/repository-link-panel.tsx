@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { FormFeedback, useFormFeedback } from '@/components/ui/form-feedback'
 import { Input } from '@/components/ui/input'
+import { Select } from '@/components/ui/select'
 
 import { linkProjectRepository } from '../repository-actions'
 
@@ -27,7 +28,12 @@ export function RepositoryLinkPanel({
   const feedback = useFormFeedback()
   const [editing, setEditing] = useState(!repository && canEdit)
   const [value, setValue] = useState(repository ?? '')
-  const [repos, setRepos] = useState<Array<{ name: string; html_url: string }>>([])
+  const [repos, setRepos] = useState<
+    Array<{ id: number; name: string; full_name?: string; html_url: string }>
+  >([])
+  const [repoLoadState, setRepoLoadState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [manualEntry, setManualEntry] = useState(false)
+  const [initialRepository] = useState(repository)
   const prefix = `repository-${projectId}`
 
   useEffect(() => {
@@ -38,21 +44,36 @@ export function RepositoryLinkPanel({
         response.ok ? (response.json() as Promise<{ repos?: typeof repos }>) : null,
       )
       .then((result) => {
-        if (!controller.signal.aborted) setRepos(result?.repos ?? [])
+        if (controller.signal.aborted) return
+        const availableRepos = result?.repos ?? []
+        setRepos(availableRepos)
+        setRepoLoadState(result ? 'ready' : 'error')
+        if (availableRepos.length === 0) setManualEntry(true)
+        else if (
+          initialRepository &&
+          !availableRepos.some((repo) => repo.html_url === initialRepository)
+        ) {
+          setManualEntry(true)
+        }
       })
       .catch(() => {
         /* A pasted URL always works without GitHub App access. */
+        if (!controller.signal.aborted) {
+          setRepoLoadState('error')
+          setManualEntry(true)
+        }
       })
     return () => controller.abort()
-  }, [editing, canEdit])
+  }, [editing, canEdit, initialRepository])
 
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     feedback.setPending()
+    const formData = new FormData(event.currentTarget)
     const result = await linkProjectRepository({
       projectId,
       expectedVersion: version,
-      repository: value,
+      repository: formData.get('github_repo')?.toString() ?? value,
     })
     if (!result.ok) {
       feedback.setError(result.error)
@@ -100,26 +121,67 @@ export function RepositoryLinkPanel({
         >
           <div className="grid gap-1.5">
             <label htmlFor={prefix} className="text-sm font-medium">
-              URL del repositorio de GitHub
+              Repositorio de GitHub
             </label>
-            <Input
-              id={prefix}
-              type="url"
-              required
-              maxLength={500}
-              value={value}
-              onChange={(event) => setValue(event.target.value)}
-              list={`${prefix}-suggestions`}
-              aria-describedby={`${prefix}-help`}
-              placeholder="https://github.com/organizacion/repositorio"
-            />
-            <datalist id={`${prefix}-suggestions`}>
-              {repos.map((repo) => (
-                <option key={repo.html_url} value={repo.html_url}>
-                  {repo.name}
+            {repoLoadState === 'loading' ? (
+              <Select id={prefix} disabled value="">
+                <option value="">Cargando repositorios de la organización…</option>
+              </Select>
+            ) : null}
+            {repoLoadState === 'ready' && !manualEntry ? (
+              <Select
+                id={prefix}
+                required
+                value={value}
+                onChange={(event) => {
+                  if (event.target.value === '__custom__') {
+                    setValue('')
+                    setManualEntry(true)
+                  } else {
+                    setValue(event.target.value)
+                  }
+                }}
+                name="github_repo"
+                aria-describedby={`${prefix}-help`}
+              >
+                <option value="" disabled>
+                  Seleccionar repositorio…
                 </option>
-              ))}
-            </datalist>
+                {repos.map((repo) => (
+                  <option key={repo.id} value={repo.html_url}>
+                    {repo.full_name ?? repo.name}
+                  </option>
+                ))}
+                <option value="__custom__">URL personalizada…</option>
+              </Select>
+            ) : null}
+            {(repoLoadState === 'error' || manualEntry) && (
+              <>
+                <Input
+                  id={prefix}
+                  type="url"
+                  required
+                  maxLength={500}
+                  name="github_repo"
+                  value={value}
+                  onChange={(event) => setValue(event.target.value)}
+                  aria-describedby={`${prefix}-help`}
+                  placeholder="https://github.com/organizacion/repositorio"
+                />
+                {repoLoadState === 'ready' && repos.length > 0 ? (
+                  <button
+                    type="button"
+                    className="self-start text-xs text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      setManualEntry(false)
+                      setValue(repos.find((repo) => repo.html_url === repository)?.html_url ?? '')
+                    }}
+                  >
+                    ← Seleccionar de la organización
+                  </button>
+                ) : null}
+              </>
+            )}
           </div>
           <div className="flex gap-2">
             <Button type="submit" size="sm" disabled={feedback.pending || !value.trim()}>
