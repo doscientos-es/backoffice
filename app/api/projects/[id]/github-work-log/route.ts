@@ -78,7 +78,8 @@ function estimateSessions(commits: Commit[]) {
       Math.min(240, Math.ceil((last - first + 30 * 60 * 1000) / (15 * 60 * 1000)) * 15),
     )
     const commit = group[0]!
-    const key = `${localDate(commit.committedAt)}:${commit.authorLogin?.toLowerCase() ?? 'unknown'}`
+    const authorKey = (commit.authorLogin ?? commit.authorName)?.toLowerCase() ?? 'unknown'
+    const key = `${localDate(commit.committedAt)}\u0000${authorKey}`
     const current = byDayAndAuthor.get(key) ?? { commits: [], minutes: 0 }
     current.commits.push(...group)
     current.minutes += minutes
@@ -86,7 +87,7 @@ function estimateSessions(commits: Commit[]) {
   }
 
   return [...byDayAndAuthor.entries()].map(([key, value]) => {
-    const [workDate, authorKey] = key.split(':')
+    const [workDate] = key.split('\u0000')
     const commitsForDay = value.commits.sort(
       (a, b) => Date.parse(a.committedAt) - Date.parse(b.committedAt),
     )
@@ -106,7 +107,6 @@ function estimateSessions(commits: Commit[]) {
       })),
       first_commit_at: commitsForDay[0]?.committedAt,
       last_commit_at: commitsForDay.at(-1)?.committedAt,
-      author_key: authorKey,
     }
   })
 }
