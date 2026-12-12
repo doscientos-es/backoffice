@@ -87,6 +87,7 @@ const GROUPS: Array<{ label: string; prefixes: string[] }> = [
   { label: 'CRM / Landing', prefixes: ['LEAD_', 'LANDING_', 'CAL_'] },
   { label: 'Meta Marketing', prefixes: ['META_', 'INSTAGRAM_', 'FACEBOOK_'] },
   { label: 'GitHub App', prefixes: ['GITHUB_'] },
+  { label: 'Jira - Sardà', prefixes: ['JIRA_SARDA_'] },
   { label: 'n8n Automation', prefixes: ['N8N_'] },
   { label: 'File Browser / Backups', prefixes: ['FILEBROWSER_', 'BACKUP_'] },
   { label: 'Payments — Redsys', prefixes: ['REDSYS_'] },

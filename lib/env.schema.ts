@@ -118,6 +118,10 @@ export const ServerSchema = PublicSchema.extend({
   GITHUB_WEBHOOK_SECRET: z.string().optional().default(''),
   // Installation ID por defecto (instalación de la App en la org doscientos-es).
   GITHUB_DEFAULT_INSTALLATION_ID: z.string().optional().default(''),
+  // Sardà phase 1 inbound Jira sync; unset any value to disable.
+  JIRA_SARDA_WEBHOOK_SECRET: z.string().optional().default(''),
+  JIRA_SARDA_API_EMAIL: z.string().optional().default(''),
+  JIRA_SARDA_API_TOKEN: z.string().optional().default(''),
   MENOSLIOS_CRM_SECRET: z.string().optional().default(''),
   MENOSLIOS_CALENDAR_SUBJECT: z.string().optional().default(''),
   CAL_WEBHOOK_SECRET: z.string().optional().default(''),
