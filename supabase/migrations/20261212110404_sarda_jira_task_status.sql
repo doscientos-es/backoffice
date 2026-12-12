@@ -19,7 +19,7 @@ security invoker
 set search_path = ''
 as $$
 declare
-  v_reference text;
+  v_references text[];
   v_status text;
   v_match record;
   v_task_id uuid;
@@ -40,7 +40,11 @@ begin
     else null
   end;
 
-  v_reference := 'Jira: ' || p_issue_key || ' — https://doscientos.atlassian.net/browse/' || p_issue_key;
+  -- Construct U+2014 explicitly so file / shell encoding cannot alter the marker.
+  v_references := array[
+    format('Jira: %s - https://doscientos.atlassian.net/browse/%s', p_issue_key, p_issue_key),
+    format('Jira: %s %s https://doscientos.atlassian.net/browse/%s', p_issue_key, chr(8212), p_issue_key)
+  ];
 
   -- The only link is an exact, standalone line in the internal description.
   -- Lock before comparing the watermark so concurrent deliveries serialize.
@@ -50,7 +54,7 @@ begin
     join public.projects p on p.id = t.project_id
     where t.project_id = '8308264a-bd8f-43e7-8682-66ee492fdac7'::uuid
       and p.deleted_at is null and t.deleted_at is null and t.kind = 'task'
-      and v_reference = any(string_to_array(replace(t.description, chr(13), ''), chr(10)))
+      and string_to_array(replace(t.description, chr(13), ''), chr(10)) && v_references
     order by t.id
     limit 2
     for update of t
@@ -58,7 +62,10 @@ begin
     if v_task_id is not null or (
       select count(*)
       from unnest(string_to_array(replace(v_match.description, chr(13), ''), chr(10))) as line
-      where line ~ '^Jira: DEV-(18[1-9]|19[0-3]) — https://doscientos[.]atlassian[.]net/browse/DEV-(18[1-9]|19[0-3])$'
+      where line ~ (
+        '^Jira: (DEV-(?:18[1-9]|19[0-3])) [-' || chr(8212) ||
+        E'] https://doscientos[.]atlassian[.]net/browse/\\1$'
+      )
     ) <> 1 then
       return 'ambiguous';
     end if;

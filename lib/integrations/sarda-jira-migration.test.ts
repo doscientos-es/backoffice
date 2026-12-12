@@ -7,7 +7,8 @@ import { expect, it } from 'vitest'
 const projectId = '8308264a-bd8f-43e7-8682-66ee492fdac7'
 const otherProject = '00000000-0000-4000-8000-000000000001'
 const taskId = (id: number) => `00000000-0000-4000-8000-0000000000${id.toString().padStart(2, '0')}`
-const reference = (key: string) => `Jira: ${key} — https://doscientos.atlassian.net/browse/${key}`
+const reference = (key: string, separator = '\u2014') =>
+  `Jira: ${key} ${separator} https://doscientos.atlassian.net/browse/${key}`
 
 it('updates only one active linked task, rejects old/repeated deliveries and keeps the customer data intact', async () => {
   const db = new PGlite()
@@ -61,8 +62,10 @@ it('updates only one active linked task, rejects old/repeated deliveries and kee
     await insert({ id: 5, text: reference('DEV-181'), kind: 'event' })
     await insert({ id: 6, text: `Embedded ${reference('DEV-182')}` })
     await insert({ id: 7, text: reference('DEV-184') })
-    await insert({ id: 8, text: reference('DEV-184') })
+    await insert({ id: 8, text: reference('DEV-184', '-') })
     await insert({ id: 9, text: `${reference('DEV-185')}\n${reference('DEV-186')}` })
+    await insert({ id: 10, text: reference('DEV-187', '-') })
+    await insert({ id: 11, text: `${reference('DEV-188')}\n${reference('DEV-188', '-')}` })
 
     const fn = 'select public.sync_sarda_jira_task_status($1, $2, $3) as outcome'
     await db.exec('set role anon')
@@ -92,6 +95,9 @@ it('updates only one active linked task, rejects old/repeated deliveries and kee
     expect(await sync('DEV-183', '10001')).toBe('unlinked')
     expect(await sync('DEV-184', '10001')).toBe('ambiguous')
     expect(await sync('DEV-185', '10001')).toBe('ambiguous')
+    expect(await sync('DEV-187', '10001')).toBe('updated')
+    expect(await sync('DEV-187', '10000', '01')).toBe('updated')
+    expect(await sync('DEV-188', '10001')).toBe('ambiguous')
     expect(await sync('DEV-181', '10000')).toBe('unchanged')
     expect(await sync('DEV-181', '10000')).toBe('stale')
     expect(await sync('DEV-181', '10001', '01')).toBe('updated')
@@ -114,9 +120,9 @@ it('updates only one active linked task, rejects old/repeated deliveries and kee
     const tasks = await db.query(
       'select id, status, completed_at, is_client_visible, client_summary from tasks order by id',
     )
-    expect(tasks.rows).toHaveLength(8)
+    expect(tasks.rows).toHaveLength(10)
     expect(tasks.rows).toEqual(
-      [2, 3, 4, 5, 6, 7, 8, 9].map((id) => ({
+      [2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((id) => ({
         id: taskId(id),
         status: 'todo',
         completed_at: null,

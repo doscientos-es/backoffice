@@ -13,7 +13,7 @@ En la descripción interna de cada tarea, en su propia línea:
 Jira: DEV-181 — https://doscientos.atlassian.net/browse/DEV-181
 ```
 
-Sustituye la clave en ambos lugares. Solo se aceptan DEV-181 a DEV-193, hijos de DEV-180.
+Se acepta el guion (-) o la raya Unicode U+2014 como separador. Sustituye la clave en ambos lugares. Solo se aceptan DEV-181 a DEV-193, hijos de DEV-180.
 Si falta el enlace o está repetido o una tarea enlaza varias incidencias, se omite y queda
 un aviso en los logs internos. Corrige el enlace antes de repetir la entrega. No incluyas
 la referencia privada en el resumen destinado al cliente.
