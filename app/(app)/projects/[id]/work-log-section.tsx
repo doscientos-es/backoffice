@@ -19,6 +19,7 @@ import { useOptimisticRemoval } from '@/lib/hooks/use-optimistic-removal'
 import { computeHoursFromRange } from '@/lib/schemas/work-log'
 import { formatDate, formatEUR } from '@/lib/utils'
 
+import { GithubWorkLogImporter } from './github-work-log-importer'
 import { addWorkLog, deleteWorkLog, updateWorkLog } from './work-log-actions'
 
 function escapeCsvField(value: string): string {
@@ -76,6 +77,10 @@ type Props = {
   /** Configured €/h for hourly projects. Drives the accrued amount in the footer. */
   hourlyRate?: number | null
   canEdit: boolean
+  githubConnected?: boolean
+  members?: Array<{ id: string; name: string; github_handle: string | null }>
+  currentUserId?: string
+  canAssignGithubHoursToOthers?: boolean
 }
 
 const today = () => new Date().toISOString().slice(0, 10)
@@ -103,6 +108,10 @@ export function WorkLogSection({
   billingType = 'fixed',
   hourlyRate,
   canEdit,
+  githubConnected = false,
+  members = [],
+  currentUserId = '',
+  canAssignGithubHoursToOthers = false,
 }: Props) {
   const { items, remove, pending } = useOptimisticRemoval(logs)
   const [date, setDate] = useState(today)
@@ -217,28 +226,38 @@ export function WorkLogSection({
     <Card>
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>Registro de horas</CardTitle>
-        {items.length > 0 && (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={onCopy}
-              aria-label="Copiar registro al portapapeles"
-              title="Copiar al portapapeles"
-              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <ClipboardCopy className="size-3.5" aria-hidden />
-            </button>
-            <button
-              type="button"
-              onClick={onDownload}
-              aria-label="Descargar registro como CSV"
-              title="Descargar CSV"
-              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-            >
-              <Download className="size-3.5" aria-hidden />
-            </button>
-          </div>
-        )}
+        <div className="flex items-center gap-1">
+          {canEdit && githubConnected ? (
+            <GithubWorkLogImporter
+              projectId={projectId}
+              members={members}
+              currentUserId={currentUserId}
+              canAssignOthers={canAssignGithubHoursToOthers}
+            />
+          ) : null}
+          {items.length > 0 && (
+            <>
+              <button
+                type="button"
+                onClick={onCopy}
+                aria-label="Copiar registro al portapapeles"
+                title="Copiar al portapapeles"
+                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <ClipboardCopy className="size-3.5" aria-hidden />
+              </button>
+              <button
+                type="button"
+                onClick={onDownload}
+                aria-label="Descargar registro como CSV"
+                title="Descargar CSV"
+                className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
+              >
+                <Download className="size-3.5" aria-hidden />
+              </button>
+            </>
+          )}
+        </div>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {canEdit ? (

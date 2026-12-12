@@ -1,5 +1,7 @@
 'use server'
 
+import { z } from 'zod'
+
 import { defineAction } from '@/lib/actions/define-action'
 import {
   AddWorkLogInput,
@@ -36,6 +38,80 @@ export const addWorkLog = defineAction({
     })
 
     if (error) throw new Error(error.message)
+  },
+})
+
+const ImportGithubWorkLogsInput = z.object({
+  project_id: z.string().uuid(),
+  entries: z
+    .array(
+      z.object({
+        member_id: z.string().uuid(),
+        work_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        hours: z.number().positive().max(8),
+        note: z.string().max(500),
+      }),
+    )
+    .min(1)
+    .max(100),
+})
+
+/** Saves the reviewed GitHub estimates. Importing never happens automatically. */
+export const addGithubWorkLogs = defineAction({
+  name: 'work_logs.import_github',
+  schema: ImportGithubWorkLogsInput,
+  roles: ['owner', 'admin', 'member', 'delivery'],
+  revalidate: (_payload, input) => [`/projects/${input.project_id}`],
+  handler: async (input, { user }) => {
+    const supabase = await createServerClient()
+    const isManager = user.role === 'owner' || user.role === 'admin'
+    if (!isManager && input.entries.some((entry) => entry.member_id !== user.id))
+      throw new Error('Solo puedes registrar tus propias horas.')
+
+    const memberIds = [...new Set(input.entries.map((entry) => entry.member_id))]
+    const { data: members, error: membersError } = await supabase
+      .from('team_members')
+      .select('id')
+      .in('id', memberIds)
+      .is('deleted_at', null)
+    if (membersError) throw new Error(membersError.message)
+    const activeMemberIds = new Set((members ?? []).map((member) => member.id))
+    if (memberIds.some((memberId) => !activeMemberIds.has(memberId)))
+      throw new Error('Uno de los autores ya no pertenece al equipo.')
+
+    const dates = input.entries.map((entry) => entry.work_date).sort()
+    const { data: existing, error: existingError } = await supabase
+      .from('work_logs')
+      .select('member_id, work_date')
+      .eq('project_id', input.project_id)
+      .in('member_id', memberIds)
+      .gte('work_date', dates[0]!)
+      .lte('work_date', dates.at(-1)!)
+      .is('deleted_at', null)
+    if (existingError) throw new Error(existingError.message)
+    const loggedDays = new Set(
+      (existing ?? []).map((entry) => `${entry.member_id}:${entry.work_date}`),
+    )
+    const inserted = new Set<string>()
+    const rows = input.entries
+      .filter((entry) => {
+        const key = `${entry.member_id}:${entry.work_date}`
+        if (loggedDays.has(key) || inserted.has(key)) return false
+        inserted.add(key)
+        return true
+      })
+      .map((entry) => ({
+        project_id: input.project_id,
+        member_id: entry.member_id,
+        work_date: entry.work_date,
+        hours: entry.hours,
+        note: entry.note.trim(),
+      }))
+
+    if (rows.length === 0) return { created: 0, skipped: input.entries.length }
+    const { error } = await supabase.from('work_logs').insert(rows)
+    if (error) throw new Error(error.message)
+    return { created: rows.length, skipped: input.entries.length - rows.length }
   },
 })
 

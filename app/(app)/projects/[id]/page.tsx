@@ -466,6 +466,18 @@ export default async function ProjectDetailPage({
         billingType={(project.billing_type as 'fixed' | 'hourly' | null) ?? 'fixed'}
         hourlyRate={project.hourly_rate != null ? Number(project.hourly_rate) : null}
         canEdit={canEdit || projectTeamMemberIds.includes(user.id)}
+        githubConnected={Boolean(
+          project.github_repo_owner && project.github_repo_name && project.github_installation_id,
+        )}
+        members={(
+          (members ?? []) as Array<{ id: string; name: string; github_handle?: string | null }>
+        ).map((member) => ({
+          id: member.id,
+          name: member.name,
+          github_handle: member.github_handle ?? null,
+        }))}
+        currentUserId={user.id}
+        canAssignGithubHoursToOthers={user.role === 'owner' || user.role === 'admin'}
       />
 
       {(user.role === 'owner' || user.role === 'admin') &&

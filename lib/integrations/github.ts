@@ -137,6 +137,56 @@ export async function listInstallationRepos(installationId: number): Promise<Git
   return data.repositories ?? []
 }
 
+export interface GitHubCommitActivity {
+  sha: string
+  message: string
+  committedAt: string
+  authorLogin: string | null
+  authorName: string | null
+  url: string
+}
+
+/** Lists commit activity for a bounded date window from an installed repository. */
+export async function listRepositoryCommits(params: {
+  installationId: number
+  owner: string
+  repo: string
+  since: string
+  until: string
+}): Promise<GitHubCommitActivity[]> {
+  const token = await getInstallationToken(params.installationId)
+  const commits: Array<{
+    sha: string
+    html_url: string
+    commit: { message: string; committer?: { date?: string; name?: string } | null }
+    author?: { login?: string } | null
+  }> = []
+  for (let page = 1; page <= 5; page++) {
+    const query = new URLSearchParams({
+      since: params.since,
+      until: params.until,
+      per_page: '100',
+      page: String(page),
+    })
+    const result = await ghFetch<typeof commits>(
+      token,
+      'GET',
+      `/repos/${encodeURIComponent(params.owner)}/${encodeURIComponent(params.repo)}/commits?${query}`,
+    )
+    commits.push(...result)
+    if (result.length < 100) break
+  }
+
+  return commits.map((item) => ({
+    sha: item.sha,
+    message: item.commit.message.split('\n')[0] ?? 'Commit',
+    committedAt: item.commit.committer?.date ?? '',
+    authorLogin: item.author?.login ?? null,
+    authorName: item.commit.committer?.name ?? null,
+    url: item.html_url,
+  }))
+}
+
 export interface GitHubIssueResult {
   number: number
   html_url: string
