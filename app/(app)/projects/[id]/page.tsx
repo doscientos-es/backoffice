@@ -640,7 +640,8 @@ export default async function ProjectDetailPage({
                         href={`/invoices/${inv.id}`}
                         className="truncate font-medium hover:underline"
                       >
-                        {inv.full_number as string}
+                        {(inv.full_number as string | null) ??
+                          (inv.status === 'draft' ? 'Borrador' : '—')}
                       </Link>
                       <div className="flex shrink-0 items-center gap-2">
                         <StatusBadge meta={INVOICE_STATUS} value={inv.status as string} />
