@@ -69,10 +69,11 @@ export function RepositoryLinkPanel({
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     feedback.setPending()
+    const formData = new FormData(event.currentTarget)
     const result = await linkProjectRepository({
       projectId,
       expectedVersion: version,
-      repository: value,
+      repository: formData.get('github_repo')?.toString() ?? value,
     })
     if (!result.ok) {
       feedback.setError(result.error)
@@ -140,6 +141,7 @@ export function RepositoryLinkPanel({
                     setValue(event.target.value)
                   }
                 }}
+                name="github_repo"
                 aria-describedby={`${prefix}-help`}
               >
                 <option value="" disabled>
@@ -160,6 +162,7 @@ export function RepositoryLinkPanel({
                   type="url"
                   required
                   maxLength={500}
+                  name="github_repo"
                   value={value}
                   onChange={(event) => setValue(event.target.value)}
                   aria-describedby={`${prefix}-help`}
