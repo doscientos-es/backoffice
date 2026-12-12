@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.257",
+      "date": "2026-12-12",
+      "title": "v0.1.257",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Select GitHub repository when linking (#18)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "11e32e4e5bf4f912f2e90eaec0ac161ac4b1f882",
+          "type": "feat",
+          "scope": "projects",
+          "breaking": false,
+          "description": "Select GitHub repository when linking (#18)"
+        }
+      ]
+    },
+    {
       "version": "0.1.255",
       "date": "2026-12-09",
       "title": "v0.1.255",
