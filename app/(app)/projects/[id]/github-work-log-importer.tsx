@@ -8,7 +8,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@doscientos/ui'
-import { Github, LoaderCircle, WandSparkles } from 'lucide-react'
+import { GitBranch, LoaderCircle, WandSparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState, useTransition } from 'react'
 import { sileo } from 'sileo'
@@ -178,7 +178,7 @@ export function GithubWorkLogImporter({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <Button type="button" size="sm" variant="outline" onClick={() => setOpen(true)}>
-        <Github className="size-4" aria-hidden />
+        <GitBranch className="size-4" aria-hidden />
         Preparar desde GitHub
       </Button>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">

@@ -57,7 +57,10 @@ const ImportGithubWorkLogsInput = z.object({
 })
 
 /** Saves the reviewed GitHub estimates. Importing never happens automatically. */
-export const addGithubWorkLogs = defineAction({
+export const addGithubWorkLogs = defineAction<
+  typeof ImportGithubWorkLogsInput,
+  { created: number; skipped: number }
+>({
   name: 'work_logs.import_github',
   schema: ImportGithubWorkLogsInput,
   roles: ['owner', 'admin', 'member', 'delivery'],
