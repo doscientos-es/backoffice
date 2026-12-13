@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.259",
+      "date": "2026-12-13",
+      "title": "v0.1.259",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Retira la entrada automática desde Menos Líos (#21)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "d43a3556bf2a17df5ed9ff5d879de800147910a7",
+          "type": "fix",
+          "scope": "crm",
+          "breaking": false,
+          "description": "Retira la entrada automática desde Menos Líos (#21)"
+        }
+      ]
+    },
+    {
       "version": "0.1.258",
       "date": "2026-12-12",
       "title": "v0.1.258",

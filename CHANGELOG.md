@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-13 — v0.1.259
+
+### Correcciones
+
+- Retira la entrada automática desde Menos Líos (#21)
+
 ## 2026-12-12 — v0.1.258
 
 ### Nuevas funciones
