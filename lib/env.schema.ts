@@ -122,8 +122,6 @@ export const ServerSchema = PublicSchema.extend({
   JIRA_SARDA_WEBHOOK_SECRET: z.string().optional().default(''),
   JIRA_SARDA_API_EMAIL: z.string().optional().default(''),
   JIRA_SARDA_API_TOKEN: z.string().optional().default(''),
-  MENOSLIOS_CRM_SECRET: z.string().optional().default(''),
-  MENOSLIOS_CALENDAR_SUBJECT: z.string().optional().default(''),
   CAL_WEBHOOK_SECRET: z.string().optional().default(''),
   // Google Workspace service account (domain-wide delegation over doscientos.es).
   // Powers Drive backups and Calendar scheduling server-to-server, impersonating
