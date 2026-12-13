@@ -345,28 +345,30 @@ export function ProposalActions({
   const validSigner = () => {
     if (!signature.signer_name.trim()) {
       showFieldError(copy.acceptError, '#signer-name')
-      return false
+      return null
     }
     const missingFiscalField = (['name', 'nif', 'billing_address'] as const).find(
       (key) => !fiscal[key].trim(),
     )
     if (needsFiscal && missingFiscalField) {
       showFieldError(copy.fiscalError, `[name="fiscal-${missingFiscalField}"]`)
-      return false
+      return null
     }
     if (!signature.client_capacity) {
       showFieldError(copy.capacityError, 'input[name="client-capacity"]')
-      return false
+      return null
     }
     if (signature.client_capacity === 'consumer' && !signature.accepts_terms) {
       showFieldError(copy.termsError, 'input[name="accepts-terms"]')
-      return false
+      return null
     }
-    return true
+    return signature.client_capacity
   }
 
   const onAccept = async (mode: 'name' | 'draw') => {
-    if (submitting.current || accepted || !validSigner()) return
+    if (submitting.current || accepted) return
+    const capacity = validSigner()
+    if (!capacity) return
     const submittedDrawing = mode === 'draw' ? drawing : null
     if (mode === 'draw' && !submittedDrawing) {
       feedback.setError(copy.drawingRequired)
@@ -395,9 +397,8 @@ export function ProposalActions({
           signer_name: signature.signer_name.trim(),
           signer_role: signature.signer_role.trim() || undefined,
           accepts_terms: true,
-          client_capacity: signature.client_capacity,
-          consumer_early_start:
-            signature.client_capacity === 'consumer' && signature.consumer_early_start,
+          client_capacity: capacity,
+          consumer_early_start: capacity === 'consumer' && signature.consumer_early_start,
           ...(submittedDrawing ? { handwritten_signature: submittedDrawing } : {}),
         },
         fiscalData,
