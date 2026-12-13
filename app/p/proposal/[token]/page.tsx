@@ -368,6 +368,7 @@ export default async function PortalProposalPage({
               ? formatPortalEUR(depositAmount, portalLanguage)
               : undefined,
           hasRecurring,
+          hasPaymentObligation: totals.oneTime.total > 0 || hasRecurring,
           floatingTotal: formatPortalEUR(totals.oneTime.subtotal, portalLanguage),
           floatingTotalLabel: tr('Inversión sin IVA', 'Inversió sense IVA', 'Investment excl. VAT'),
         }}

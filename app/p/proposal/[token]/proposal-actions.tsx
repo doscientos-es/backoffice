@@ -43,6 +43,7 @@ type ReviewSummary = {
   validUntil?: string
   deposit?: string
   hasRecurring: boolean
+  hasPaymentObligation?: boolean
   floatingTotal: string
   floatingTotalLabel: string
 }
@@ -84,12 +85,11 @@ export function ProposalActions({
           accepted: 'Proposta signada i acceptada. Gràcies.',
           answered: 'Resposta registrada.',
           signTitle: 'Signatura i acceptació',
-          signIntro:
-            'En signar, confirmes que pots obligar el Client i acceptes aquesta proposta i les seves condicions. La signatura electrònica quedarà registrada amb el document acceptat.',
+
           name: 'Nom complet *',
           role: 'Càrrec (opcional)',
           rolePlaceholder: 'Ex. Administrador/a, CEO o apoderat/da',
-          drawingLabel: 'Signatura manuscrita (opcional)',
+          drawingLabel: 'Traç de la signatura',
           drawingDescription:
             'Signa amb el dit, un llapis o el ratolí. També pots acceptar sense dibuixar.',
           drawingClear: 'Esborrar signatura',
@@ -104,7 +104,7 @@ export function ProposalActions({
           address: 'Adreça de facturació *',
           phone: 'Telèfon',
           declaration:
-            'Declaro que tinc capacitat suficient per representar el Client i accepto íntegrament la proposta, les seves condicions particulars i l’annex contractual.',
+            'Accepto la proposta, les seves condicions particulars i l’annex contractual.',
           capacity: 'Contractes com a',
           capacityError: 'Indica si contractes com a empresa/professional o com a consumidor.',
           capacityBusiness: 'Empresa o professional',
@@ -135,6 +135,7 @@ export function ProposalActions({
           responseIntro:
             'Pots rebutjar-la o signar-la electrònicament. La signatura és definitiva i genera un registre verificable del document acceptat.',
           sign: 'Signar i acceptar',
+          signWithPayment: 'Signar amb obligació de pagament',
           reviewTitle: 'Revisa i signa',
           reviewIntro: 'Comprova la proposta abans de signar-la.',
           continueToSign: 'Afegeix la signatura',
@@ -143,8 +144,14 @@ export function ProposalActions({
           deposit: 'Bestreta després de signar',
           recurring: 'Consulta els imports recurrents a la proposta.',
           goBack: 'Torna a la signatura',
-          draw: 'Dibuixa',
-          typeName: 'Amb el meu nom',
+          draw: 'Dibuixa la signatura',
+          drawIntro: 'Signa amb el dit, un llapis o el ratolí.',
+          signerIntro: 'Confirma qui signa la proposta.',
+          roleAction: 'Afegeix el càrrec (opcional)',
+          backToSigner: 'Torna a les dades',
+          consent:
+            'En signar, confirmo que puc representar el client i accepto la proposta i l’annex.',
+          drawingRequired: 'Dibuixa la signatura o torna per signar amb el teu nom.',
           submitError:
             'No s’ha pogut confirmar la resposta. Revisa l’estat de la proposta abans de tornar-ho a provar.',
         }
@@ -156,12 +163,11 @@ export function ProposalActions({
             accepted: 'Proposal signed and accepted. Thank you.',
             answered: 'Response recorded.',
             signTitle: 'Signature and acceptance',
-            signIntro:
-              'By signing, you confirm that you can legally bind the Client and accept this proposal and its terms. The electronic signature will be recorded with the accepted document.',
+
             name: 'Full name *',
             role: 'Role (optional)',
             rolePlaceholder: 'E.g. Director, CEO, or attorney-in-fact',
-            drawingLabel: 'Handwritten signature (optional)',
+            drawingLabel: 'Handwritten signature',
             drawingDescription:
               'Sign with your finger, a stylus, or a mouse. You can also accept without drawing.',
             drawingClear: 'Clear signature',
@@ -175,8 +181,7 @@ export function ProposalActions({
             contact: 'Contact person',
             address: 'Billing address *',
             phone: 'Phone',
-            declaration:
-              'I confirm that I have authority to represent the Client and fully accept this proposal, its specific terms, and the contractual annex.',
+            declaration: 'I accept the proposal, its specific terms, and the contractual annex.',
             capacity: 'You are contracting as',
             capacityError:
               'Select whether you are contracting as a business/professional or consumer.',
@@ -208,6 +213,7 @@ export function ProposalActions({
             responseIntro:
               'You can decline or sign electronically. The signature is final and creates a verifiable record of the accepted document.',
             sign: 'Sign and accept',
+            signWithPayment: 'Sign with obligation to pay',
             reviewTitle: 'Review and sign',
             reviewIntro: 'Check the proposal before signing it.',
             continueToSign: 'Add signature',
@@ -216,8 +222,14 @@ export function ProposalActions({
             deposit: 'Deposit after signing',
             recurring: 'See the proposal for recurring charges.',
             goBack: 'Back to signature',
-            draw: 'Draw',
-            typeName: 'Use my name',
+            draw: 'Draw signature',
+            drawIntro: 'Sign with your finger, a stylus, or a mouse.',
+            signerIntro: 'Confirm who is signing the proposal.',
+            roleAction: 'Add a role (optional)',
+            backToSigner: 'Back to details',
+            consent:
+              'By signing, I confirm I can represent the client and accept the proposal and its annex.',
+            drawingRequired: 'Draw your signature or go back to sign with your name.',
             submitError:
               'Your response could not be confirmed. Check the proposal status before trying again.',
           }
@@ -228,12 +240,11 @@ export function ProposalActions({
             accepted: 'Propuesta firmada y aceptada. Gracias.',
             answered: 'Respuesta registrada.',
             signTitle: 'Firma y aceptación',
-            signIntro:
-              'Al firmar, confirmas que puedes obligar al Cliente y aceptas esta propuesta con sus condiciones. La firma electrónica quedará registrada junto al documento aceptado.',
+
             name: 'Nombre completo *',
             role: 'Cargo (opcional)',
             rolePlaceholder: 'Ej. Administrador/a, CEO o apoderado/a',
-            drawingLabel: 'Firma manuscrita (opcional)',
+            drawingLabel: 'Firma manuscrita',
             drawingDescription:
               'Firma con el dedo, un lápiz o el ratón. También puedes aceptar sin dibujar.',
             drawingClear: 'Borrar firma',
@@ -248,7 +259,7 @@ export function ProposalActions({
             address: 'Dirección de facturación *',
             phone: 'Teléfono',
             declaration:
-              'Declaro que tengo capacidad suficiente para representar al Cliente y acepto íntegramente la propuesta, sus condiciones particulares y el anexo contractual.',
+              'Acepto la propuesta, sus condiciones particulares y el anexo contractual.',
             capacity: 'Contratas como',
             capacityError: 'Indica si contratas como empresa/profesional o como consumidor.',
             capacityBusiness: 'Empresa o profesional',
@@ -279,6 +290,7 @@ export function ProposalActions({
             responseIntro:
               'Puedes rechazarla o firmarla electrónicamente. La firma es definitiva y genera un registro verificable del documento aceptado.',
             sign: 'Firmar y aceptar',
+            signWithPayment: 'Firmar con obligación de pago',
             reviewTitle: 'Revisa y firma',
             reviewIntro: 'Comprueba la propuesta antes de firmarla.',
             continueToSign: 'Añadir firma',
@@ -287,18 +299,25 @@ export function ProposalActions({
             deposit: 'Señal después de firmar',
             recurring: 'Consulta los importes recurrentes en la propuesta.',
             goBack: 'Volver a la firma',
-            draw: 'Dibujar',
-            typeName: 'Con mi nombre',
+            draw: 'Dibujar firma',
+            drawIntro: 'Firma con el dedo, un lápiz o el ratón.',
+            signerIntro: 'Confirma quién firma la propuesta.',
+            roleAction: 'Añadir cargo (opcional)',
+            backToSigner: 'Volver a los datos',
+            consent:
+              'Al firmar, confirmo que puedo representar al cliente y acepto la propuesta y su anexo.',
+            drawingRequired: 'Dibuja tu firma o vuelve para firmar con tu nombre.',
             submitError:
               'No se ha podido confirmar la respuesta. Revisa el estado de la propuesta antes de volver a intentarlo.',
           }
   const feedback = useFormFeedback({ successResetMs: 0 })
   const [showReject, setShowReject] = useState(false)
-  const [step, setStep] = useState<'review' | 'sign' | 'terms' | null>(null)
-  const [signatureMode, setSignatureMode] = useState<'draw' | 'name'>('draw')
+  const [step, setStep] = useState<'review' | 'sign' | 'draw' | 'terms' | null>(null)
+  const [beforeTerms, setBeforeTerms] = useState<'sign' | 'draw'>('sign')
+  const [signedDrawing, setSignedDrawing] = useState<SignatureValue | null>(null)
   const submitting = useRef(false)
   const acceptedRef = useRef<HTMLParagraphElement>(null)
-  const formId = useId()
+  const disclosureId = useId()
   const formRef = useRef<HTMLFormElement>(null)
   const [accepted, setAccepted] = useState(false)
   const [reason, setReason] = useState('')
@@ -323,26 +342,34 @@ export function ProposalActions({
     formRef.current?.querySelector<HTMLElement>(selector)?.focus()
   }
 
-  const onAccept = async () => {
-    if (submitting.current || accepted) return
-    const submittedDrawing = signatureMode === 'draw' ? drawing : null
+  const validSigner = () => {
     if (!signature.signer_name.trim()) {
       showFieldError(copy.acceptError, '#signer-name')
-      return
+      return false
     }
     const missingFiscalField = (['name', 'nif', 'billing_address'] as const).find(
       (key) => !fiscal[key].trim(),
     )
     if (needsFiscal && missingFiscalField) {
       showFieldError(copy.fiscalError, `[name="fiscal-${missingFiscalField}"]`)
-      return
+      return false
     }
     if (!signature.client_capacity) {
       showFieldError(copy.capacityError, 'input[name="client-capacity"]')
-      return
+      return false
     }
-    if (!signature.accepts_terms) {
+    if (signature.client_capacity === 'consumer' && !signature.accepts_terms) {
       showFieldError(copy.termsError, 'input[name="accepts-terms"]')
+      return false
+    }
+    return true
+  }
+
+  const onAccept = async (mode: 'name' | 'draw') => {
+    if (submitting.current || accepted || !validSigner()) return
+    const submittedDrawing = mode === 'draw' ? drawing : null
+    if (mode === 'draw' && !submittedDrawing) {
+      feedback.setError(copy.drawingRequired)
       return
     }
     if (submittedDrawing && !HandwrittenSignatureSchema.safeParse(submittedDrawing).success) {
@@ -378,6 +405,7 @@ export function ProposalActions({
         language,
       )
       if (res.ok) {
+        setSignedDrawing(submittedDrawing)
         setStep(null)
         setAccepted(true)
       } else feedback.setError(res.error)
@@ -415,10 +443,10 @@ export function ProposalActions({
           <p ref={acceptedRef} tabIndex={-1} className="font-semibold outline-none" role="status">
             {copy.accepted}
           </p>
-          {signatureMode === 'draw' && drawing ? (
+          {signedDrawing ? (
             // biome-ignore lint/performance/noImgElement: this is a local vector preview, not a network image
             <img
-              src={`data:image/svg+xml,${encodeURIComponent(signatureToSvg(drawing))}`}
+              src={`data:image/svg+xml,${encodeURIComponent(signatureToSvg(signedDrawing))}`}
               alt=""
               width={160}
               height={64}
@@ -456,12 +484,31 @@ export function ProposalActions({
       </Button>
     </div>
   )
+  const showAnnex = (from: 'sign' | 'draw') => {
+    setBeforeTerms(from)
+    setStep('terms')
+  }
+  const payableConsumer = signature.client_capacity === 'consumer' && review?.hasPaymentObligation
   const drawer = (
     <SigningDrawer
       step={step}
-      title={step === 'terms' ? copy.annex : step === 'review' ? copy.reviewTitle : copy.signTitle}
+      title={
+        step === 'terms'
+          ? copy.annex
+          : step === 'review'
+            ? copy.reviewTitle
+            : step === 'draw'
+              ? copy.draw
+              : copy.signTitle
+      }
       description={
-        step === 'terms' ? copy.annexIntro : step === 'review' ? copy.reviewIntro : copy.signIntro
+        step === 'terms'
+          ? copy.annexIntro
+          : step === 'review'
+            ? copy.reviewIntro
+            : step === 'draw'
+              ? copy.drawIntro
+              : copy.signerIntro
       }
       pending={feedback.pending}
       onClose={() => setStep(null)}
@@ -471,7 +518,7 @@ export function ProposalActions({
         ) : step === 'terms' ? (
           <Button
             className={`min-h-11 w-full ${PROPOSAL_ACTION_CLASS}`}
-            onClick={() => setStep('sign')}
+            onClick={() => setStep(beforeTerms)}
           >
             {copy.goBack}
           </Button>
@@ -484,30 +531,51 @@ export function ProposalActions({
                 className="h-auto min-h-5"
               />
             ) : null}
+            {signature.client_capacity === 'business' ? (
+              <div id={disclosureId} className="text-xs leading-relaxed text-foreground">
+                <p>{copy.consent}</p>
+                {step === 'draw' ? (
+                  <button
+                    type="button"
+                    className="underline underline-offset-4"
+                    onClick={() => showAnnex('draw')}
+                    disabled={feedback.pending}
+                  >
+                    {copy.readTerms}
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
                 className="min-h-11 shrink-0"
-                onClick={() => setStep(null)}
+                onClick={() => setStep(step === 'draw' ? 'sign' : null)}
                 disabled={feedback.pending}
               >
-                {copy.viewProposal}
+                {step === 'draw' ? copy.backToSigner : copy.viewProposal}
               </Button>
               <Button
-                type="submit"
-                form={formId}
-                aria-label={feedback.pending ? copy.processing : copy.signAccept}
+                type="button"
+                onClick={() => void onAccept(step === 'draw' ? 'draw' : 'name')}
+                aria-describedby={
+                  signature.client_capacity === 'business' ? disclosureId : undefined
+                }
+                aria-label={
+                  feedback.pending
+                    ? copy.processing
+                    : payableConsumer
+                      ? copy.signWithPayment
+                      : copy.signAccept
+                }
                 className={`min-h-11 min-w-0 flex-1 whitespace-normal ${PROPOSAL_ACTION_CLASS}`}
-                disabled={feedback.pending}
+                disabled={feedback.pending || (step === 'draw' && !drawing)}
               >
-                {feedback.pending ? (
-                  copy.processing
-                ) : (
-                  <>
-                    <span className="sm:hidden">{copy.sign}</span>
-                    <span className="hidden sm:inline">{copy.signAccept}</span>
-                  </>
-                )}
+                {feedback.pending
+                  ? copy.processing
+                  : payableConsumer
+                    ? copy.signWithPayment
+                    : copy.sign}
               </Button>
             </div>
           </div>
@@ -552,16 +620,24 @@ export function ProposalActions({
             {copy.downloadPdf}
           </a>
         </div>
+      ) : step === 'draw' ? (
+        <SignaturePad
+          value={drawing}
+          onChange={setDrawing}
+          disabled={feedback.pending}
+          label={copy.drawingLabel}
+          description={copy.drawingDescription}
+          clearLabel={copy.drawingClear}
+          emptyLabel={copy.drawingEmpty}
+          signedLabel={copy.drawingSigned}
+          className="max-w-[35rem] gap-2 [&_[data-slot=signature-pad-description]]:sr-only [&_[data-slot=signature-pad-surface]]:max-h-[min(34dvh,12rem)] [@media(max-height:430px)]:[&_[data-slot=signature-pad-surface]]:max-h-[max(3rem,calc(100dvh-16rem))]"
+        />
       ) : step === 'sign' ? (
         <form
-          id={formId}
           ref={formRef}
           noValidate
           className="flex flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault()
-            void onAccept()
-          }}
+          onSubmit={(event) => event.preventDefault()}
         >
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1.5 sm:col-span-2">
@@ -577,19 +653,24 @@ export function ProposalActions({
                 required
               />
             </div>
-            <div className="flex flex-col gap-1.5 sm:col-span-2">
-              <Label htmlFor="signer-role">{copy.role}</Label>
-              <Input
-                id="signer-role"
-                autoComplete="organization-title"
-                placeholder={copy.rolePlaceholder}
-                value={signature.signer_role}
-                onChange={(event) =>
-                  setSignature((previous) => ({ ...previous, signer_role: event.target.value }))
-                }
-                disabled={feedback.pending}
-              />
-            </div>
+            <details className="sm:col-span-2">
+              <summary className="w-fit cursor-pointer text-sm text-muted-foreground underline underline-offset-4">
+                {copy.roleAction}
+              </summary>
+              <div className="mt-2 flex flex-col gap-1.5">
+                <Label htmlFor="signer-role">{copy.role}</Label>
+                <Input
+                  id="signer-role"
+                  autoComplete="organization-title"
+                  placeholder={copy.rolePlaceholder}
+                  value={signature.signer_role}
+                  onChange={(event) =>
+                    setSignature((previous) => ({ ...previous, signer_role: event.target.value }))
+                  }
+                  disabled={feedback.pending}
+                />
+              </div>
+            </details>
           </div>
           {needsFiscal ? (
             <>
@@ -659,36 +740,6 @@ export function ProposalActions({
               </div>
             </>
           ) : null}
-          <div className="inline-flex w-fit gap-1 rounded-full bg-muted p-1">
-            {(['draw', 'name'] as const).map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                aria-pressed={signatureMode === mode}
-                onClick={() => setSignatureMode(mode)}
-                disabled={feedback.pending}
-                className="min-h-10 rounded-full px-3 text-sm text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
-              >
-                {mode === 'draw' ? copy.draw : copy.typeName}
-              </button>
-            ))}
-          </div>
-          {signatureMode === 'draw' ? (
-            <SignaturePad
-              value={drawing}
-              onChange={setDrawing}
-              disabled={feedback.pending}
-              label={copy.drawingLabel}
-              description={copy.drawingDescription}
-              clearLabel={copy.drawingClear}
-              emptyLabel={copy.drawingEmpty}
-              signedLabel={copy.drawingSigned}
-            />
-          ) : (
-            <p className="rounded-xl border border-border bg-muted/40 px-4 py-4 text-base font-medium">
-              {signature.signer_name.trim() || copy.name}
-            </p>
-          )}
           {clientCapacity ? (
             <p className="text-xs text-muted-foreground">
               {clientCapacity === 'business'
@@ -746,26 +797,40 @@ export function ProposalActions({
               ) : null}
             </>
           ) : null}
-          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm">
-            <input
-              type="checkbox"
-              name="accepts-terms"
-              checked={signature.accepts_terms}
-              onChange={(event) =>
-                setSignature((previous) => ({ ...previous, accepts_terms: event.target.checked }))
-              }
-              disabled={feedback.pending}
-              className="mt-0.5 size-4 shrink-0"
-            />
-            <span>{copy.declaration}</span>
-          </label>
-          <button
-            type="button"
-            className="w-fit text-xs text-muted-foreground underline underline-offset-4"
-            onClick={() => setStep('terms')}
-          >
-            {copy.readTerms}
-          </button>
+          {signature.client_capacity === 'consumer' ? (
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm">
+              <input
+                type="checkbox"
+                name="accepts-terms"
+                checked={signature.accepts_terms}
+                onChange={(event) =>
+                  setSignature((previous) => ({ ...previous, accepts_terms: event.target.checked }))
+                }
+                disabled={feedback.pending}
+                className="mt-0.5 size-4 shrink-0"
+              />
+              <span>{copy.declaration}</span>
+            </label>
+          ) : null}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              className="min-h-11 text-sm text-muted-foreground underline underline-offset-4"
+              onClick={() => showAnnex('sign')}
+            >
+              {copy.readTerms}
+            </button>
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11"
+              onClick={() => {
+                if (validSigner()) setStep('draw')
+              }}
+            >
+              {copy.draw}
+            </Button>
+          </div>
         </form>
       ) : null}
     </SigningDrawer>

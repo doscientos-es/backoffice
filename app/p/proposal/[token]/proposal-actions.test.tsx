@@ -68,22 +68,17 @@ describe('ProposalActions', () => {
     fireEvent.change(within(dialog).getByRole('textbox', { name: /Nombre completo/i }), {
       target: { value: 'Nom de prova' },
     })
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Con mi nombre' }))
     fireEvent.click(within(dialog).getByRole('button', { name: 'Ver propuesta' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Revisa y firma' })[0]!)
     fireEvent.click(screen.getByRole('button', { name: 'Añadir firma' }))
-    expect(screen.getByRole('button', { name: 'Con mi nombre' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
     fireEvent.click(screen.getByRole('button', { name: 'Leer el anexo contractual completo' }))
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
     fireEvent.click(screen.getByRole('button', { name: 'Volver a la firma' }))
     expect(screen.getByRole<HTMLInputElement>('textbox', { name: /Nombre completo/i }).value).toBe(
       'Nom de prova',
     )
-    fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar propuesta' }))
 
     await waitFor(() => expect(accept).toHaveBeenCalledOnce())
@@ -101,7 +96,6 @@ describe('ProposalActions', () => {
     accept.mockRejectedValueOnce(new Error('offline'))
     render(<ProposalActions {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar' }))
-    fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar propuesta' }))
 
     expect(await screen.findByText(/No se ha podido confirmar la respuesta/)).toBeDefined()
@@ -125,7 +119,11 @@ describe('ProposalActions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar' }))
     expect(screen.queryByRole('radio')).toBeNull()
     expect(screen.getByText(/Esta propuesta es para una empresa o profesional/)).toBeDefined()
-    fireEvent.click(screen.getByRole('checkbox'))
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getByText(/Al firmar, confirmo que puedo representar al cliente/)).toBeDefined()
+    const form = screen.getByRole('textbox', { name: /Nombre completo/i }).closest('form')!
+    fireEvent.submit(form)
+    expect(accept).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar propuesta' }))
 
     await waitFor(() =>
@@ -153,7 +151,10 @@ describe('ProposalActions', () => {
   it.each([false, true])('accepts after drawing (cleared: %s)', async (cleared) => {
     render(<ProposalActions {...props} />)
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar' }))
-    const pad = screen.getByRole('group', { name: 'Firma manuscrita (opcional)' })
+    fireEvent.click(screen.getByRole('button', { name: 'Dibujar firma' }))
+    const drawStep = screen.getByRole('dialog', { name: 'Dibujar firma' })
+    expect(within(drawStep).queryByRole('textbox')).toBeNull()
+    const pad = within(drawStep).getByRole('group', { name: 'Firma manuscrita' })
     vi.spyOn(pad, 'getBoundingClientRect').mockReturnValue({
       left: 10,
       top: 20,
@@ -167,8 +168,14 @@ describe('ProposalActions', () => {
     })
     fireEvent.pointerDown(pad, { pointerId: 1, pointerType: 'touch', clientX: 40, clientY: 40 })
     fireEvent.pointerUp(pad, { pointerId: 1, pointerType: 'touch', clientX: 70, clientY: 60 })
-    if (cleared) fireEvent.click(screen.getByRole('button', { name: 'Borrar firma' }))
-    fireEvent.click(screen.getByRole('checkbox'))
+    if (cleared) {
+      fireEvent.click(screen.getByRole('button', { name: 'Borrar firma' }))
+      expect(
+        screen.getByRole<HTMLButtonElement>('button', { name: 'Firmar y aceptar propuesta' })
+          .disabled,
+      ).toBe(true)
+      fireEvent.click(screen.getByRole('button', { name: 'Volver a los datos' }))
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar propuesta' }))
 
     await waitFor(() => expect(accept).toHaveBeenCalledTimes(1))
@@ -210,6 +217,14 @@ describe('ProposalActions', () => {
     },
   )
 
+  it('keeps the explicit consumer declaration separate from early start', async () => {
+    render(<ProposalActions {...props} clientCapacity="consumer" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar propuesta' }))
+    expect(await screen.findByText(/Debes aceptar las condiciones/)).toBeDefined()
+    expect(accept).not.toHaveBeenCalled()
+  })
+
   it('lets the signer review the full contractual annex before accepting', () => {
     render(<ProposalActions {...props} />)
 
@@ -225,7 +240,6 @@ describe('ProposalActions', () => {
     render(<ProposalActions {...props} clientCapacity={null} />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar' }))
-    fireEvent.click(screen.getByRole('checkbox'))
     fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar propuesta' }))
 
     expect(

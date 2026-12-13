@@ -10,7 +10,7 @@ import {
 import { type ReactNode, useEffect, useRef, useSyncExternalStore } from 'react'
 
 type Props = {
-  step: 'review' | 'sign' | 'terms' | null
+  step: 'review' | 'sign' | 'draw' | 'terms' | null
   title: string
   description: string
   pending: boolean
@@ -63,7 +63,9 @@ export function SigningDrawer({
       className="max-h-[92dvh] gap-0 rounded-t-2xl bg-background motion-reduce:!animate-none sm:h-dvh sm:max-h-none sm:rounded-none sm:data-[side=right]:w-full sm:data-[side=right]:max-w-lg"
     >
       <div className="flex min-h-0 flex-1 flex-col">
-        <DrawerHeader className="shrink-0 gap-1 border-b border-border/60 px-5 pt-5 pb-4 sm:px-7">
+        <DrawerHeader
+          className={`shrink-0 gap-1 border-b border-border/60 px-5 pt-5 pb-4 sm:px-7 ${step === 'draw' ? '[@media(max-height:430px)]:py-2' : ''}`}
+        >
           <DrawerTitle className="text-xl">
             <span ref={titleRef} tabIndex={-1} className="outline-none">
               {title}
@@ -73,7 +75,7 @@ export function SigningDrawer({
         </DrawerHeader>
         <div
           ref={scrollRef}
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-7"
+          className={`min-h-0 flex-1 overscroll-contain px-5 py-5 sm:px-7 ${step === 'draw' ? 'overflow-hidden [@media(max-height:430px)]:py-1' : 'overflow-y-auto'}`}
         >
           <div
             key={step}
