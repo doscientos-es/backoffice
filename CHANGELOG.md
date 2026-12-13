@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-13 — v0.1.260
+
+### Nuevas funciones
+
+- Registra conversiones manuales a Menos Líos (#22)
+
 ## 2026-12-13 — v0.1.259
 
 ### Correcciones

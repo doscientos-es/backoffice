@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.260",
+      "date": "2026-12-13",
+      "title": "v0.1.260",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Registra conversiones manuales a Menos Líos (#22)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "8ec3534dd073f5592d055c445a4df24f082ee8a8",
+          "type": "feat",
+          "scope": "crm",
+          "breaking": false,
+          "description": "Registra conversiones manuales a Menos Líos (#22)"
+        }
+      ]
+    },
+    {
       "version": "0.1.259",
       "date": "2026-12-13",
       "title": "v0.1.259",
