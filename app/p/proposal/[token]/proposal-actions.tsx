@@ -1,8 +1,8 @@
 'use client'
 
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@doscientos/ui'
-import { SignaturePad, type SignatureValue } from '@doscientos/ui/signature-pad'
-import { useState } from 'react'
+import { SignaturePad, type SignatureValue, signatureToSvg } from '@doscientos/ui/signature-pad'
+import { CircleCheck } from 'lucide-react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -14,6 +14,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { HandwrittenSignatureSchema } from '@/lib/proposals/handwritten-signature'
 
 import { PROPOSAL_ACTION_CLASS } from './_components/primitives'
+import { FloatingCta } from './_components/respond-controls'
+import { SigningDrawer } from './_components/signing-drawer'
 import { acceptProposal, rejectProposal, trackSignIntent } from './actions'
 
 type FiscalForm = {
@@ -33,6 +35,18 @@ type SignatureForm = {
   consumer_early_start: boolean
 }
 
+type ReviewSummary = {
+  title: string
+  number: string
+  total: string
+  totalLabel: string
+  validUntil?: string
+  deposit?: string
+  hasRecurring: boolean
+  floatingTotal: string
+  floatingTotalLabel: string
+}
+
 type Props = {
   token: string
   documentRevision: number
@@ -46,6 +60,7 @@ type Props = {
   signerPrefill: string
   /** Complete contractual annex that the signer can review before consenting. */
   legalTerms: string
+  review?: ReviewSummary
   language?: 'es' | 'ca' | 'en'
 }
 
@@ -57,6 +72,7 @@ export function ProposalActions({
   fiscalPrefill,
   signerPrefill,
   legalTerms,
+  review,
   language = 'es',
 }: Props) {
   const copy =
@@ -119,6 +135,18 @@ export function ProposalActions({
           responseIntro:
             'Pots rebutjar-la o signar-la electrònicament. La signatura és definitiva i genera un registre verificable del document acceptat.',
           sign: 'Signar i acceptar',
+          reviewTitle: 'Revisa i signa',
+          reviewIntro: 'Comprova la proposta abans de signar-la.',
+          continueToSign: 'Afegeix la signatura',
+          viewProposal: 'Veure proposta',
+          validUntil: 'Vàlida fins al',
+          deposit: 'Bestreta després de signar',
+          recurring: 'Consulta els imports recurrents a la proposta.',
+          goBack: 'Torna a la signatura',
+          draw: 'Dibuixa',
+          typeName: 'Amb el meu nom',
+          submitError:
+            'No s’ha pogut confirmar la resposta. Revisa l’estat de la proposta abans de tornar-ho a provar.',
         }
       : language === 'en'
         ? {
@@ -180,6 +208,18 @@ export function ProposalActions({
             responseIntro:
               'You can decline or sign electronically. The signature is final and creates a verifiable record of the accepted document.',
             sign: 'Sign and accept',
+            reviewTitle: 'Review and sign',
+            reviewIntro: 'Check the proposal before signing it.',
+            continueToSign: 'Add signature',
+            viewProposal: 'Back to proposal',
+            validUntil: 'Valid until',
+            deposit: 'Deposit after signing',
+            recurring: 'See the proposal for recurring charges.',
+            goBack: 'Back to signature',
+            draw: 'Draw',
+            typeName: 'Use my name',
+            submitError:
+              'Your response could not be confirmed. Check the proposal status before trying again.',
           }
         : {
             acceptError: 'Indica tu nombre completo para firmar',
@@ -239,11 +279,27 @@ export function ProposalActions({
             responseIntro:
               'Puedes rechazarla o firmarla electrónicamente. La firma es definitiva y genera un registro verificable del documento aceptado.',
             sign: 'Firmar y aceptar',
+            reviewTitle: 'Revisa y firma',
+            reviewIntro: 'Comprueba la propuesta antes de firmarla.',
+            continueToSign: 'Añadir firma',
+            viewProposal: 'Ver propuesta',
+            validUntil: 'Válida hasta',
+            deposit: 'Señal después de firmar',
+            recurring: 'Consulta los importes recurrentes en la propuesta.',
+            goBack: 'Volver a la firma',
+            draw: 'Dibujar',
+            typeName: 'Con mi nombre',
+            submitError:
+              'No se ha podido confirmar la respuesta. Revisa el estado de la propuesta antes de volver a intentarlo.',
           }
   const feedback = useFormFeedback({ successResetMs: 0 })
   const [showReject, setShowReject] = useState(false)
-  const [showAccept, setShowAccept] = useState(false)
-  const [showTerms, setShowTerms] = useState(false)
+  const [step, setStep] = useState<'review' | 'sign' | 'terms' | null>(null)
+  const [signatureMode, setSignatureMode] = useState<'draw' | 'name'>('draw')
+  const submitting = useRef(false)
+  const acceptedRef = useRef<HTMLParagraphElement>(null)
+  const formId = useId()
+  const formRef = useRef<HTMLFormElement>(null)
   const [accepted, setAccepted] = useState(false)
   const [reason, setReason] = useState('')
   const [fiscal, setFiscal] = useState<FiscalForm>(fiscalPrefill)
@@ -256,28 +312,41 @@ export function ProposalActions({
     consumer_early_start: false,
   })
 
+  useEffect(() => {
+    if (!accepted) return
+    const frame = requestAnimationFrame(() => acceptedRef.current?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [accepted])
+
+  const showFieldError = (message: string, selector: string) => {
+    feedback.setError(message)
+    formRef.current?.querySelector<HTMLElement>(selector)?.focus()
+  }
+
   const onAccept = async () => {
+    if (submitting.current || accepted) return
+    const submittedDrawing = signatureMode === 'draw' ? drawing : null
     if (!signature.signer_name.trim()) {
-      feedback.setError(copy.acceptError)
+      showFieldError(copy.acceptError, '#signer-name')
+      return
+    }
+    const missingFiscalField = (['name', 'nif', 'billing_address'] as const).find(
+      (key) => !fiscal[key].trim(),
+    )
+    if (needsFiscal && missingFiscalField) {
+      showFieldError(copy.fiscalError, `[name="fiscal-${missingFiscalField}"]`)
       return
     }
     if (!signature.client_capacity) {
-      feedback.setError(copy.capacityError)
+      showFieldError(copy.capacityError, 'input[name="client-capacity"]')
       return
     }
     if (!signature.accepts_terms) {
-      feedback.setError(copy.termsError)
+      showFieldError(copy.termsError, 'input[name="accepts-terms"]')
       return
     }
-    if (drawing && !HandwrittenSignatureSchema.safeParse(drawing).success) {
+    if (submittedDrawing && !HandwrittenSignatureSchema.safeParse(submittedDrawing).success) {
       feedback.setError(copy.drawingError)
-      return
-    }
-    if (
-      needsFiscal &&
-      (!fiscal.name.trim() || !fiscal.nif.trim() || !fiscal.billing_address.trim())
-    ) {
-      feedback.setError(copy.fiscalError)
       return
     }
     const fiscalData = needsFiscal
@@ -290,24 +359,33 @@ export function ProposalActions({
           phone: fiscal.phone.trim() || undefined,
         }
       : undefined
+    submitting.current = true
     feedback.setPending()
-    const res = await acceptProposal(
-      token,
-      {
-        signer_name: signature.signer_name.trim(),
-        signer_role: signature.signer_role.trim() || undefined,
-        accepts_terms: true,
-        client_capacity: signature.client_capacity,
-        consumer_early_start:
-          signature.client_capacity === 'consumer' && signature.consumer_early_start,
-        ...(drawing ? { handwritten_signature: drawing } : {}),
-      },
-      fiscalData,
-      documentRevision,
-      language,
-    )
-    if (res.ok) setAccepted(true)
-    else feedback.setError(res.error)
+    try {
+      const res = await acceptProposal(
+        token,
+        {
+          signer_name: signature.signer_name.trim(),
+          signer_role: signature.signer_role.trim() || undefined,
+          accepts_terms: true,
+          client_capacity: signature.client_capacity,
+          consumer_early_start:
+            signature.client_capacity === 'consumer' && signature.consumer_early_start,
+          ...(submittedDrawing ? { handwritten_signature: submittedDrawing } : {}),
+        },
+        fiscalData,
+        documentRevision,
+        language,
+      )
+      if (res.ok) {
+        setStep(null)
+        setAccepted(true)
+      } else feedback.setError(res.error)
+    } catch {
+      feedback.setError(copy.submitError)
+    } finally {
+      submitting.current = false
+    }
   }
 
   const onReject = async () => {
@@ -318,7 +396,7 @@ export function ProposalActions({
   }
 
   const openAccept = () => {
-    setShowAccept(true)
+    setStep(review ? 'review' : 'sign')
     // Lets the team know the lead is about to sign (deduplicated server-side).
     void trackSignIntent(token).catch(() => undefined)
   }
@@ -328,11 +406,26 @@ export function ProposalActions({
 
   if (accepted) {
     return (
-      <Card className="border-0 bg-transparent shadow-none ring-0">
+      <Card className="border-0 bg-transparent shadow-none ring-0 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in">
         <CardContent className="flex flex-col gap-4 py-6 text-center">
-          <p className="font-semibold" role="status">
+          <CircleCheck
+            className="mx-auto size-7 text-emerald-600 dark:text-emerald-400"
+            aria-hidden
+          />
+          <p ref={acceptedRef} tabIndex={-1} className="font-semibold outline-none" role="status">
             {copy.accepted}
           </p>
+          {signatureMode === 'draw' && drawing ? (
+            // biome-ignore lint/performance/noImgElement: this is a local vector preview, not a network image
+            <img
+              src={`data:image/svg+xml,${encodeURIComponent(signatureToSvg(drawing))}`}
+              alt=""
+              width={160}
+              height={64}
+              className="mx-auto object-contain dark:invert"
+            />
+          ) : null}
+          <p className="text-sm text-muted-foreground">{signature.signer_name.trim()}</p>
           <a
             href={`/p/proposal/${token}/pdf?lang=${language}`}
             className={`inline-flex justify-center px-5 py-3 ${PROPOSAL_ACTION_CLASS}`}
@@ -350,108 +443,237 @@ export function ProposalActions({
     )
   }
 
-  if (showAccept) {
-    return (
-      <>
-        <Card className="border-0 bg-transparent shadow-none ring-0">
-          <CardHeader>
-            <CardTitle>{copy.signTitle}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <p className="text-sm text-muted-foreground">{copy.signIntro}</p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <Label htmlFor="signer-name">{copy.name}</Label>
-                <Input
-                  id="signer-name"
-                  autoComplete="name"
-                  value={signature.signer_name}
-                  onChange={(event) =>
-                    setSignature((previous) => ({ ...previous, signer_name: event.target.value }))
-                  }
-                  disabled={feedback.pending}
-                  required
-                />
-              </div>
-              <div className="flex flex-col gap-1.5 sm:col-span-2">
-                <Label htmlFor="signer-role">{copy.role}</Label>
-                <Input
-                  id="signer-role"
-                  autoComplete="organization-title"
-                  placeholder={copy.rolePlaceholder}
-                  value={signature.signer_role}
-                  onChange={(event) =>
-                    setSignature((previous) => ({ ...previous, signer_role: event.target.value }))
-                  }
-                  disabled={feedback.pending}
-                />
-              </div>
-            </div>
-            {needsFiscal ? (
-              <>
-                <p className="text-sm text-muted-foreground">{copy.fiscalIntro}</p>
-                <div className="grid gap-3 sm:grid-cols-2">
-                  <div className="flex flex-col gap-1.5 sm:col-span-2">
-                    <Label htmlFor="fiscal-name">{copy.business}</Label>
-                    <Input
-                      id="fiscal-name"
-                      value={fiscal.name}
-                      onChange={patch('name')}
-                      disabled={feedback.pending}
-                      required
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="fiscal-nif">{copy.nif}</Label>
-                    <Input
-                      id="fiscal-nif"
-                      value={fiscal.nif}
-                      onChange={patch('nif')}
-                      disabled={feedback.pending}
-                      required
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="fiscal-contact">{copy.contact}</Label>
-                    <Input
-                      id="fiscal-contact"
-                      value={fiscal.contact_person}
-                      onChange={patch('contact_person')}
-                      disabled={feedback.pending}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5 sm:col-span-2">
-                    <Label htmlFor="fiscal-address">{copy.address}</Label>
-                    <Input
-                      id="fiscal-address"
-                      value={fiscal.billing_address}
-                      onChange={patch('billing_address')}
-                      disabled={feedback.pending}
-                      required
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="fiscal-email">Email</Label>
-                    <Input
-                      id="fiscal-email"
-                      type="email"
-                      value={fiscal.email}
-                      onChange={patch('email')}
-                      disabled={feedback.pending}
-                    />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label htmlFor="fiscal-phone">{copy.phone}</Label>
-                    <Input
-                      id="fiscal-phone"
-                      value={fiscal.phone}
-                      onChange={patch('phone')}
-                      disabled={feedback.pending}
-                    />
-                  </div>
-                </div>
-              </>
+  const reviewFooter = (
+    <div className="flex w-full items-center gap-2">
+      <Button variant="ghost" className="min-h-11 shrink-0" onClick={() => setStep(null)}>
+        {copy.viewProposal}
+      </Button>
+      <Button
+        className={`min-h-11 min-w-0 flex-1 whitespace-normal ${PROPOSAL_ACTION_CLASS}`}
+        onClick={() => setStep('sign')}
+      >
+        {copy.continueToSign}
+      </Button>
+    </div>
+  )
+  const drawer = (
+    <SigningDrawer
+      step={step}
+      title={step === 'terms' ? copy.annex : step === 'review' ? copy.reviewTitle : copy.signTitle}
+      description={
+        step === 'terms' ? copy.annexIntro : step === 'review' ? copy.reviewIntro : copy.signIntro
+      }
+      pending={feedback.pending}
+      onClose={() => setStep(null)}
+      footer={
+        step === 'review' ? (
+          reviewFooter
+        ) : step === 'terms' ? (
+          <Button
+            className={`min-h-11 w-full ${PROPOSAL_ACTION_CLASS}`}
+            onClick={() => setStep('sign')}
+          >
+            {copy.goBack}
+          </Button>
+        ) : (
+          <div className="flex w-full flex-col gap-2">
+            {feedback.state.status !== 'idle' ? (
+              <FormFeedback
+                state={feedback.state}
+                pendingLabel={copy.processing}
+                className="h-auto min-h-5"
+              />
             ) : null}
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                className="min-h-11 shrink-0"
+                onClick={() => setStep(null)}
+                disabled={feedback.pending}
+              >
+                {copy.viewProposal}
+              </Button>
+              <Button
+                type="submit"
+                form={formId}
+                aria-label={feedback.pending ? copy.processing : copy.signAccept}
+                className={`min-h-11 min-w-0 flex-1 whitespace-normal ${PROPOSAL_ACTION_CLASS}`}
+                disabled={feedback.pending}
+              >
+                {feedback.pending ? (
+                  copy.processing
+                ) : (
+                  <>
+                    <span className="sm:hidden">{copy.sign}</span>
+                    <span className="hidden sm:inline">{copy.signAccept}</span>
+                  </>
+                )}
+              </Button>
+            </div>
+          </div>
+        )
+      }
+    >
+      {step === 'review' && review ? (
+        <div className="space-y-4">
+          <div className="space-y-1">
+            <p className="text-sm text-muted-foreground tabular-nums">{review.number}</p>
+            <p className="text-xl font-semibold text-foreground">{review.title}</p>
+          </div>
+          <dl className="divide-y divide-border rounded-xl bg-muted/60 px-4 text-sm">
+            <div className="flex items-start justify-between gap-4 py-3">
+              <dt>{review.totalLabel}</dt>
+              <dd className="text-right font-semibold tabular-nums">{review.total}</dd>
+            </div>
+            {review.validUntil ? (
+              <div className="flex items-start justify-between gap-4 py-3">
+                <dt>{copy.validUntil}</dt>
+                <dd className="text-right">{review.validUntil}</dd>
+              </div>
+            ) : null}
+            {review.deposit ? (
+              <div className="flex items-start justify-between gap-4 py-3">
+                <dt>{copy.deposit}</dt>
+                <dd className="text-right tabular-nums">{review.deposit}</dd>
+              </div>
+            ) : null}
+          </dl>
+          {review.hasRecurring ? (
+            <p className="text-sm text-muted-foreground">{copy.recurring}</p>
+          ) : null}
+        </div>
+      ) : step === 'terms' ? (
+        <div className="space-y-4">
+          <Markdown source={legalTerms} className="text-sm leading-relaxed" />
+          <a
+            href={`/p/proposal/${token}/pdf?lang=${language}`}
+            className="text-sm underline underline-offset-4"
+          >
+            {copy.downloadPdf}
+          </a>
+        </div>
+      ) : step === 'sign' ? (
+        <form
+          id={formId}
+          ref={formRef}
+          noValidate
+          className="flex flex-col gap-4"
+          onSubmit={(event) => {
+            event.preventDefault()
+            void onAccept()
+          }}
+        >
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label htmlFor="signer-name">{copy.name}</Label>
+              <Input
+                id="signer-name"
+                autoComplete="name"
+                value={signature.signer_name}
+                onChange={(event) =>
+                  setSignature((previous) => ({ ...previous, signer_name: event.target.value }))
+                }
+                disabled={feedback.pending}
+                required
+              />
+            </div>
+            <div className="flex flex-col gap-1.5 sm:col-span-2">
+              <Label htmlFor="signer-role">{copy.role}</Label>
+              <Input
+                id="signer-role"
+                autoComplete="organization-title"
+                placeholder={copy.rolePlaceholder}
+                value={signature.signer_role}
+                onChange={(event) =>
+                  setSignature((previous) => ({ ...previous, signer_role: event.target.value }))
+                }
+                disabled={feedback.pending}
+              />
+            </div>
+          </div>
+          {needsFiscal ? (
+            <>
+              <p className="text-sm text-muted-foreground">{copy.fiscalIntro}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <Label htmlFor="fiscal-name">{copy.business}</Label>
+                  <Input
+                    id="fiscal-name"
+                    name="fiscal-name"
+                    value={fiscal.name}
+                    onChange={patch('name')}
+                    disabled={feedback.pending}
+                    required
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="fiscal-nif">{copy.nif}</Label>
+                  <Input
+                    id="fiscal-nif"
+                    name="fiscal-nif"
+                    value={fiscal.nif}
+                    onChange={patch('nif')}
+                    disabled={feedback.pending}
+                    required
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="fiscal-contact">{copy.contact}</Label>
+                  <Input
+                    id="fiscal-contact"
+                    value={fiscal.contact_person}
+                    onChange={patch('contact_person')}
+                    disabled={feedback.pending}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5 sm:col-span-2">
+                  <Label htmlFor="fiscal-address">{copy.address}</Label>
+                  <Input
+                    id="fiscal-address"
+                    name="fiscal-billing_address"
+                    value={fiscal.billing_address}
+                    onChange={patch('billing_address')}
+                    disabled={feedback.pending}
+                    required
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="fiscal-email">Email</Label>
+                  <Input
+                    id="fiscal-email"
+                    type="email"
+                    value={fiscal.email}
+                    onChange={patch('email')}
+                    disabled={feedback.pending}
+                  />
+                </div>
+                <div className="flex flex-col gap-1.5">
+                  <Label htmlFor="fiscal-phone">{copy.phone}</Label>
+                  <Input
+                    id="fiscal-phone"
+                    value={fiscal.phone}
+                    onChange={patch('phone')}
+                    disabled={feedback.pending}
+                  />
+                </div>
+              </div>
+            </>
+          ) : null}
+          <div className="inline-flex w-fit gap-1 rounded-full bg-muted p-1">
+            {(['draw', 'name'] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                aria-pressed={signatureMode === mode}
+                onClick={() => setSignatureMode(mode)}
+                disabled={feedback.pending}
+                className="min-h-10 rounded-full px-3 text-sm text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+              >
+                {mode === 'draw' ? copy.draw : copy.typeName}
+              </button>
+            ))}
+          </div>
+          {signatureMode === 'draw' ? (
             <SignaturePad
               value={drawing}
               onChange={setDrawing}
@@ -462,120 +684,92 @@ export function ProposalActions({
               emptyLabel={copy.drawingEmpty}
               signedLabel={copy.drawingSigned}
             />
-            {clientCapacity ? (
-              <p className="text-xs text-muted-foreground">
-                {clientCapacity === 'business'
-                  ? copy.capacityNoticeBusiness
-                  : copy.capacityNoticeConsumer}
-              </p>
-            ) : (
-              <fieldset className="flex flex-col gap-2" disabled={feedback.pending}>
-                <legend className="mb-1 text-sm font-medium">{copy.capacity}</legend>
-                <div className="grid gap-2 sm:grid-cols-2">
-                  {(
-                    [
-                      ['business', copy.capacityBusiness],
-                      ['consumer', copy.capacityConsumer],
-                    ] as const
-                  ).map(([value, label]) => (
-                    <label
-                      key={value}
-                      className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-3 text-sm"
-                    >
-                      <input
-                        type="radio"
-                        name="client-capacity"
-                        value={value}
-                        checked={signature.client_capacity === value}
-                        onChange={() =>
-                          setSignature((previous) => ({ ...previous, client_capacity: value }))
-                        }
-                        className="size-4 shrink-0"
-                      />
-                      <span>{label}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            )}
-            {signature.client_capacity === 'consumer' ? (
-              <>
-                <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={signature.consumer_early_start}
-                    onChange={(event) =>
-                      setSignature((previous) => ({
-                        ...previous,
-                        consumer_early_start: event.target.checked,
-                      }))
-                    }
-                    className="mt-0.5 size-4 shrink-0"
-                  />
-                  <span>{copy.earlyStart}</span>
-                </label>
-                {!signature.consumer_early_start ? (
-                  <p className="text-xs text-muted-foreground">{copy.standardStart}</p>
-                ) : null}
-              </>
-            ) : null}
-            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm">
-              <input
-                type="checkbox"
-                checked={signature.accepts_terms}
-                onChange={(event) =>
-                  setSignature((previous) => ({ ...previous, accepts_terms: event.target.checked }))
-                }
-                disabled={feedback.pending}
-                className="mt-0.5 size-4 shrink-0"
-              />
-              <span>{copy.declaration}</span>
-            </label>
-            <button
-              type="button"
-              className="w-fit text-xs text-muted-foreground underline underline-offset-4"
-              onClick={() => setShowTerms(true)}
-            >
-              {copy.readTerms}
-            </button>
-            <div className="flex flex-col gap-2">
-              <FormFeedback state={feedback.state} pendingLabel={copy.processing} />
-              <Button
-                variant="ghost"
-                className="w-full"
-                onClick={() => setShowAccept(false)}
-                disabled={feedback.pending}
-              >
-                {copy.cancel}
-              </Button>
-              <Button
-                className={`w-full ${PROPOSAL_ACTION_CLASS}`}
-                onClick={() => void onAccept()}
-                disabled={feedback.pending}
-              >
-                {feedback.pending ? copy.processing : copy.signAccept}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-        <Dialog open={showTerms} onOpenChange={setShowTerms}>
-          <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-3xl">
-            <DialogHeader>
-              <DialogTitle>{copy.annex}</DialogTitle>
-              <DialogDescription>{copy.annexIntro}</DialogDescription>
-            </DialogHeader>
-            <Markdown source={legalTerms} className="text-sm leading-relaxed" />
-            <a
-              href={`/p/proposal/${token}/pdf?lang=${language}`}
-              className="w-fit text-sm text-muted-foreground underline underline-offset-4"
-            >
-              {copy.downloadPdf}
-            </a>
-          </DialogContent>
-        </Dialog>
-      </>
-    )
-  }
+          ) : (
+            <p className="rounded-xl border border-border bg-muted/40 px-4 py-4 text-base font-medium">
+              {signature.signer_name.trim() || copy.name}
+            </p>
+          )}
+          {clientCapacity ? (
+            <p className="text-xs text-muted-foreground">
+              {clientCapacity === 'business'
+                ? copy.capacityNoticeBusiness
+                : copy.capacityNoticeConsumer}
+            </p>
+          ) : (
+            <fieldset className="flex flex-col gap-2" disabled={feedback.pending}>
+              <legend className="mb-1 text-sm font-medium">{copy.capacity}</legend>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {(
+                  [
+                    ['business', copy.capacityBusiness],
+                    ['consumer', copy.capacityConsumer],
+                  ] as const
+                ).map(([value, label]) => (
+                  <label
+                    key={value}
+                    className="flex cursor-pointer items-center gap-2 rounded-lg border border-border p-3 text-sm"
+                  >
+                    <input
+                      type="radio"
+                      name="client-capacity"
+                      value={value}
+                      checked={signature.client_capacity === value}
+                      onChange={() =>
+                        setSignature((previous) => ({ ...previous, client_capacity: value }))
+                      }
+                      className="size-4 shrink-0"
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          )}
+          {signature.client_capacity === 'consumer' ? (
+            <>
+              <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm">
+                <input
+                  type="checkbox"
+                  checked={signature.consumer_early_start}
+                  onChange={(event) =>
+                    setSignature((previous) => ({
+                      ...previous,
+                      consumer_early_start: event.target.checked,
+                    }))
+                  }
+                  className="mt-0.5 size-4 shrink-0"
+                />
+                <span>{copy.earlyStart}</span>
+              </label>
+              {!signature.consumer_early_start ? (
+                <p className="text-xs text-muted-foreground">{copy.standardStart}</p>
+              ) : null}
+            </>
+          ) : null}
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-border p-3 text-sm">
+            <input
+              type="checkbox"
+              name="accepts-terms"
+              checked={signature.accepts_terms}
+              onChange={(event) =>
+                setSignature((previous) => ({ ...previous, accepts_terms: event.target.checked }))
+              }
+              disabled={feedback.pending}
+              className="mt-0.5 size-4 shrink-0"
+            />
+            <span>{copy.declaration}</span>
+          </label>
+          <button
+            type="button"
+            className="w-fit text-xs text-muted-foreground underline underline-offset-4"
+            onClick={() => setStep('terms')}
+          >
+            {copy.readTerms}
+          </button>
+        </form>
+      ) : null}
+    </SigningDrawer>
+  )
 
   if (showReject) {
     return (
@@ -621,31 +815,42 @@ export function ProposalActions({
   }
 
   return (
-    <Card className="border-0 bg-transparent shadow-none ring-0">
-      <CardHeader className="text-center">
-        <CardTitle>{copy.response}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <p className="text-center text-sm text-muted-foreground">{copy.responseIntro}</p>
-        <div className="flex flex-col gap-2">
-          <FormFeedback state={feedback.state} pendingLabel={copy.processing} />
-          <Button
-            className={`w-full ${PROPOSAL_ACTION_CLASS}`}
-            onClick={openAccept}
-            disabled={feedback.pending}
-          >
-            {feedback.pending ? copy.processing : copy.sign}
-          </Button>
-          <Button
-            className="w-full rounded-full"
-            variant="ghost"
-            onClick={() => setShowReject(true)}
-            disabled={feedback.pending}
-          >
-            {copy.reject}
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+    <>
+      <Card className="border-0 bg-transparent shadow-none ring-0">
+        <CardHeader className="text-center">
+          <CardTitle>{copy.response}</CardTitle>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <p className="text-center text-sm text-muted-foreground">{copy.responseIntro}</p>
+          <div className="flex flex-col gap-2">
+            <Button
+              className={`w-full ${PROPOSAL_ACTION_CLASS}`}
+              onClick={openAccept}
+              aria-haspopup="dialog"
+              disabled={feedback.pending}
+            >
+              {feedback.pending ? copy.processing : review ? copy.reviewTitle : copy.sign}
+            </Button>
+            <Button
+              className="w-full rounded-full"
+              variant="ghost"
+              onClick={() => setShowReject(true)}
+              disabled={feedback.pending}
+            >
+              {copy.reject}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+      {drawer}
+      {review ? (
+        <FloatingCta
+          total={review.floatingTotal}
+          totalLabel={review.floatingTotalLabel}
+          cta={copy.reviewTitle}
+          onReview={openAccept}
+        />
+      ) : null}
+    </>
   )
 }

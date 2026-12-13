@@ -13,7 +13,7 @@ import { publicEnv } from '@/lib/env'
 import { computeLineSubtotal, computeProposalTotals, type DiscountType } from '@/lib/finance'
 import { scopedLogger } from '@/lib/logger'
 import { isPortalUnlocked } from '@/lib/portal/access'
-import { formatPortalEUR, resolvePortalLanguage } from '@/lib/portal/language'
+import { formatPortalDate, formatPortalEUR, resolvePortalLanguage } from '@/lib/portal/language'
 import { parseKeyPoints } from '@/lib/proposals/key-points'
 import { parseMaintenanceOffer } from '@/lib/proposals/maintenance'
 import { effectiveProposalTerms } from '@/lib/proposals/proposal-acceptance'
@@ -37,12 +37,7 @@ import { NextSteps } from './_components/next-steps'
 import { PresentationCard } from './_components/presentation-card'
 import { PricingSummary } from './_components/pricing-summary'
 import { PROPOSAL_SURFACE_CLASS } from './_components/primitives'
-import {
-  EngagementTracker,
-  FloatingCta,
-  type NavItem,
-  SectionNav,
-} from './_components/respond-controls'
+import { EngagementTracker, type NavItem, SectionNav } from './_components/respond-controls'
 import { ResponseArea } from './_components/response-area'
 import { DevelopmentApproachSection, ScopeSection } from './_components/scope-section'
 import { TeamSection } from './_components/team-section'
@@ -343,7 +338,7 @@ export default async function PortalProposalPage({
     },
   ].filter((item): item is NavItem => item !== false)
 
-  // A single acceptance panel for every screen size; shortcuts scroll here.
+  // The document stays in place while the client reviews and signs in one drawer.
   const actions = (
     <div
       data-proposal-response
@@ -358,6 +353,24 @@ export default async function PortalProposalPage({
         fiscalPrefill={fiscalPrefill}
         signerPrefill={client?.contact_person ?? lead?.name ?? ''}
         legalTerms={contractualAnnex}
+        review={{
+          title: proposal.title as string,
+          number: proposalNumber,
+          total: formatPortalEUR(totals.oneTime.total, portalLanguage),
+          totalLabel: tr(
+            'Importe inicial con IVA',
+            'Import inicial amb IVA',
+            'One-time amount incl. VAT',
+          ),
+          validUntil: validUntil ? formatPortalDate(validUntil, portalLanguage) : undefined,
+          deposit:
+            depositAmount !== null && depositAmount > 0
+              ? formatPortalEUR(depositAmount, portalLanguage)
+              : undefined,
+          hasRecurring,
+          floatingTotal: formatPortalEUR(totals.oneTime.subtotal, portalLanguage),
+          floatingTotalLabel: tr('Inversión sin IVA', 'Inversió sense IVA', 'Investment excl. VAT'),
+        }}
       />
     </div>
   )
@@ -565,13 +578,6 @@ export default async function PortalProposalPage({
         hasMobileCta={canRespond}
         tr={tr}
       />
-      {canRespond ? (
-        <FloatingCta
-          totalLabel={tr('Inversión sin IVA', 'Inversió sense IVA', 'Investment excl. VAT')}
-          total={formatPortalEUR(totals.oneTime.subtotal, portalLanguage)}
-          cta={tr('Revisar y aceptar', 'Revisar i acceptar', 'Review and accept')}
-        />
-      ) : null}
     </div>
   )
 }

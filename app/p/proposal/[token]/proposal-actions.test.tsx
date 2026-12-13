@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./actions', () => ({
@@ -34,6 +34,81 @@ describe('ProposalActions', () => {
     accept.mockReset()
     accept.mockResolvedValue({ ok: true })
     signIntent.mockClear()
+  })
+
+  it('reviews the commercial summary, preserves typed details and keeps the annex in one drawer', async () => {
+    render(
+      <div data-proposal-response>
+        <ProposalActions
+          {...props}
+          review={{
+            title: 'Portal de prova',
+            number: 'P-DEMO-1',
+            total: '1.210 €',
+            totalLabel: 'Importe inicial con IVA',
+            validUntil: '28 dic 2026',
+            deposit: '363 €',
+            hasRecurring: true,
+            floatingTotal: '1.000 €',
+            floatingTotalLabel: 'Inversión sin IVA',
+          }}
+        />
+      </div>,
+    )
+
+    const shortcut = screen.getAllByRole('button', { name: 'Revisa y firma' }).at(-1)!
+    fireEvent.click(shortcut)
+    let dialog = screen.getByRole('dialog', { name: 'Revisa y firma' })
+    expect(within(dialog).getByText('Portal de prova')).toBeDefined()
+    expect(within(dialog).getByText('363 €')).toBeDefined()
+    expect(accept).not.toHaveBeenCalled()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Añadir firma' }))
+    dialog = screen.getByRole('dialog', { name: 'Firma y aceptación' })
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Nombre completo/i }), {
+      target: { value: 'Nom de prova' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Con mi nombre' }))
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Ver propuesta' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Revisa y firma' })[0]!)
+    fireEvent.click(screen.getByRole('button', { name: 'Añadir firma' }))
+    expect(screen.getByRole('button', { name: 'Con mi nombre' }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Leer el anexo contractual completo' }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a la firma' }))
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /Nombre completo/i }).value).toBe(
+      'Nom de prova',
+    )
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar propuesta' }))
+
+    await waitFor(() => expect(accept).toHaveBeenCalledOnce())
+    expect(accept.mock.calls[0]?.[1]).toMatchObject({
+      signer_name: 'Nom de prova',
+      accepts_terms: true,
+    })
+    expect(accept.mock.calls[0]?.[1]).not.toHaveProperty('handwritten_signature')
+    expect(
+      await screen.findByRole('link', { name: 'Descargar la propuesta firmada' }),
+    ).toBeDefined()
+  })
+
+  it('does not confirm or lose the draft when the acceptance request cannot be confirmed', async () => {
+    accept.mockRejectedValueOnce(new Error('offline'))
+    render(<ProposalActions {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar' }))
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Firmar y aceptar propuesta' }))
+
+    expect(await screen.findByText(/No se ha podido confirmar la respuesta/)).toBeDefined()
+    expect(screen.getByRole<HTMLInputElement>('textbox', { name: /Nombre completo/i }).value).toBe(
+      'Ana Gómez',
+    )
+    expect(screen.queryByRole('link', { name: 'Descargar la propuesta firmada' })).toBeNull()
   })
 
   it('tells the team when the signature form is opened', () => {
