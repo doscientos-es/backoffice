@@ -29,7 +29,27 @@ describe('lead sold product', () => {
         wonProduct: 'abaco',
       }),
     )
-    expect(screen.getByRole('button', { name: 'Ábaco' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Menos Líos' })).toBeDefined()
+  })
+
+  it('prefills Menos Líos and only closes the lead after confirmation', async () => {
+    render(<LeadStatusSelect leadId="lead-1" leadName="Acme" status="quoted" wonProduct={null} />)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar conversión a Menos Líos' }))
+    expect((screen.getByLabelText('Producto vendido') as HTMLSelectElement).value).toBe('abaco')
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(updateLeadStatus).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar conversión a Menos Líos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Marcar como ganado' }))
+    await waitFor(() =>
+      expect(updateLeadStatus).toHaveBeenCalledWith({
+        leadId: 'lead-1',
+        status: 'won',
+        wonProduct: 'abaco',
+      }),
+    )
+    expect(updateLeadStatus).toHaveBeenCalledTimes(1)
   })
 
   it('allows classifying an existing win without reopening it', async () => {

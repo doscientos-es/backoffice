@@ -27,6 +27,7 @@ import {
   normalizePhoneForWhatsApp,
 } from '@/lib/leads/call-workflow'
 import { normalizeCompanySize, normalizeLeadSource, normalizeUrgency } from '@/lib/leads/constants'
+import { MENOS_LIOS_SALE_PRODUCT } from '@/lib/leads/sale-products'
 import { sanitizeLeadSharedText } from '@/lib/leads/shared-content'
 import {
   buildLeadStatusPatch,
@@ -325,10 +326,11 @@ export const updateLeadStatus = defineAction({
       },
     })
 
-    if (!statusChanged) return
+    // A Menos Líos sale is only recorded here for attribution. It is not a
+    // custom-software conversion and must stay out of that campaign's conversions.
+    if (!statusChanged || data.wonProduct === MENOS_LIOS_SALE_PRODUCT) return
 
-    // Fire-and-forget: notify Meta CAPI of every funnel stage transition so
-    // the ad algorithm can optimise for lead quality, not just quantity.
+    // Fire-and-forget: notify Meta CAPI about the custom-software funnel.
     const leadId = data.leadId
     const status = data.status
     after(async () => {

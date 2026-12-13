@@ -1,5 +1,8 @@
+// Keep the stored key for old sales, saved filters and analytics.
+export const MENOS_LIOS_SALE_PRODUCT = 'abaco'
+
 /** Products that can be selected when closing a sale. Services can stay unclassified. */
-export const LEAD_SALE_PRODUCTS = [{ value: 'abaco', label: 'Ábaco' }] as const
+export const LEAD_SALE_PRODUCTS = [{ value: MENOS_LIOS_SALE_PRODUCT, label: 'Menos Líos' }] as const
 
 export type LeadSaleProduct = (typeof LEAD_SALE_PRODUCTS)[number]['value']
 

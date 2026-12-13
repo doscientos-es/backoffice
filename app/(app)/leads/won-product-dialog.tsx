@@ -33,7 +33,8 @@ export function WonProductDialog({
         <DialogHeader>
           <DialogTitle>{editing ? 'Cambiar producto vendido' : 'Marcar como ganado'}</DialogTitle>
           <DialogDescription>
-            Clasifica la venta de {name}. Esto no genera cobros ni facturas.
+            Clasifica la venta de {name} sin cambiar el origen del lead, crear cuentas ni generar
+            cobros o facturas.
           </DialogDescription>
         </DialogHeader>
         <form

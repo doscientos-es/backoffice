@@ -5,7 +5,11 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Select } from '@/components/ui/select'
 import { useOptimisticUpdate } from '@/lib/hooks/use-optimistic-update'
-import { leadSaleProductLabel, type LeadSaleProduct } from '@/lib/leads/sale-products'
+import {
+  leadSaleProductLabel,
+  MENOS_LIOS_SALE_PRODUCT,
+  type LeadSaleProduct,
+} from '@/lib/leads/sale-products'
 import type { LeadStatusType } from '@/lib/schemas/lead'
 
 import { updateLeadStatus } from '../actions'
@@ -49,7 +53,7 @@ export function LeadStatusSelect({
   const { value, commit } = useOptimisticUpdate({ status: status as LeadStatusType, wonProduct })
   const currentStatus = value.status
   const [pendingClosure, setPendingClosure] = useState<CloseReasonVariant | null>(null)
-  const [showWonProduct, setShowWonProduct] = useState(false)
+  const [winDialog, setWinDialog] = useState<{ product: LeadSaleProduct | null } | null>(null)
   const [showQuotedSuggestion, setShowQuotedSuggestion] = useState(false)
 
   const apply = (
@@ -63,7 +67,7 @@ export function LeadStatusSelect({
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-wrap items-center gap-2">
       <Select
         value={currentStatus}
         aria-label="Estado del lead"
@@ -71,7 +75,7 @@ export function LeadStatusSelect({
         onChange={(e) => {
           const next = e.target.value as LeadStatusType
           if (next === 'won') {
-            setShowWonProduct(true)
+            setWinDialog({ product: value.wonProduct })
             return
           }
           const variant = CLOSURE_VARIANTS[next]
@@ -89,19 +93,33 @@ export function LeadStatusSelect({
         ))}
       </Select>
 
-      {currentStatus === 'won' && (
-        <Button type="button" variant="outline" size="sm" onClick={() => setShowWonProduct(true)}>
+      {currentStatus === 'won' ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setWinDialog({ product: value.wonProduct })}
+        >
           {leadSaleProductLabel(value.wonProduct) ?? 'Asignar producto'}
         </Button>
-      )}
-      {showWonProduct && (
+      ) : currentStatus !== 'archived' ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          onClick={() => setWinDialog({ product: MENOS_LIOS_SALE_PRODUCT })}
+        >
+          Marcar conversión a Menos Líos
+        </Button>
+      ) : null}
+      {winDialog && (
         <WonProductDialog
           name={leadName}
-          product={value.wonProduct}
+          product={winDialog.product}
           editing={currentStatus === 'won'}
-          onCancel={() => setShowWonProduct(false)}
+          onCancel={() => setWinDialog(null)}
           onConfirm={(product) => {
-            setShowWonProduct(false)
+            setWinDialog(null)
             apply('won', { wonProduct: product })
           }}
         />

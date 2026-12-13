@@ -141,7 +141,7 @@ describe('leads search experience', () => {
     expect(filters).toContainEqual({
       key: 'product',
       label: 'Producto vendido',
-      options: [{ value: 'abaco', label: 'Ábaco' }],
+      options: [{ value: 'abaco', label: 'Menos Líos' }],
     })
     expect(listLeads).toHaveBeenCalledWith(expect.objectContaining({ wonProduct: 'abaco' }))
   })
