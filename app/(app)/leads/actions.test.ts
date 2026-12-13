@@ -14,6 +14,8 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { pushMetaQualifiedLeadStage } from '@/lib/integrations/meta-capi'
+
 // ── shared DB state ───────────────────────────────────────────────────────────
 
 const { db, authUser, googleCalendar, sendEmail } = vi.hoisted(() => ({
@@ -211,6 +213,7 @@ vi.mock('@/lib/integrations/notify-new-lead', () => ({
 }))
 vi.mock('@/lib/integrations/meta-capi', () => ({
   pushMetaConversion: vi.fn().mockResolvedValue(undefined),
+  pushMetaQualifiedLeadStage: vi.fn().mockResolvedValue(undefined),
 }))
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: () => ({
@@ -266,6 +269,7 @@ function lead(overrides?: Record<string, unknown>) {
 // ── tests ─────────────────────────────────────────────────────────────────────
 
 beforeEach(() => {
+  vi.mocked(pushMetaQualifiedLeadStage).mockClear()
   db.insertedRows = []
   db.updatedRows = []
   db.queryError = null
@@ -397,6 +401,9 @@ describe('updateLeadStatus', () => {
     })
     expect(db.updatedRows).toHaveLength(1)
     expect(db.updatedRows[0]).toMatchObject({ table: 'leads', status: 'won', won_product: 'abaco' })
+    expect(db.updatedRows[0]).not.toHaveProperty('source')
+    expect(db.updatedRows[0]).not.toHaveProperty('solution_type')
+    expect(pushMetaQualifiedLeadStage).not.toHaveBeenCalled()
     expect(db.insertedRows).toContainEqual(
       expect.objectContaining({
         table: 'lead_interactions',
