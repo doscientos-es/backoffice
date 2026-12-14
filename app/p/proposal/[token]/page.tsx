@@ -280,8 +280,16 @@ export default async function PortalProposalPage({
     },
   )
   const globalDiscountReason = ((proposal.discount_reason as string | null) ?? '').trim() || null
-  const hasRecurring =
-    totals.monthly.total > 0 || totals.quarterly.total > 0 || totals.yearly.total > 0
+  const recurringCharges = [
+    { label: tr('Al mes', 'Al mes', 'Per month'), total: totals.monthly.total },
+    { label: tr('Al trimestre', 'Al trimestre', 'Per quarter'), total: totals.quarterly.total },
+    { label: tr('Al año', "A l'any", 'Per year'), total: totals.yearly.total },
+  ]
+    .filter(({ total }) => total > 0)
+    .map(({ label, total }) => ({ label, amount: formatPortalEUR(total, portalLanguage) }))
+  const hasRecurring = recurringCharges.length > 0
+  const recurringOnlyCharge =
+    totals.oneTime.total === 0 && recurringCharges.length === 1 ? recurringCharges[0] : undefined
 
   const confirmedPayments = proposalPayments ?? []
   const signalPaid = confirmedPayments.length > 0
@@ -367,10 +375,15 @@ export default async function PortalProposalPage({
             depositAmount !== null && depositAmount > 0
               ? formatPortalEUR(depositAmount, portalLanguage)
               : undefined,
-          hasRecurring,
+          recurringCharges,
           hasPaymentObligation: totals.oneTime.total > 0 || hasRecurring,
-          floatingTotal: formatPortalEUR(totals.oneTime.subtotal, portalLanguage),
-          floatingTotalLabel: tr('Inversión sin IVA', 'Inversió sense IVA', 'Investment excl. VAT'),
+          floatingTotal:
+            recurringOnlyCharge?.amount ?? formatPortalEUR(totals.oneTime.subtotal, portalLanguage),
+          floatingTotalLabel: recurringOnlyCharge
+            ? `${recurringOnlyCharge.label} · ${tr('con IVA', 'amb IVA', 'incl. VAT')}`
+            : hasRecurring
+              ? tr('Inicial sin IVA', 'Inicial sense IVA', 'Up front excl. VAT')
+              : tr('Inversión sin IVA', 'Inversió sense IVA', 'Investment excl. VAT'),
         }}
       />
     </div>

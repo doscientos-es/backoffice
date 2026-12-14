@@ -48,7 +48,7 @@ describe('ProposalActions', () => {
             totalLabel: 'Importe inicial con IVA',
             validUntil: '28 dic 2026',
             deposit: '363 €',
-            hasRecurring: true,
+            recurringCharges: [{ label: 'Al mes', amount: '29,00 €' }],
             floatingTotal: '1.000 €',
             floatingTotalLabel: 'Inversión sin IVA',
           }}
@@ -91,6 +91,43 @@ describe('ProposalActions', () => {
       await screen.findByRole('link', { name: 'Descargar la propuesta firmada' }),
     ).toBeDefined()
   })
+
+  it.each([false, true])(
+    'shows the recurring price at the final consumer action (drawing: %s)',
+    (draw) => {
+      render(
+        <ProposalActions
+          {...props}
+          clientCapacity="consumer"
+          review={{
+            title: 'Manteniment de prova',
+            number: 'P-DEMO-2',
+            total: '0,00 €',
+            totalLabel: 'Importe inicial con IVA',
+            recurringCharges: [{ label: 'Al mes', amount: '29,00 €' }],
+            hasPaymentObligation: true,
+            floatingTotal: '0,00 €',
+            floatingTotalLabel: 'Inversión sin IVA',
+          }}
+        />,
+      )
+      fireEvent.click(screen.getAllByRole('button', { name: 'Revisa y firma' })[0]!)
+      const review = screen.getByRole('dialog', { name: 'Revisa y firma' })
+      expect(within(review).getByText('29,00 €')).toBeDefined()
+      fireEvent.click(within(review).getByRole('button', { name: 'Añadir firma' }))
+      if (draw) {
+        fireEvent.click(screen.getByRole('checkbox', { name: /Acepto la propuesta/i }))
+        fireEvent.click(screen.getByRole('button', { name: 'Dibujar firma' }))
+        expect(screen.getByRole('dialog', { name: 'Dibujar firma' })).toBeDefined()
+      }
+      const button = screen.getByRole('button', { name: 'Firmar con obligación de pago' })
+      const price = document.getElementById(button.getAttribute('aria-describedby') ?? '')
+      expect(price?.textContent).toContain('Precio con IVA')
+      expect(price?.textContent).toContain('Inicial:0,00 €')
+      expect(price?.textContent).toContain('Al mes:29,00 €')
+      expect(accept).not.toHaveBeenCalled()
+    },
+  )
 
   it('does not confirm or lose the draft when the acceptance request cannot be confirmed', async () => {
     accept.mockRejectedValueOnce(new Error('offline'))

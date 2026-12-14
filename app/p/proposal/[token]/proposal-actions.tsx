@@ -42,7 +42,7 @@ type ReviewSummary = {
   totalLabel: string
   validUntil?: string
   deposit?: string
-  hasRecurring: boolean
+  recurringCharges: readonly { label: string; amount: string }[]
   hasPaymentObligation?: boolean
   floatingTotal: string
   floatingTotalLabel: string
@@ -142,7 +142,8 @@ export function ProposalActions({
           viewProposal: 'Veure proposta',
           validUntil: 'Vàlida fins al',
           deposit: 'Bestreta després de signar',
-          recurring: 'Consulta els imports recurrents a la proposta.',
+          priceWithVat: 'Preu amb IVA',
+          initialAmount: 'Inicial',
           goBack: 'Torna a la signatura',
           draw: 'Dibuixa la signatura',
           drawIntro: 'Signa amb el dit, un llapis o el ratolí.',
@@ -220,7 +221,8 @@ export function ProposalActions({
             viewProposal: 'Back to proposal',
             validUntil: 'Valid until',
             deposit: 'Deposit after signing',
-            recurring: 'See the proposal for recurring charges.',
+            priceWithVat: 'Price incl. VAT',
+            initialAmount: 'Up front',
             goBack: 'Back to signature',
             draw: 'Draw signature',
             drawIntro: 'Sign with your finger, a stylus, or a mouse.',
@@ -297,7 +299,8 @@ export function ProposalActions({
             viewProposal: 'Ver propuesta',
             validUntil: 'Válida hasta',
             deposit: 'Señal después de firmar',
-            recurring: 'Consulta los importes recurrentes en la propuesta.',
+            priceWithVat: 'Precio con IVA',
+            initialAmount: 'Inicial',
             goBack: 'Volver a la firma',
             draw: 'Dibujar firma',
             drawIntro: 'Firma con el dedo, un lápiz o el ratón.',
@@ -490,6 +493,7 @@ export function ProposalActions({
     setStep('terms')
   }
   const payableConsumer = signature.client_capacity === 'consumer' && review?.hasPaymentObligation
+  const priceDisclosureId = `${disclosureId}-price`
   const drawer = (
     <SigningDrawer
       step={step}
@@ -547,6 +551,25 @@ export function ProposalActions({
                 ) : null}
               </div>
             ) : null}
+            {payableConsumer && review ? (
+              <div
+                id={priceDisclosureId}
+                className="rounded-lg bg-muted/60 px-3 py-2 text-sm text-foreground"
+              >
+                <p className="font-semibold">{copy.priceWithVat}</p>
+                <dl className="flex flex-wrap gap-x-4 gap-y-1">
+                  {[
+                    { label: copy.initialAmount, amount: review.total },
+                    ...review.recurringCharges,
+                  ].map(({ label, amount }) => (
+                    <div key={label} className="flex items-baseline gap-1">
+                      <dt className="text-muted-foreground">{label}:</dt>
+                      <dd className="font-semibold tabular-nums">{amount}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ) : null}
             <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
@@ -560,7 +583,11 @@ export function ProposalActions({
                 type="button"
                 onClick={() => void onAccept(step === 'draw' ? 'draw' : 'name')}
                 aria-describedby={
-                  signature.client_capacity === 'business' ? disclosureId : undefined
+                  payableConsumer
+                    ? priceDisclosureId
+                    : signature.client_capacity === 'business'
+                      ? disclosureId
+                      : undefined
                 }
                 aria-label={
                   feedback.pending
@@ -594,6 +621,14 @@ export function ProposalActions({
               <dt>{review.totalLabel}</dt>
               <dd className="text-right font-semibold tabular-nums">{review.total}</dd>
             </div>
+            {review.recurringCharges.map(({ label, amount }) => (
+              <div key={label} className="flex items-start justify-between gap-4 py-3">
+                <dt>
+                  {label} · {copy.priceWithVat}
+                </dt>
+                <dd className="text-right font-semibold tabular-nums">{amount}</dd>
+              </div>
+            ))}
             {review.validUntil ? (
               <div className="flex items-start justify-between gap-4 py-3">
                 <dt>{copy.validUntil}</dt>
@@ -607,9 +642,6 @@ export function ProposalActions({
               </div>
             ) : null}
           </dl>
-          {review.hasRecurring ? (
-            <p className="text-sm text-muted-foreground">{copy.recurring}</p>
-          ) : null}
         </div>
       ) : step === 'terms' ? (
         <div className="space-y-4">
@@ -631,7 +663,11 @@ export function ProposalActions({
           clearLabel={copy.drawingClear}
           emptyLabel={copy.drawingEmpty}
           signedLabel={copy.drawingSigned}
-          className="max-w-[35rem] gap-2 [&_[data-slot=signature-pad-description]]:sr-only [&_[data-slot=signature-pad-surface]]:max-h-[min(34dvh,12rem)] [@media(max-height:430px)]:[&_[data-slot=signature-pad-surface]]:max-h-[max(3rem,calc(100dvh-16rem))]"
+          className={`max-w-[35rem] gap-2 [&_[data-slot=signature-pad-description]]:sr-only [&_[data-slot=signature-pad-surface]]:max-h-[min(34dvh,12rem)] ${
+            payableConsumer
+              ? '[@media(max-height:430px)]:[&_[data-slot=signature-pad-surface]]:max-h-[max(3rem,calc(100dvh-18rem))]'
+              : '[@media(max-height:430px)]:[&_[data-slot=signature-pad-surface]]:max-h-[max(3rem,calc(100dvh-16rem))]'
+          }`}
         />
       ) : step === 'sign' ? (
         <form
