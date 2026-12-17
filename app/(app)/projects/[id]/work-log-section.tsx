@@ -19,7 +19,7 @@ import { useOptimisticRemoval } from '@/lib/hooks/use-optimistic-removal'
 import { computeHoursFromRange } from '@/lib/schemas/work-log'
 import { formatDate, formatEUR } from '@/lib/utils'
 
-import { GithubWorkLogImporter } from './github-work-log-importer'
+import { GithubWorkLogImporter, type StoredEstimate } from './github-work-log-importer'
 import { addWorkLog, deleteWorkLog, updateWorkLog } from './work-log-actions'
 
 function escapeCsvField(value: string): string {
@@ -78,6 +78,7 @@ type Props = {
   hourlyRate?: number | null
   canEdit: boolean
   githubConnected?: boolean
+  githubEstimates?: StoredEstimate[] | null
   members?: Array<{ id: string; name: string; github_handle: string | null }>
   currentUserId?: string
   canAssignGithubHoursToOthers?: boolean
@@ -109,6 +110,7 @@ export function WorkLogSection({
   hourlyRate,
   canEdit,
   githubConnected = false,
+  githubEstimates = null,
   members = [],
   currentUserId = '',
   canAssignGithubHoursToOthers = false,
@@ -227,8 +229,9 @@ export function WorkLogSection({
       <CardHeader className="flex flex-row items-center justify-between gap-2">
         <CardTitle>Registro de horas</CardTitle>
         <div className="flex items-center gap-1">
-          {canEdit && githubConnected ? (
+          {canEdit && githubConnected && githubEstimates !== null ? (
             <GithubWorkLogImporter
+              stored={githubEstimates}
               projectId={projectId}
               members={members}
               currentUserId={currentUserId}

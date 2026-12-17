@@ -41,13 +41,13 @@ export const addWorkLog = defineAction({
   },
 })
 
-const ImportGithubWorkLogsInput = z.object({
+const SaveGithubWorkEstimatesInput = z.object({
   project_id: z.string().uuid(),
   entries: z
     .array(
       z.object({
         member_id: z.string().uuid(),
-        work_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        work_date: z.iso.date(),
         hours: z.number().positive().max(8),
         note: z.string().max(500),
       }),
@@ -57,12 +57,12 @@ const ImportGithubWorkLogsInput = z.object({
 })
 
 /** Saves the reviewed GitHub estimates. Importing never happens automatically. */
-export const addGithubWorkLogs = defineAction<
-  typeof ImportGithubWorkLogsInput,
+export const saveGithubWorkEstimates = defineAction<
+  typeof SaveGithubWorkEstimatesInput,
   { created: number; skipped: number }
 >({
-  name: 'work_logs.import_github',
-  schema: ImportGithubWorkLogsInput,
+  name: 'project_github_work_estimates.save',
+  schema: SaveGithubWorkEstimatesInput,
   roles: ['owner', 'admin', 'member', 'delivery'],
   revalidate: (_payload, input) => [`/projects/${input.project_id}`],
   handler: async (input, { user }) => {
@@ -112,9 +112,15 @@ export const addGithubWorkLogs = defineAction<
       }))
 
     if (rows.length === 0) return { created: 0, skipped: input.entries.length }
-    const { error } = await supabase.from('work_logs').insert(rows)
-    if (error) throw new Error(error.message)
-    return { created: rows.length, skipped: input.entries.length - rows.length }
+    const { data, error } = await supabase
+      .from('project_github_work_estimates')
+      .upsert(rows, { onConflict: 'project_id,member_id,work_date', ignoreDuplicates: true })
+      .select('member_id')
+    if (error?.code === 'PGRST205' || error?.code === '42P01')
+      throw new Error('Las estimaciones no están disponibles.')
+    if (error) throw error
+    const created = data?.length ?? 0
+    return { created, skipped: input.entries.length - created }
   },
 })
 

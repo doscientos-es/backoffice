@@ -15,8 +15,11 @@ import { sileo } from 'sileo'
 
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { formatDate } from '@/lib/utils'
 
-import { addGithubWorkLogs } from './work-log-actions'
+import { saveGithubWorkEstimates } from './work-log-actions'
+
+export type StoredEstimate = { member_id: string; work_date: string; hours: number; note: string }
 
 type Member = { id: string; name: string; github_handle: string | null }
 type Commit = { sha: string; message: string; url: string; committedAt: string }
@@ -62,17 +65,19 @@ function formatTime(value?: string) {
 
 function clampHours(value: string) {
   const parsed = Number(value)
-  if (!Number.isFinite(parsed)) return 0
+  if (!Number.isFinite(parsed) || parsed < 0.25 || parsed > 8) return 0
   return Math.min(8, Math.max(0.25, Math.round(parsed * 4) / 4))
 }
 
 export function GithubWorkLogImporter({
   projectId,
+  stored,
   members,
   currentUserId,
   canAssignOthers,
 }: {
   projectId: string
+  stored: StoredEstimate[]
   members: Member[]
   currentUserId: string
   canAssignOthers: boolean
@@ -97,6 +102,9 @@ export function GithubWorkLogImporter({
       setLoadError('La fecha final debe ser igual o posterior a la inicial.')
       return
     }
+    setSessions([])
+    setSelected({})
+    setTruncated(false)
     setLoading(true)
     setLoadError('')
     try {
@@ -109,12 +117,7 @@ export function GithubWorkLogImporter({
         truncated?: boolean
       }
       if (!response.ok) throw new Error(result.error ?? 'No se pudieron consultar los commits.')
-      const visibleSessions = (result.sessions ?? []).filter(
-        (session) =>
-          canAssignOthers ||
-          session.matched_member?.id === currentUserId ||
-          (!session.author_login && canAssignOthers),
-      )
+      const visibleSessions = result.sessions ?? []
       setSessions(
         visibleSessions.map((session) => ({
           ...session,
@@ -123,9 +126,7 @@ export function GithubWorkLogImporter({
           note: `GitHub · ${session.commits.length} commits${session.author_login ? ` · @${session.author_login}` : ''}`,
         })),
       )
-      setSelected(
-        Object.fromEntries(visibleSessions.map((session) => [session.id, !session.already_logged])),
-      )
+      setSelected({})
       setTruncated(Boolean(result.truncated))
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'No se pudieron consultar los commits.')
@@ -156,20 +157,22 @@ export function GithubWorkLogImporter({
       return
     }
     startSave(async () => {
-      const result = await addGithubWorkLogs({ project_id: projectId, entries })
+      const result = await saveGithubWorkEstimates({ project_id: projectId, entries })
       if (!result.ok) {
         sileo.error({ title: result.error })
         return
       }
       sileo.success({
         title: result.created
-          ? `${result.created} ${result.created === 1 ? 'día registrado' : 'días registrados'}`
-          : 'Esos días ya tenían horas registradas.',
+          ? `${result.created} ${result.created === 1 ? 'estimación guardada' : 'estimaciones guardadas'}`
+          : 'Esos días ya tenían horas o estimaciones guardadas.',
         description:
           result.skipped > 0 && result.created > 0
-            ? `${result.skipped} ${result.skipped === 1 ? 'día se omitió porque ya tenía horas.' : 'días se omitieron porque ya tenían horas.'}`
+            ? `${result.skipped} ${result.skipped === 1 ? 'día ya tenía horas o una estimación.' : 'días ya tenían horas o una estimación.'}`
             : undefined,
       })
+      setSessions([])
+      setSelected({})
       setOpen(false)
       router.refresh()
     })
@@ -183,10 +186,10 @@ export function GithubWorkLogImporter({
       </Button>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle>Proponer horas desde commits</DialogTitle>
+          <DialogTitle>Estimaciones internas desde GitHub</DialogTitle>
           <DialogDescription>
-            Estimación aproximada a partir de las horas de los commits. Revisa y confirma cada día;
-            no se guardará nada hasta que lo hagas.
+            Selecciona y revisa cada estimación antes de guardarla. Solo sirve para planificación
+            interna: no cuenta como hora trabajada y no se factura.
           </DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap items-end gap-2">
@@ -195,6 +198,7 @@ export function GithubWorkLogImporter({
             type="date"
             value={since}
             max={until}
+            disabled={loading || saving}
             onChange={(event) => setSince(event.target.value)}
             className="w-40"
           />
@@ -203,11 +207,17 @@ export function GithubWorkLogImporter({
             type="date"
             value={until}
             min={since}
+            disabled={loading || saving}
             max={madridDate(new Date())}
             onChange={(event) => setUntil(event.target.value)}
             className="w-40"
           />
-          <Button type="button" variant="outline" onClick={() => void prepare()} disabled={loading}>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void prepare()}
+            disabled={loading || saving}
+          >
             {loading ? (
               <LoaderCircle className="size-4 animate-spin" />
             ) : (
@@ -259,7 +269,9 @@ export function GithubWorkLogImporter({
                       className="h-8 w-36"
                     />
                     {session.already_logged ? (
-                      <span className="text-xs text-muted-foreground">Ya hay horas ese día</span>
+                      <span className="text-xs text-muted-foreground">
+                        Ya hay horas o una estimación ese día
+                      </span>
                     ) : null}
                   </div>
                   <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_minmax(0,1.4fr)]">
@@ -332,6 +344,24 @@ export function GithubWorkLogImporter({
             Selecciona un periodo y analiza para ver la propuesta.
           </p>
         ) : null}
+        {stored.length > 0 ? (
+          <details className="rounded-md border p-3">
+            <summary className="cursor-pointer text-sm font-medium">
+              Últimas estimaciones guardadas
+            </summary>
+            <ul className="mt-2 grid gap-2 text-sm">
+              {stored.map((row) => (
+                <li key={`${row.member_id}:${row.work_date}`}>
+                  {formatDate(row.work_date)} ·{' '}
+                  {members.find((member) => member.id === row.member_id)?.name ??
+                    'Miembro del equipo'}{' '}
+                  · {row.hours} h estimadas
+                  {row.note ? <p className="text-muted-foreground">{row.note}</p> : null}
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : null}
         <DialogFooter>
           <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={saving}>
             Cerrar
@@ -340,10 +370,12 @@ export function GithubWorkLogImporter({
             type="button"
             onClick={save}
             disabled={
-              saving || !sessions.some((session) => selected[session.id] && !session.already_logged)
+              loading ||
+              saving ||
+              !sessions.some((session) => selected[session.id] && !session.already_logged)
             }
           >
-            {saving ? 'Guardando…' : 'Registrar seleccionados'}
+            {saving ? 'Guardando…' : 'Guardar estimaciones'}
           </Button>
         </DialogFooter>
       </DialogContent>
