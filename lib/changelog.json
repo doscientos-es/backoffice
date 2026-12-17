@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.263",
+      "date": "2026-12-17",
+      "title": "v0.1.263",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Add new event types and improve event descriptions"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4ff20e302ca0b25eaaa26f03ceae420426626e0d",
+          "type": "feat",
+          "scope": "conversion-events",
+          "breaking": false,
+          "description": "Add new event types and improve event descriptions"
+        }
+      ]
+    },
+    {
       "version": "0.1.261",
       "date": "2026-12-17",
       "title": "v0.1.261",
