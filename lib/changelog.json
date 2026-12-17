@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.261",
+      "date": "2026-12-17",
+      "title": "v0.1.261",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Firma propuestas desde un drawer de revisión (#23)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "58a82a4243a1c63f2f94af0fcb20dfd610ab3c23",
+          "type": "feat",
+          "scope": "portal",
+          "breaking": false,
+          "description": "Firma propuestas desde un drawer de revisión (#23)"
+        }
+      ]
+    },
+    {
       "version": "0.1.260",
       "date": "2026-12-13",
       "title": "v0.1.260",
