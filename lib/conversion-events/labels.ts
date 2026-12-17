@@ -8,8 +8,8 @@
  */
 export const CONVERSION_EVENT_LABEL: Record<string, string> = {
   form_exit: 'Salió del formulario sin enviar',
-  form_submit_failed:'Falló el envío',
-  section_view:'Vio una sección',
+  form_submit_failed: 'Falló el envío',
+  section_view: 'Vio una sección',
   page_view: 'Vio una página',
   cta_click: 'Clic en un CTA',
   calculator_used: 'Usó la calculadora',
