@@ -26,13 +26,14 @@ export function InvoiceListRowActions({ invoiceId, canSendToClient }: Props) {
   const [sendDialogOpen, setSendDialogOpen] = useState(false)
 
   return (
-    <div className="flex items-center justify-end opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+    <div className="flex items-center justify-end">
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
             type="button"
             variant="ghost"
             size="icon-sm"
+            className="max-sm:size-11"
             aria-label="Más acciones de factura"
             title="Más acciones"
           >

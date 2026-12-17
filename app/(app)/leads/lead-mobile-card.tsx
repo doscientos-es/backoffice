@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { MemberLabel } from '@/components/ui/member-avatar'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { MENOSLIOS_LEAD_SOURCE } from '@/lib/leads/constants'
+import { leadSaleProductLabel } from '@/lib/leads/sale-products'
 import type { LeadListItem } from '@/lib/leads/types'
 import { leadDisplayName } from '@/lib/leads/utils'
 import { LEAD_STATUS } from '@/lib/status'
@@ -23,6 +24,7 @@ export function LeadMobileCard({
   onOpenAction: () => void
 }) {
   const name = leadDisplayName(lead)
+  const soldProduct = leadSaleProductLabel(lead.won_product)
   const contactClass =
     'flex min-h-11 min-w-0 items-center gap-2 px-3 text-xs text-primary transition-colors hover:bg-primary/5 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none focus-visible:ring-inset'
 
@@ -56,6 +58,7 @@ export function LeadMobileCard({
             {lead.source === MENOSLIOS_LEAD_SOURCE && (
               <Badge variant="secondary">{MENOSLIOS_LEAD_SOURCE}</Badge>
             )}
+            {soldProduct && <Badge variant="outline">Venta: {soldProduct}</Badge>}
           </span>
         </span>
         <ChevronRight className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />

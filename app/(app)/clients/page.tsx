@@ -31,32 +31,27 @@ export default async function ClientsPage({
   const page = parsePage(sp)
   const { sort, dir } = parseSortParam(sp, CLIENT_SORT_COLUMNS, 'created_at', 'desc')
 
-  const { data, count } = await listClients({ q, page, sort, dir })
+  const { data, count, error } = await listClients({ q, page, sort, dir })
 
   return (
     <ClientsList
       canEdit={canEdit}
       title="Datos de facturación"
-      empty={q ? 'Sin coincidencias para tu búsqueda.' : 'Aún no hay datos de facturación.'}
-      error={undefined}
+      empty="Aún no hay datos de facturación."
+      filteredEmpty="No hay clientes que coincidan con la búsqueda."
+      emptyDescription={
+        canEdit ? 'Añade la ficha fiscal de un cliente para usarla al facturar.' : undefined
+      }
+      error={error}
       searchKey="q"
       searchPlaceholder="Buscar por nombre, NIF o email…"
+      sortState={{ sort, dir }}
       pagination={{ page, pageSize: CLIENT_LIST_PAGE_SIZE, total: count }}
       addHref={canEdit ? '/clients/new' : undefined}
       addLabel={canEdit ? 'Añadir datos de facturación' : undefined}
       actions={
         canEdit ? (
           <Button asChild size="sm" className="min-h-11 w-full sm:w-auto">
-            <Link href="/clients/new">
-              <Plus className="mr-2 h-4 w-4" />
-              Añadir datos de facturación
-            </Link>
-          </Button>
-        ) : undefined
-      }
-      emptyAction={
-        canEdit ? (
-          <Button asChild size="sm">
             <Link href="/clients/new">
               <Plus className="mr-2 h-4 w-4" />
               Añadir datos de facturación

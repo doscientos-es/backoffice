@@ -27,7 +27,8 @@ type InitialEditableItem = Omit<LineItem, 'id'> & { id?: string }
 
 export type InvoiceEditorProps = {
   id: string
-  initialIssueDate: string
+  initialIssueDate: string | null
+  setIssueDateOnIssuance?: boolean
   initialDueDate: string | null
   initialNotes: string | null
   initialPaymentTerms: string | null
@@ -40,6 +41,7 @@ export type InvoiceEditorProps = {
 export function InvoiceEditor({
   id,
   initialIssueDate,
+  setIssueDateOnIssuance = false,
   initialDueDate,
   initialNotes,
   initialPaymentTerms,
@@ -53,7 +55,7 @@ export function InvoiceEditor({
   const [expectedVersion, setExpectedVersion] = useState(initialVersion)
   const [conflictOpen, setConflictOpen] = useState(false)
 
-  const [issueDate, setIssueDate] = useState(initialIssueDate)
+  const [issueDate, setIssueDate] = useState(initialIssueDate ?? '')
   const [dueDate, setDueDate] = useState(initialDueDate ?? '')
   const [notes, setNotes] = useState(initialNotes ?? '')
   const [paymentTerms, setPaymentTerms] = useState(initialPaymentTerms ?? '')
@@ -80,7 +82,7 @@ export function InvoiceEditor({
   const buildPayload = () => ({
     id,
     expected_version: expectedVersion,
-    issue_date: issueDate,
+    ...(setIssueDateOnIssuance ? {} : { issue_date: issueDate }),
     due_date: dueDate || null,
     notes: notes || null,
     payment_terms: paymentTerms || null,
@@ -134,14 +136,20 @@ export function InvoiceEditor({
               <CardTitle>Detalles</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
-              <FormRow label="Fecha de emisión" htmlFor="issue-date">
-                <DateField
-                  id="issue-date"
-                  value={issueDate}
-                  onChange={setIssueDate}
-                  disabled={locked}
-                />
-              </FormRow>
+              {setIssueDateOnIssuance ? (
+                <p className="text-sm text-muted-foreground">
+                  La fecha de emisión se asigna al emitir la factura.
+                </p>
+              ) : (
+                <FormRow label="Fecha de emisión" htmlFor="issue-date">
+                  <DateField
+                    id="issue-date"
+                    value={issueDate}
+                    onChange={setIssueDate}
+                    disabled={locked}
+                  />
+                </FormRow>
+              )}
               <FormRow label="Fecha de vencimiento" htmlFor="due-date">
                 <DateField id="due-date" value={dueDate} onChange={setDueDate} disabled={locked} />
               </FormRow>

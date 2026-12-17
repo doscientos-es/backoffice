@@ -31,6 +31,12 @@ export default async function AppLayout({
       user={{ id: user.id, role: user.role, accessScope: user.accessScope }}
     >
       <div className="app-shell flex h-dvh overflow-hidden bg-background">
+        <a
+          href="#app-main"
+          className="sr-only z-[100] rounded-md bg-card px-3 py-2 text-sm font-medium focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          Saltar al contenido
+        </a>
         <Sidebar user={user} />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <header className="app-mobile-header h-14 shrink-0 items-center gap-2 border-b border-border/60 px-3">
@@ -44,7 +50,11 @@ export default async function AppLayout({
             </Link>
             <CommandPaletteTrigger variant="icon" className="ml-auto" />
           </header>
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-muted/40 px-4 pt-4 pb-4 md:px-8 md:py-8">
+          <main
+            id="app-main"
+            tabIndex={-1}
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-muted/40 px-4 pt-4 pb-4 md:px-8 md:py-8"
+          >
             {children}
           </main>
         </div>

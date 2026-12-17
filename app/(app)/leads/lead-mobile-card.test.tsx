@@ -48,6 +48,16 @@ describe('mobile lead cards', () => {
     expect(onOpen).toHaveBeenCalledTimes(1)
   })
 
+  it('shows a Menos Líos sale independently of the original source', () => {
+    render(
+      <LeadMobileCard
+        lead={leadFixture({ status: 'won', won_product: 'abaco', source: 'Web' })}
+        onOpenAction={vi.fn()}
+      />,
+    )
+    expect(screen.getByText('Venta: Menos Líos')).toBeTruthy()
+  })
+
   it('explains missing contact details without rendering unusable links', () => {
     render(
       <LeadMobileCard lead={leadFixture({ phone: null, email: null })} onOpenAction={vi.fn()} />,

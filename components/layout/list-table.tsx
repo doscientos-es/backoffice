@@ -1,14 +1,15 @@
 'use client'
 
-import { ArrowRight, Download, Plus } from 'lucide-react'
+import { ArrowDown, ArrowRight, ArrowUp, Download, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
-import { ListColumnHeader } from './list-column-header'
+import { ListColumnHeader, useListSort } from './list-column-header'
 import { exportToCSV, rowLabel } from './list-csv'
 import type { BulkAction, ListPageProps } from './list-page'
 import { startNavProgress } from './nav-progress'
@@ -21,6 +22,7 @@ function hasTextSelection(): boolean {
 type ListTableProps<Data, Key extends string> = Pick<
   ListPageProps<Data, Key>,
   | 'columns'
+  | 'sortState'
   | 'rows'
   | 'mobileRow'
   | 'onRowClick'
@@ -32,6 +34,7 @@ type ListTableProps<Data, Key extends string> = Pick<
 
 export function ListTable<Data, Key extends string>({
   columns,
+  sortState,
   rows,
   mobileRow,
   onRowClick,
@@ -41,6 +44,12 @@ export function ListTable<Data, Key extends string>({
   exportFilename,
 }: ListTableProps<Data, Key>) {
   const router = useRouter()
+  const { params, changeSort } = useListSort()
+  const sort = sortState?.sort ?? params.get('sort')
+  const ascending = (sortState?.dir ?? params.get('dir')) !== 'desc'
+  const sortableColumns = columns.filter((column) => column.sortKey)
+  const mobileSort = sortableColumns.find((column) => column.sortKey === sort)?.sortKey ?? ''
+  const SortIcon = ascending ? ArrowUp : ArrowDown
   const prefetched = useRef(new Set<string>())
   const [selectedIds, setSelectedIds] = useState<string[]>([])
   const [runningBulkAction, setRunningBulkAction] = useState<string | null>(null)
@@ -141,12 +150,47 @@ export function ListTable<Data, Key extends string>({
           <Button size="sm" variant="ghost" onClick={() => setSelectedIds([])}>
             Cancelar
           </Button>
-          {bulkError ? <span className="text-xs text-destructive">{bulkError}</span> : null}
+          {bulkError ? (
+            <span role="alert" className="text-xs text-destructive">
+              {bulkError}
+            </span>
+          ) : null}
         </div>
       ) : null}
 
       {mobileRow ? (
         <div className="flex flex-col gap-2 p-3 sm:hidden">
+          {sortableColumns.length > 0 ? (
+            <div className="flex items-center gap-2">
+              <Select
+                aria-label="Ordenar por"
+                value={mobileSort}
+                onChange={(event) => changeSort(event.target.value, 'asc')}
+                className="h-11 min-w-0 flex-1 text-sm"
+              >
+                <option value="" disabled>
+                  Orden predeterminado
+                </option>
+                {sortableColumns.map((column) => (
+                  <option key={column.key} value={column.sortKey}>
+                    {column.label}
+                  </option>
+                ))}
+              </Select>
+              <Button
+                variant="outline"
+                size="icon"
+                className="size-11"
+                disabled={!mobileSort}
+                aria-label={
+                  ascending ? 'Cambiar a orden descendente' : 'Cambiar a orden ascendente'
+                }
+                onClick={() => changeSort(mobileSort, ascending ? 'desc' : 'asc')}
+              >
+                <SortIcon className="size-4" aria-hidden />
+              </Button>
+            </div>
+          ) : null}
           {bulkActions.length > 0 ? (
             <label className="flex min-h-11 items-center gap-2 text-sm text-muted-foreground">
               <input
@@ -194,9 +238,9 @@ export function ListTable<Data, Key extends string>({
       >
         <table className="w-full min-w-max text-sm sm:min-w-full">
           <thead>
-            <tr className="border-b border-border bg-muted/30">
+            <tr className="border-b border-border bg-muted/45">
               {bulkActions.length > 0 ? (
-                <th className="w-px px-3 py-3">
+                <th scope="col" className="w-px px-3 py-1.5">
                   <input
                     type="checkbox"
                     ref={(el) => {
@@ -210,20 +254,30 @@ export function ListTable<Data, Key extends string>({
               ) : null}
               {columns.map((column) => {
                 const right = column.align === 'right'
+                const direction =
+                  column.sortKey && column.sortKey === sort
+                    ? ascending
+                      ? 'ascending'
+                      : 'descending'
+                    : undefined
                 return (
                   <th
                     key={column.key}
+                    scope="col"
+                    aria-sort={direction}
                     style={column.minWidth ? { minWidth: column.minWidth } : undefined}
                     className={cn(
-                      'px-5 py-3 text-xs font-medium tracking-wide text-muted-foreground',
+                      'px-4 py-1.5 text-xs font-medium text-muted-foreground',
                       right ? 'text-right' : 'text-left',
                     )}
                   >
-                    <ListColumnHeader column={column} />
+                    <ListColumnHeader column={column} direction={direction} onSort={changeSort} />
                   </th>
                 )
               })}
-              {hasRowActions && <th className="w-px px-3 py-3" aria-label="Acciones" />}
+              {hasRowActions && (
+                <th scope="col" className="w-px px-3 py-1.5" aria-label="Acciones" />
+              )}
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
@@ -251,7 +305,7 @@ export function ListTable<Data, Key extends string>({
                   onMouseEnter={() => prefetchRow(row.href)}
                   onFocus={() => prefetchRow(row.href)}
                   className={cn(
-                    'group transition-colors hover:bg-muted/40',
+                    'group transition-colors focus-within:bg-muted/40 hover:bg-muted/40',
                     isClickable && 'cursor-pointer',
                   )}
                 >
@@ -268,25 +322,34 @@ export function ListTable<Data, Key extends string>({
                   {columns.map((column, colIdx) => {
                     const isFirst = colIdx === 0
                     const right = column.align === 'right'
+                    const direction =
+                      column.sortKey && column.sortKey === sort
+                        ? ascending
+                          ? 'ascending'
+                          : 'descending'
+                        : undefined
                     return (
                       <td
                         key={column.key}
                         className={cn(
-                          'px-5 py-3 align-middle',
+                          'px-4 py-2 align-middle',
                           isFirst ? 'font-medium text-foreground' : 'text-muted-foreground',
-                          right && 'text-right',
+                          right && 'text-right whitespace-nowrap tabular-nums',
                         )}
                       >
                         {isFirst && row.href ? (
                           <Link
                             href={row.href}
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1.5 underline-offset-2 transition-all group-hover:text-primary hover:underline"
+                            className="inline-flex items-center gap-1.5 rounded-sm underline-offset-2 group-hover:text-primary hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                           >
                             {row.cells[column.key]?.content ?? (
                               <span className="text-muted-foreground/40">—</span>
                             )}
-                            <ArrowRight className="size-3.5 shrink-0 -translate-x-1 opacity-0 transition-all group-hover:translate-x-0 group-hover:opacity-60" />
+                            <ArrowRight
+                              aria-hidden
+                              className="size-3.5 shrink-0 opacity-0 group-focus-within:opacity-60 group-hover:opacity-60"
+                            />
                           </Link>
                         ) : (
                           (() => {

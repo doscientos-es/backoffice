@@ -1,6 +1,151 @@
 {
   "releases": [
     {
+      "version": "0.1.260",
+      "date": "2026-12-13",
+      "title": "v0.1.260",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Registra conversiones manuales a Menos Líos (#22)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "8ec3534dd073f5592d055c445a4df24f082ee8a8",
+          "type": "feat",
+          "scope": "crm",
+          "breaking": false,
+          "description": "Registra conversiones manuales a Menos Líos (#22)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.259",
+      "date": "2026-12-13",
+      "title": "v0.1.259",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Retira la entrada automática desde Menos Líos (#21)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "d43a3556bf2a17df5ed9ff5d879de800147910a7",
+          "type": "fix",
+          "scope": "crm",
+          "breaking": false,
+          "description": "Retira la entrada automática desde Menos Líos (#21)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.258",
+      "date": "2026-12-12",
+      "title": "v0.1.258",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Sincronizar estados de Sardà en Backoffice"
+          ]
+        },
+        {
+          "title": "Correcciones",
+          "items": [
+            "Admitir los dos separadores exactos de enlace"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "08e973855c5de66ef99cad8627534524728a9641",
+          "type": "fix",
+          "scope": "jira",
+          "breaking": false,
+          "description": "Admitir los dos separadores exactos de enlace"
+        },
+        {
+          "sha": "e3b6f314b0e478691c750e42d395be6ce51545ad",
+          "type": "feat",
+          "scope": "jira",
+          "breaking": false,
+          "description": "Sincronizar estados de Sardà en Backoffice"
+        }
+      ]
+    },
+    {
+      "version": "0.1.257",
+      "date": "2026-12-12",
+      "title": "v0.1.257",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Select GitHub repository when linking (#18)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "11e32e4e5bf4f912f2e90eaec0ac161ac4b1f882",
+          "type": "feat",
+          "scope": "projects",
+          "breaking": false,
+          "description": "Select GitHub repository when linking (#18)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.255",
+      "date": "2026-12-09",
+      "title": "v0.1.255",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Cancel collection reminders when an invoice is paid"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "c7fc111415f7d6941b1d0c8523059b9ba8a89fa7",
+          "type": "fix",
+          "scope": null,
+          "breaking": false,
+          "description": "Cancel collection reminders when an invoice is paid"
+        }
+      ]
+    },
+    {
+      "version": "0.1.253",
+      "date": "2026-12-09",
+      "title": "v0.1.253",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Fechar mantenimiento al emitir, no al crear el borrador (#14)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "ce872a285c505831df8ce78a96f95b8cb23e38b3",
+          "type": "fix",
+          "scope": "billing",
+          "breaking": false,
+          "description": "Fechar mantenimiento al emitir, no al crear el borrador (#14)"
+        }
+      ]
+    },
+    {
       "version": "0.1.252",
       "date": "2026-12-08",
       "title": "v0.1.252",

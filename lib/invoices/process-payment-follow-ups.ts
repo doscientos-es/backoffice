@@ -13,6 +13,7 @@ type FollowUpRow = {
   subject: string
   message: string
   attempt_count: number
+  run_at: string
   invoices: {
     status: string
     full_number: string | null
@@ -37,7 +38,7 @@ export async function processDueInvoicePaymentFollowUps(limit = 25) {
   const { data, error } = await supabase
     .from('invoice_automations')
     .select(
-      'id, invoice_id, recipient, subject, message, attempt_count, invoices(status, full_number, total, due_date, portal_token, is_client_visible, clients(name, email, lead_id, leads(language)))',
+      'id, invoice_id, recipient, subject, message, attempt_count, run_at, invoices(status, full_number, total, due_date, portal_token, is_client_visible, clients(name, email, lead_id, leads(language)))',
     )
     .eq('kind', 'payment_follow_up')
     .eq('status', 'pending')
@@ -57,25 +58,35 @@ export async function processDueInvoicePaymentFollowUps(limit = 25) {
       })
       .eq('id', row.id)
       .eq('status', 'pending')
+      .eq('run_at', row.run_at)
       .select('id')
       .maybeSingle()
     if (claimError) throw new Error(claimError.message)
     if (!claimed) continue
 
+    const finishWithoutSending = async (closedAsPaid: boolean) => {
+      const now = new Date().toISOString()
+      const { error } = await supabase
+        .from('invoice_automations')
+        .update({
+          status: closedAsPaid ? 'cancelled' : 'skipped',
+          ...(closedAsPaid ? { cancelled_at: now } : {}),
+          updated_at: now,
+        })
+        .eq('id', row.id)
+        .eq('status', 'processing')
+      if (error) throw new Error(error.message)
+      summary.skipped += 1
+    }
     const invoice = row.invoices
     if (
       !invoice ||
-      invoice.status === 'paid' ||
-      invoice.status === 'cancelled' ||
+      (invoice.status !== 'issued' && invoice.status !== 'overdue') ||
       !invoice.portal_token ||
       invoice.is_client_visible === false ||
       !row.recipient
     ) {
-      await supabase
-        .from('invoice_automations')
-        .update({ status: 'skipped', updated_at: new Date().toISOString() })
-        .eq('id', row.id)
-      summary.skipped += 1
+      await finishWithoutSending(invoice?.status === 'paid')
       continue
     }
 
@@ -101,6 +112,25 @@ export async function processDueInvoicePaymentFollowUps(limit = 25) {
           language,
         }),
       )
+      // A paid transition can land while HTML is rendering or after the row is
+      // claimed. Re-check the invoice as the last step before contacting Resend.
+      const { data: current, error: currentError } = await supabase
+        .from('invoices')
+        .select('status, portal_token, is_client_visible')
+        .eq('id', row.invoice_id)
+        .is('deleted_at', null)
+        .maybeSingle()
+      if (currentError) throw new Error(currentError.message)
+      if (
+        !current ||
+        (current.status !== 'issued' && current.status !== 'overdue') ||
+        current.portal_token !== invoice.portal_token ||
+        current.is_client_visible === false
+      ) {
+        await finishWithoutSending(current?.status === 'paid')
+        continue
+      }
+
       const result = await sendEmail({
         fromName: 'doscientos',
         fromAlias: 'facturacion',
@@ -114,6 +144,7 @@ export async function processDueInvoicePaymentFollowUps(limit = 25) {
               : row.subject,
         html,
         tags: { invoice_id: row.invoice_id, kind: 'invoice_payment_follow_up' },
+        idempotencyKey: `invoice-payment-follow-up/${row.id}`,
       })
       await supabase.from('invoice_deliveries').insert({
         invoice_id: row.invoice_id,
@@ -132,6 +163,7 @@ export async function processDueInvoicePaymentFollowUps(limit = 25) {
           updated_at: new Date().toISOString(),
         })
         .eq('id', row.id)
+        .eq('status', 'processing')
       summary.sent += 1
     } catch (caught) {
       await supabase
@@ -142,6 +174,7 @@ export async function processDueInvoicePaymentFollowUps(limit = 25) {
           updated_at: new Date().toISOString(),
         })
         .eq('id', row.id)
+        .eq('status', 'processing')
       summary.failed += 1
     }
   }

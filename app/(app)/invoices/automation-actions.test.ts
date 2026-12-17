@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const { createServerClient, update, finish } = vi.hoisted(() => ({
+const { createServerClient, update, finish, rpc } = vi.hoisted(() => ({
   createServerClient: vi.fn(),
   update: vi.fn(),
   finish: vi.fn(),
+  rpc: vi.fn(),
 }))
 
 vi.mock('@/lib/auth', () => ({
@@ -26,7 +27,8 @@ beforeEach(() => {
       eq: () => ({ in: finish }),
     }),
   }))
-  createServerClient.mockResolvedValue({ from: () => ({ update }) })
+  rpc.mockReset().mockResolvedValue({ data: true, error: null })
+  createServerClient.mockResolvedValue({ rpc, from: () => ({ update }) })
 })
 
 describe('invoice payment follow-up actions', () => {
@@ -39,13 +41,24 @@ describe('invoice payment follow-up actions', () => {
     )
   })
 
+  it('does not reschedule an email for a paid invoice', async () => {
+    rpc.mockResolvedValue({ data: false, error: null })
+    const result = await rescheduleInvoicePaymentFollowUpAction({
+      invoiceId: INVOICE_ID,
+      runAt: '2030-01-02T10:00:00.000Z',
+    })
+    expect(result).toMatchObject({ ok: false })
+    expect(update).not.toHaveBeenCalled()
+  })
+
   it('reschedules the email without sending it immediately', async () => {
     const runAt = '2030-01-02T10:00:00.000Z'
     const result = await rescheduleInvoicePaymentFollowUpAction({ invoiceId: INVOICE_ID, runAt })
 
     expect(result).toMatchObject({ ok: true })
-    expect(update).toHaveBeenCalledWith(
-      expect.objectContaining({ status: 'pending', run_at: runAt }),
-    )
+    expect(rpc).toHaveBeenCalledWith('program_invoice_payment_follow_up', {
+      p_invoice_id: INVOICE_ID,
+      p_run_at: runAt,
+    })
   })
 })

@@ -151,6 +151,34 @@ describe('ListControls avatar filter', () => {
     expect(navigation.replace).toHaveBeenCalledWith('/leads', { scroll: false })
   })
 
+  it('shows the searchable client filter directly and resets the page on selection', async () => {
+    navigation.params = new URLSearchParams('status=new&page=3')
+    render(
+      <ListControls
+        filters={[
+          {
+            key: 'client',
+            label: 'Cliente',
+            searchable: true,
+            toolbar: true,
+            options: [{ value: 'client-1', label: 'Cliente sin facturas' }],
+          },
+          STATUS_FILTER,
+        ]}
+        presentation="panel"
+      />,
+    )
+
+    const selector = screen.getByRole('combobox', { name: 'Cliente' })
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir opciones' }))
+    fireEvent.change(selector, { target: { value: 'sin facturas' } })
+    fireEvent.click(await screen.findByRole('option', { name: 'Cliente sin facturas' }))
+
+    expect(navigation.replace).toHaveBeenLastCalledWith('/leads?status=new&client=client-1', {
+      scroll: false,
+    })
+  })
+
   it('keeps panel avatar filters horizontally scrollable on narrow screens', () => {
     render(<ListControls filters={[FILTER]} presentation="panel" />)
 

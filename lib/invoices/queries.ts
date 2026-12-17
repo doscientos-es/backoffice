@@ -37,6 +37,31 @@ export function invoiceConcepts(items: InvoiceConceptRow[] | null | undefined): 
     .filter(Boolean)
 }
 
+const CLIENT_OPTION_PAGE_SIZE = 500
+
+export async function listInvoiceClientOptions(): Promise<{
+  options: Array<{ value: string; label: string }>
+  unavailable: boolean
+}> {
+  const supabase = await createServerClient()
+  const options: Array<{ value: string; label: string }> = []
+
+  // Read the client directory, not invoice recipients: a client need not have an invoice.
+  for (let offset = 0; ; offset += CLIENT_OPTION_PAGE_SIZE) {
+    const { data, error } = await notDeleted(supabase.from('clients').select('id, name'))
+      .order('name')
+      .order('id')
+      .range(offset, offset + CLIENT_OPTION_PAGE_SIZE - 1)
+
+    if (error) {
+      log.error({ err: error.message }, 'list_invoice_client_options_failed')
+      return { options: [], unavailable: true }
+    }
+    options.push(...(data ?? []).map(({ id, name }) => ({ value: id, label: name })))
+    if (!data || data.length < CLIENT_OPTION_PAGE_SIZE) return { options, unavailable: false }
+  }
+}
+
 export async function listInvoices(params: InvoiceListParams): Promise<InvoiceListResult> {
   const supabase = await createServerClient()
   const page = Math.max(1, params.page ?? 1)
@@ -65,6 +90,7 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
       if (params.verifactu) query = query.eq('verifactu_status', params.verifactu)
       if (params.billingSource) query = query.eq('billing_source', params.billingSource)
       if (params.leadId) query = query.eq('lead_id', params.leadId)
+      if (params.clientId) query = query.eq('client_id', params.clientId)
       const sortCol = params.sort ?? 'issue_date'
       const ascending = params.dir === 'asc'
       return query.order(sortCol, { ascending, nullsFirst: false }).range(from, to)

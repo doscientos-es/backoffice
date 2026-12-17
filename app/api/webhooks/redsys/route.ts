@@ -10,7 +10,6 @@ import {
   verifyRedsysSignature,
 } from '@/lib/integrations/redsys'
 import { createDepositInvoice } from '@/lib/invoices/create-deposit-invoice'
-import { deleteInvoicePaymentFollowUp } from '@/lib/invoices/payment-follow-ups'
 import { scopedLogger } from '@/lib/logger'
 import { dispatchNotifications } from '@/lib/notifications/dispatch'
 import { createAdminClient } from '@/lib/supabase/admin'
@@ -142,14 +141,6 @@ export async function POST(req: Request) {
                 })
                 .eq('id', invoice.id)
               log.info({ invoiceId: invoice.id, totalPaid }, 'invoice_marked_as_paid')
-            }
-            try {
-              await deleteInvoicePaymentFollowUp(supabase, invoice.id as string)
-            } catch (error) {
-              log.warn(
-                { err: error, invoiceId: invoice.id },
-                'invoice_payment_follow_up_delete_failed',
-              )
             }
           }
 

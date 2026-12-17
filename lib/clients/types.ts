@@ -49,6 +49,7 @@ export type ClientListParams = {
 }
 
 export type ClientListResult = {
+  error?: string
   data: ClientListItem[]
   count: number
 }

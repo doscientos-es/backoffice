@@ -2,6 +2,46 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-13 — v0.1.260
+
+### Nuevas funciones
+
+- Registra conversiones manuales a Menos Líos (#22)
+
+## 2026-12-13 — v0.1.259
+
+### Correcciones
+
+- Retira la entrada automática desde Menos Líos (#21)
+
+## 2026-12-12 — v0.1.258
+
+### Nuevas funciones
+
+- Sincronizar estados de Sardà en Backoffice
+
+### Correcciones
+
+- Admitir los dos separadores exactos de enlace
+
+## 2026-12-12 — v0.1.257
+
+### Nuevas funciones
+
+- Select GitHub repository when linking (#18)
+
+## 2026-12-09 — v0.1.255
+
+### Correcciones
+
+- Cancel collection reminders when an invoice is paid
+
+## 2026-12-09 — v0.1.253
+
+### Correcciones
+
+- Fechar mantenimiento al emitir, no al crear el borrador (#14)
+
 ## 2026-12-08 — v0.1.252
 
 ### Correcciones
