@@ -158,7 +158,11 @@ export async function listRepositoryCommits(params: {
   const commits: Array<{
     sha: string
     html_url: string
-    commit: { message: string; committer?: { date?: string; name?: string } | null }
+    commit: {
+      message: string
+      committer?: { date?: string } | null
+      author?: { name?: string } | null
+    }
     author?: { login?: string } | null
   }> = []
   for (let page = 1; page <= 5; page++) {
@@ -182,7 +186,7 @@ export async function listRepositoryCommits(params: {
     message: item.commit.message.split('\n')[0] ?? 'Commit',
     committedAt: item.commit.committer?.date ?? '',
     authorLogin: item.author?.login ?? null,
-    authorName: item.commit.committer?.name ?? null,
+    authorName: item.commit.author?.name ?? null,
     url: item.html_url,
   }))
 }
