@@ -134,7 +134,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       truncated: commits.length >= 500,
     })
   } catch (error) {
-    log.error('Failed to fetch commits', error)
+    log.error({ error: error instanceof Error ? error.name : 'unknown' }, 'Failed to fetch commits')
     return NextResponse.json(
       { error: 'No se pudieron consultar los commits de GitHub.' },
       { status: 502 },

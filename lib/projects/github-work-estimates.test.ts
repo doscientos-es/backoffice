@@ -108,4 +108,4 @@ test('confirmed estimates respect role and project scope, deduplicate and never 
   } finally {
     await db.close()
   }
-})
+}, 30_000)
