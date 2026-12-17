@@ -40,13 +40,15 @@ export function estimateSessions(commits: Commit[]) {
   const byDayAndAuthor = new Map<string, { commits: Commit[]; minutes: number }>()
   for (const [identity, sessions] of sessionsByAuthor) {
     for (const group of sessions) {
-      const first = Date.parse(group[0]!.committedAt)
-      const last = Date.parse(group.at(-1)!.committedAt)
+      const commit = group[0]
+      const lastCommit = group.at(-1)
+      if (!commit || !lastCommit) continue
+      const first = Date.parse(commit.committedAt)
+      const last = Date.parse(lastCommit.committedAt)
       const minutes = Math.max(
         30,
         Math.min(240, Math.ceil((last - first + 30 * 60 * 1000) / (15 * 60 * 1000)) * 15),
       )
-      const commit = group[0]!
       const key = `${localDate(commit.committedAt)}\u0000${identity}`
       const current = byDayAndAuthor.get(key) ?? { commits: [], minutes: 0 }
       current.commits.push(...group)
@@ -55,28 +57,31 @@ export function estimateSessions(commits: Commit[]) {
     }
   }
 
-  return [...byDayAndAuthor.entries()].map(([key, value]) => {
+  return [...byDayAndAuthor.entries()].flatMap(([key, value]) => {
     const [workDate] = key.split('\u0000')
     const commitsForDay = value.commits.sort(
       (a, b) => Date.parse(a.committedAt) - Date.parse(b.committedAt),
     )
-    const firstCommit = commitsForDay[0]!
+    const firstCommit = commitsForDay[0]
+    if (!firstCommit) return []
     const author = firstCommit.authorLogin
-    return {
-      id: key,
-      work_date: workDate,
-      hours: Math.round((Math.min(value.minutes, 480) / 60) * 100) / 100,
-      author_login: author,
-      author_name: firstCommit.authorName ?? author ?? 'Autor desconocido',
-      commits: commitsForDay.map(({ sha, message, url, committedAt }) => ({
-        sha,
-        message,
-        url,
-        committedAt,
-      })),
-      first_commit_at: commitsForDay[0]?.committedAt,
-      last_commit_at: commitsForDay.at(-1)?.committedAt,
-    }
+    return [
+      {
+        id: key,
+        work_date: workDate,
+        hours: Math.round((Math.min(value.minutes, 480) / 60) * 100) / 100,
+        author_login: author,
+        author_name: firstCommit.authorName ?? author ?? 'Autor desconocido',
+        commits: commitsForDay.map(({ sha, message, url, committedAt }) => ({
+          sha,
+          message,
+          url,
+          committedAt,
+        })),
+        first_commit_at: commitsForDay[0]?.committedAt,
+        last_commit_at: commitsForDay.at(-1)?.committedAt,
+      },
+    ]
   })
 }
 

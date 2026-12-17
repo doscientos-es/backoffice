@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 import { requireUser } from '@/lib/auth'
 import { listRepositoryCommits } from '@/lib/integrations/github'
+import { scopedLogger } from '@/lib/logger'
 import { can } from '@/lib/permissions'
 import {
   estimateSessions,
@@ -10,6 +11,7 @@ import {
 } from '@/lib/projects/github-work-estimates'
 import { createServerClient } from '@/lib/supabase/server'
 
+const log = scopedLogger('projects.github-work-log')
 const DAY_MS = 24 * 60 * 60 * 1000
 const TIME_ZONE = 'Europe/Madrid'
 
@@ -132,7 +134,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
       truncated: commits.length >= 500,
     })
   } catch (error) {
-    console.error('[projects/github-work-log] Failed to fetch commits', error)
+    log.error('Failed to fetch commits', error)
     return NextResponse.json(
       { error: 'No se pudieron consultar los commits de GitHub.' },
       { status: 502 },
