@@ -1,5 +1,7 @@
 'use server'
 
+import { z } from 'zod'
+
 import { defineAction } from '@/lib/actions/define-action'
 import {
   AddWorkLogInput,
@@ -21,7 +23,11 @@ export const addWorkLog = defineAction({
   roles: ['owner', 'admin', 'member', 'delivery'],
   revalidate: (_payload, input) => [`/projects/${input.project_id}`],
   handler: async (input, { user }) => {
-    const hours = input.hours ?? computeHoursFromRange(input.start_time!, input.end_time!)
+    const hours =
+      input.hours ??
+      (input.start_time && input.end_time
+        ? computeHoursFromRange(input.start_time, input.end_time)
+        : null)
     if (hours === null || hours <= 0) throw new Error('Horas no válidas')
 
     const supabase = await createServerClient()
@@ -36,6 +42,92 @@ export const addWorkLog = defineAction({
     })
 
     if (error) throw new Error(error.message)
+  },
+})
+
+const SaveGithubWorkEstimatesInput = z.object({
+  project_id: z.string().uuid(),
+  entries: z
+    .array(
+      z.object({
+        member_id: z.string().uuid(),
+        work_date: z.string().date(),
+        hours: z.number().positive().max(8),
+        note: z.string().max(500),
+      }),
+    )
+    .min(1)
+    .max(100),
+})
+
+/** Saves the reviewed GitHub estimates. Importing never happens automatically. */
+export const saveGithubWorkEstimates = defineAction<
+  typeof SaveGithubWorkEstimatesInput,
+  { created: number; skipped: number }
+>({
+  name: 'project_github_work_estimates.save',
+  schema: SaveGithubWorkEstimatesInput,
+  roles: ['owner', 'admin', 'member', 'delivery'],
+  revalidate: (_payload, input) => [`/projects/${input.project_id}`],
+  handler: async (input, { user }) => {
+    const supabase = await createServerClient()
+    const isManager = user.role === 'owner' || user.role === 'admin'
+    if (!isManager && input.entries.some((entry) => entry.member_id !== user.id))
+      throw new Error('Solo puedes registrar tus propias horas.')
+
+    const memberIds = [...new Set(input.entries.map((entry) => entry.member_id))]
+    const { data: members, error: membersError } = await supabase
+      .from('team_members')
+      .select('id')
+      .in('id', memberIds)
+      .is('deleted_at', null)
+    if (membersError) throw new Error(membersError.message)
+    const activeMemberIds = new Set((members ?? []).map((member) => member.id))
+    if (memberIds.some((memberId) => !activeMemberIds.has(memberId)))
+      throw new Error('Uno de los autores ya no pertenece al equipo.')
+
+    const dates = input.entries.map((entry) => entry.work_date).sort((a, b) => a.localeCompare(b))
+    const first = dates[0]
+    const last = dates.at(-1)
+    if (!first || !last) return { created: 0, skipped: 0 }
+    const { data: existing, error: existingError } = await supabase
+      .from('work_logs')
+      .select('member_id, work_date')
+      .eq('project_id', input.project_id)
+      .in('member_id', memberIds)
+      .gte('work_date', first)
+      .lte('work_date', last)
+      .is('deleted_at', null)
+    if (existingError) throw new Error(existingError.message)
+    const loggedDays = new Set(
+      (existing ?? []).map((entry) => `${entry.member_id}:${entry.work_date}`),
+    )
+    const inserted = new Set<string>()
+    const rows = input.entries
+      .filter((entry) => {
+        const key = `${entry.member_id}:${entry.work_date}`
+        if (loggedDays.has(key) || inserted.has(key)) return false
+        inserted.add(key)
+        return true
+      })
+      .map((entry) => ({
+        project_id: input.project_id,
+        member_id: entry.member_id,
+        work_date: entry.work_date,
+        hours: entry.hours,
+        note: entry.note.trim(),
+      }))
+
+    if (rows.length === 0) return { created: 0, skipped: input.entries.length }
+    const { data, error } = await supabase
+      .from('project_github_work_estimates')
+      .upsert(rows, { onConflict: 'project_id,member_id,work_date', ignoreDuplicates: true })
+      .select('member_id')
+    if (error?.code === 'PGRST205' || error?.code === '42P01')
+      throw new Error('Las estimaciones no están disponibles.')
+    if (error) throw error
+    const created = data?.length ?? 0
+    return { created, skipped: input.entries.length - created }
   },
 })
 

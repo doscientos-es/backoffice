@@ -16,6 +16,7 @@ import { computeProjectProfitability } from '@/lib/finance'
 import { can } from '@/lib/permissions'
 import { getProjectWorkspace } from '@/lib/projects/queries'
 import { INVOICE_STATUS, PROJECT_STATUS, PROPOSAL_STATUS } from '@/lib/status'
+import { createServerClient } from '@/lib/supabase/server'
 import { formatDate, formatEUR } from '@/lib/utils'
 
 import { ScheduleReminderDialog } from '../../reminders/schedule-reminder-dialog'
@@ -78,6 +79,21 @@ export default async function ProjectDetailPage({
     clientRequests,
     projectTeamMemberIds,
   } = workspace
+  const githubConnected = Boolean(
+    project.github_repo_owner && project.github_repo_name && project.github_installation_id,
+  )
+  const githubEstimates =
+    canEdit && githubConnected
+      ? await (
+          await createServerClient()
+        )
+          .from('project_github_work_estimates')
+          .select('member_id, work_date, hours, note')
+          .eq('project_id', id)
+          .order('work_date', { ascending: false })
+          .order('member_id')
+          .limit(10)
+      : null
   const recipientName = lead?.name ?? client?.name
   const assignableMembers =
     user.role === 'delivery'
@@ -466,6 +482,17 @@ export default async function ProjectDetailPage({
         billingType={(project.billing_type as 'fixed' | 'hourly' | null) ?? 'fixed'}
         hourlyRate={project.hourly_rate != null ? Number(project.hourly_rate) : null}
         canEdit={canEdit || projectTeamMemberIds.includes(user.id)}
+        githubConnected={githubConnected}
+        githubEstimates={githubEstimates?.data ?? null}
+        members={(
+          (members ?? []) as Array<{ id: string; name: string; github_handle?: string | null }>
+        ).map((member) => ({
+          id: member.id,
+          name: member.name,
+          github_handle: member.github_handle ?? null,
+        }))}
+        currentUserId={user.id}
+        canAssignGithubHoursToOthers={user.role === 'owner' || user.role === 'admin'}
       />
 
       {(user.role === 'owner' || user.role === 'admin') &&
