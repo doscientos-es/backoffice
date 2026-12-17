@@ -8,11 +8,19 @@
         {
           "title": "Nuevas funciones",
           "items": [
+            "Show consented lead journeys and contact funnel events in CRM",
             "Add new event types and improve event descriptions"
           ]
         }
       ],
       "changes": [
+        {
+          "sha": "dd5bc999fd31e7f6e2eca400d5902783ede9ba68",
+          "type": "feat",
+          "scope": "DEV-228",
+          "breaking": false,
+          "description": "Show consented lead journeys and contact funnel events in CRM"
+        },
         {
           "sha": "4ff20e302ca0b25eaaa26f03ceae420426626e0d",
           "type": "feat",

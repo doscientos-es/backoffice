@@ -6,6 +6,7 @@
 
 ### Nuevas funciones
 
+- Show consented lead journeys and contact funnel events in CRM
 - Add new event types and improve event descriptions
 
 ## 2026-12-17 — v0.1.261
