@@ -20,6 +20,7 @@ import { StatCard } from '@/components/layout/stat-card'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent } from '@/components/ui/card'
 import { requirePageRole } from '@/lib/auth'
+import { describeEvent } from '@/lib/conversion-events/details'
 import { groupIntoJourneys, type VisitorJourney } from '@/lib/conversion-events/journeys'
 import { eventLabel, stepLabel } from '@/lib/conversion-events/labels'
 import { type ConversionEventRow, listConversionEvents } from '@/lib/conversion-events/queries'
@@ -80,11 +81,11 @@ function JourneyEventRow({ event }: { event: ConversionEventRow }) {
           </time>
         </div>
         <p
-          className="mt-1 truncate text-xs text-muted-foreground"
+          className="mt-1 text-xs break-words text-muted-foreground"
           title={event.landing_path ?? undefined}
         >
           {event.landing_path ?? '—'}
-          {event.landing_ref && ` · ref: ${event.landing_ref}`}
+          {describeEvent(event) && ' · ' + describeEvent(event)}
         </p>
       </div>
     </div>
@@ -189,7 +190,7 @@ function JourneyCard({ journey }: { journey: VisitorJourney }) {
           </ol>
         </div>
 
-        {journey.events.length > 1 && (
+        {journey.events.length > 0 && (
           <Accordion allowsMultipleExpanded={false}>
             <AccordionItem id="timeline" className="border-b-0">
               <AccordionTrigger className="py-0 text-xs text-muted-foreground hover:no-underline">
@@ -227,8 +228,10 @@ export default async function ConversionEventsPage({
   const sp = await searchParams
   const eventName = param(sp.event)
   const visitorId = param(sp.visitor)
-  const events = await listConversionEvents({ eventName, visitorId, limit: 300 })
-  const journeys = groupIntoJourneys(events)
+  const events = await listConversionEvents({ visitorId, limit: 300 })
+  const journeys = groupIntoJourneys(events).filter(
+    (journey) => !eventName || journey.events.some((event) => event.event_name === eventName),
+  )
   const convertedCount = journeys.filter((j) => j.lead).length
   const whatsappCount = journeys.filter((j) => j.hasWhatsappClick).length
 
@@ -236,7 +239,7 @@ export default async function ConversionEventsPage({
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Eventos de conversión"
-        description="Recorridos de visitantes desde la primera visita hasta la conversión, agrupados por persona."
+        description="Recorridos de visitantes desde la primera visita hasta la conversión, agrupados por visitante o lead."
         breadcrumbs={[{ label: 'Marketing', href: '/marketing' }, { label: 'Eventos' }]}
       />
 
@@ -263,6 +266,34 @@ export default async function ConversionEventsPage({
         />
       </div>
 
+      <nav className="flex flex-wrap gap-2" aria-label="Filtrar actividad de contacto">
+        {Object.entries({
+          all: 'Todo',
+          form_started: 'Inicios',
+          form_validation_failed: 'Validaciones',
+          form_submit_failed: 'Fallos de envío',
+          form_exit: 'Salidas sin envío',
+          lead_created: 'Leads creados',
+        }).map(([key, title]) => {
+          const query = new URLSearchParams()
+          if (visitorId) query.set('visitor', visitorId)
+          if (key !== 'all') query.set('event', key)
+          return (
+            <Link
+              key={key}
+              href={'/marketing/events?' + query.toString()}
+              aria-current={(eventName || 'all') === key ? 'page' : undefined}
+              className="inline-flex min-h-11 items-center rounded-full border px-4 text-sm hover:bg-muted aria-[current=page]:bg-foreground aria-[current=page]:text-background"
+            >
+              {title}
+            </Link>
+          )
+        })}
+      </nav>
+      <p className="text-xs text-muted-foreground">
+        El filtro conserva el recorrido completo dentro de los últimos 300 eventos. Una salida sin
+        envío puede preceder a una visita posterior.
+      </p>
       {(eventName || visitorId) && (
         <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
           <span>

@@ -123,8 +123,11 @@ export async function listLeadConversionEvents(lead: {
     .order('created_at', { ascending: false })
     .limit(100)
 
-  query = lead.event_id
-    ? query.or(`lead_id.eq.${lead.id},event_id.eq.${lead.event_id}`)
+  // Session identifiers come from a public form. Keep them out of the
+  // PostgREST filter grammar unless they are plain identifiers and exclude
+  // events already attributed to another lead.
+  query = lead.event_id && /^[a-zA-Z0-9_-]{1,120}$/.test(lead.event_id)
+    ? query.or(`lead_id.eq.${lead.id},and(event_id.eq.${lead.event_id},lead_id.is.null)`)
     : query.eq('lead_id', lead.id)
 
   const { data, error } = await query

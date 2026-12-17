@@ -1,9 +1,10 @@
-import { ArrowRight, Clock as Clock3, ExternalLink } from 'lucide-react'
+import { ExternalLink } from 'lucide-react'
 
 import { createTask } from '@/app/(app)/tasks/actions'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import { findClarityPlaybackUrl } from '@/lib/conversion-events/journeys'
+import { describeEvent } from '@/lib/conversion-events/details'
+import { findClarityPlaybackUrl, trafficSource } from '@/lib/conversion-events/journeys'
 import { CONVERSION_EVENT_LABEL, CONVERSION_STEP_LABEL } from '@/lib/conversion-events/labels'
 import { listLeadConversionEvents } from '@/lib/conversion-events/queries'
 import { listLeadDiagnostics } from '@/lib/diagnostics/queries'
@@ -33,14 +34,23 @@ export async function LeadConversionJourneySection({
   const events = await listLeadConversionEvents({ id: leadId, event_id: eventId })
   const journeyEvents = [...events].reverse()
   const clarityUrl = findClarityPlaybackUrl(events)
+  const visits = journeyEvents.filter((event) => event.event_name === 'page_view')
+  const entry = visits[0] ?? journeyEvents[0]
+  const campaign = journeyEvents.find((event) => event.utm_term)?.utm_term
+  const pages = new Set(visits.map((v) => v.landing_path).filter(Boolean))
+  const problems = events.filter(
+    (event) =>
+      event.event_name === 'form_validation_failed' || event.event_name === 'form_submit_failed',
+  ).length
 
   return (
     <Card>
       <CardHeader className="flex flex-row items-start justify-between gap-4">
         <div>
-          <CardTitle className="text-base">Journey de conversión</CardTitle>
+          <CardTitle className="text-base">Recorrido en la web</CardTitle>
           <p className="mt-1 text-sm font-normal text-muted-foreground">
-            Visitas y señales que llevaron a este lead.
+            {pages.size} páginas distintas · {events.length} eventos
+            {problems > 0 && ' · ' + problems + ' errores de formulario'}
           </p>
         </div>
         {clarityUrl ? (
@@ -60,54 +70,58 @@ export async function LeadConversionJourneySection({
             Sin eventos de landing vinculados a este lead.
           </p>
         ) : (
-          <div className="-mx-1 overflow-x-auto px-1 pb-2">
-            <ol className="flex min-w-max items-center gap-3" aria-label="Pasos del journey">
-              {journeyEvents.map((event, index) => {
-                const isConversion = ['lead_created', 'form_submit', 'whatsapp_click'].includes(
-                  event.event_name,
-                )
-                const attribution = [event.utm_source, event.utm_medium, event.utm_campaign]
-                  .filter(Boolean)
-                  .join(' · ')
-                const detail =
-                  CONVERSION_STEP_LABEL[event.conversion_step ?? ''] ??
-                  (attribution || event.landing_ref || 'Sin UTM/ref')
-
+          <div className="space-y-4">
+            {entry && (
+              <dl className="grid gap-3 rounded-lg bg-muted/40 p-4 text-sm sm:grid-cols-2">
+                <div>
+                  <dt className="text-muted-foreground">Origen observado</dt>
+                  <dd className="break-all">
+                    {entry.utm_source || entry.referrer ? trafficSource(entry) : 'Sin referencia'}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-muted-foreground">Primera página registrada</dt>
+                  <dd className="break-all">{entry.landing_path || 'Sin datos'}</dd>
+                </div>
+                {campaign && (
+                  <div className="sm:col-span-2">
+                    <dt className="text-muted-foreground">Término de campaña (UTM)</dt>
+                    <dd className="break-all">{campaign}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            <ol
+              aria-label="Actividad en orden cronológico"
+              className="max-h-96 divide-y overflow-y-auto overscroll-contain"
+            >
+              {journeyEvents.map((event) => {
+                const detail = describeEvent(event)
+                const step = CONVERSION_STEP_LABEL[event.conversion_step ?? '']
                 return (
-                  <li key={event.id} className="flex items-center gap-3">
-                    <article className="w-52 rounded-lg border border-border bg-muted/30 p-3 shadow-sm">
-                      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
-                        <span className="flex items-center gap-1 whitespace-nowrap">
-                          <Clock3 className="size-3" aria-hidden="true" />
-                          <time dateTime={event.created_at}>
-                            {formatJourneyTime(event.created_at)}
-                          </time>
-                        </span>
-                        <span className="font-medium">{index + 1}</span>
-                      </div>
-                      <Badge
-                        className="mt-2 max-w-full"
-                        variant={isConversion ? 'success' : 'neutral'}
-                      >
-                        <span className="truncate">
-                          {CONVERSION_EVENT_LABEL[event.event_name] ?? event.event_name}
-                        </span>
-                      </Badge>
-                      <p className="mt-2 truncate text-sm font-medium">
-                        {event.landing_path ?? event.referrer ?? 'Evento sin página'}
+                  <li key={event.id} className="grid gap-1 py-3 text-sm sm:grid-cols-[8rem_1fr]">
+                    <time
+                      className="text-xs text-muted-foreground tabular-nums"
+                      dateTime={event.created_at}
+                    >
+                      {formatJourneyTime(event.created_at)}
+                    </time>
+                    <div className="min-w-0 space-y-1 break-words">
+                      <p className="font-medium">
+                        {CONVERSION_EVENT_LABEL[event.event_name] ?? event.event_name}
                       </p>
-                      <p className="mt-0.5 truncate text-xs text-muted-foreground">{detail}</p>
-                    </article>
-                    {index < journeyEvents.length - 1 && (
-                      <ArrowRight
-                        className="size-4 shrink-0 text-muted-foreground/60"
-                        aria-hidden="true"
-                      />
-                    )}
+                      <p className="text-xs text-muted-foreground">
+                        {[event.landing_path, step, event.utm_campaign].filter(Boolean).join(' · ')}
+                      </p>
+                      {detail && <p className="text-xs">{detail}</p>}
+                    </div>
                   </li>
                 )
               })}
             </ol>
+            {events.length === 100 && (
+              <p className="text-xs text-muted-foreground">Se muestran los últimos 100 eventos.</p>
+            )}
           </div>
         )}
       </CardContent>
