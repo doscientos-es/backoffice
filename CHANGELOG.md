@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-17 — v0.1.261
+
+### Nuevas funciones
+
+- Firma propuestas desde un drawer de revisión (#23)
+
 ## 2026-12-13 — v0.1.260
 
 ### Nuevas funciones
