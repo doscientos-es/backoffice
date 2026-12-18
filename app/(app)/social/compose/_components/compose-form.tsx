@@ -245,7 +245,7 @@ export function ComposeForm({ available }: { available: SocialPlatform[] }) {
             )}
           </div>
 
-          <FormRow label="Media" htmlFor="media" hint="Imágenes o vídeo. Máximo 10 archivos.">
+          <FormRow label="Media" htmlFor="media" description="Imágenes o vídeo. Máximo 10 archivos.">
             <div id="media">
               <MediaPicker value={media} onChange={setMedia} disabled={pending} />
             </div>
@@ -280,7 +280,7 @@ export function ComposeForm({ available }: { available: SocialPlatform[] }) {
               <FormRow
                 label="Palabra o frase clave"
                 htmlFor="automation-keyword"
-                hint="Se ignoran mayúsculas y acentos. Se busca la palabra completa."
+                description="Se ignoran mayúsculas y acentos. Se busca la palabra completa."
                 required
               >
                 <Input
@@ -294,7 +294,7 @@ export function ComposeForm({ available }: { available: SocialPlatform[] }) {
               <FormRow
                 label="Respuesta pública"
                 htmlFor="automation-public-reply"
-                hint="Se publica como respuesta al comentario."
+                description="Se publica como respuesta al comentario."
                 required
               >
                 <Textarea
@@ -308,7 +308,7 @@ export function ComposeForm({ available }: { available: SocialPlatform[] }) {
               <FormRow
                 label="Mensaje privado"
                 htmlFor="automation-private-message"
-                hint="Mejor enviar el recurso prometido aquí; añade la landing solo como apoyo."
+                description="Mejor enviar el recurso prometido aquí; añade la landing solo como apoyo."
                 required
               >
                 <Textarea
@@ -423,7 +423,7 @@ export function ComposeForm({ available }: { available: SocialPlatform[] }) {
           <Link href="/social">Cancelar</Link>
         </Button>
         <SubmitButton
-          loading={pending || submitted}
+          isPending={pending || submitted}
           isDisabled={!canSubmit || submitted}
           pendingLabel="Guardando…"
         >

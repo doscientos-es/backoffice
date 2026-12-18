@@ -293,7 +293,7 @@ export function EmailComposer({
             pendingLabel="Enviando…"
             successLabel="Email enviado"
           />
-          <SubmitButton pendingLabel="Preparando…" loading={feedback.pending}>
+          <SubmitButton pendingLabel="Preparando…" isPending={feedback.pending}>
             Revisar y enviar
           </SubmitButton>
         </div>
@@ -315,7 +315,7 @@ export function EmailComposer({
         }
         confirmLabel="Sí, enviar email"
         cancelLabel="Volver a revisar"
-        pending={feedback.pending}
+        isPending={feedback.pending}
         onConfirm={() => void handleConfirmSend()}
       />
     </>

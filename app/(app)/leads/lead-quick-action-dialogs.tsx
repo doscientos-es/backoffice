@@ -224,7 +224,7 @@ export function QMeetDialog({
             </div>
             <div className="flex items-center justify-end gap-3">
               <FormFeedback state={feedback.state} pendingLabel="Creando…" />
-              <SubmitButton loading={feedback.pending} pendingLabel="Creando…">
+              <SubmitButton isPending={feedback.pending} pendingLabel="Creando…">
                 Agendar reunión
               </SubmitButton>
             </div>
@@ -266,7 +266,7 @@ export function QMeetDialog({
         }
         confirmLabel={leadEmail ? 'Sí, enviar invitación' : 'Sí, crear reunión'}
         cancelLabel="Volver a revisar"
-        pending={feedback.pending}
+        isPending={feedback.pending}
         onConfirm={() => void handleConfirmSchedule()}
       />
     </>
@@ -385,7 +385,7 @@ export function QMeetNowDialog({
             </div>
             <div className="flex items-center justify-end gap-3">
               <FormFeedback state={feedback.state} pendingLabel="Creando…" />
-              <SubmitButton loading={feedback.pending} pendingLabel="Creando…">
+              <SubmitButton isPending={feedback.pending} pendingLabel="Creando…">
                 Crear y unirse
               </SubmitButton>
             </div>
@@ -414,7 +414,7 @@ export function QMeetNowDialog({
         }
         confirmLabel={leadEmail ? 'Sí, crear y enviar' : 'Sí, crear y abrir Meet'}
         cancelLabel="Volver a revisar"
-        pending={feedback.pending}
+        isPending={feedback.pending}
         onConfirm={() => void handleConfirmCreate()}
       />
     </>
@@ -567,7 +567,7 @@ export function QEmailDialog({ leadId, leadEmail }: { leadId: string; leadEmail:
           </div>
           <div className="flex items-center justify-end gap-3">
             <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
-            <SubmitButton loading={feedback.pending}>Registrar</SubmitButton>
+            <SubmitButton isPending={feedback.pending}>Registrar</SubmitButton>
           </div>
         </form>
       </DialogContent>
@@ -611,7 +611,7 @@ export function QNoteDialog({ leadId }: { leadId: string }) {
           />
           <div className="flex items-center justify-end gap-3">
             <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
-            <SubmitButton loading={feedback.pending}>Guardar nota</SubmitButton>
+            <SubmitButton isPending={feedback.pending}>Guardar nota</SubmitButton>
           </div>
         </form>
       </DialogContent>

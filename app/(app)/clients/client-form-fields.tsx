@@ -116,7 +116,7 @@ export function ClientFormFields({
           label="Nombre"
           htmlFor={`${idPrefix}-name`}
           required
-          hint="Razón social o nombre comercial."
+          description="Razón social o nombre comercial."
         >
           <Input
             id={`${idPrefix}-name`}
@@ -133,7 +133,7 @@ export function ClientFormFields({
         <FormRow
           label="NIF / CIF"
           htmlFor={`${idPrefix}-nif`}
-          hint="Introduce el CIF y pulsa 'Verificar' para buscar en el Registro Mercantil."
+          description="Introduce el CIF y pulsa 'Verificar' para buscar en el Registro Mercantil."
         >
           <NifInput id={`${idPrefix}-nif`} defaultValue={d.nif} onAutofillAction={handleAutofill} />
         </FormRow>
@@ -187,7 +187,7 @@ export function ClientFormFields({
             <FormRow
               label="Alias / Label"
               htmlFor={`${idPrefix}-label`}
-              hint="Nombre corto para listas. Si está vacío se usa la razón social."
+              description="Nombre corto para listas. Si está vacío se usa la razón social."
             >
               <Input
                 id={`${idPrefix}-label`}
@@ -256,7 +256,7 @@ export function ClientFormFields({
           <FormRow
             label="Notas"
             htmlFor={`${idPrefix}-notes`}
-            hint="Información interna, no visible para el cliente."
+            description="Información interna, no visible para el cliente."
           >
             <Textarea
               id={`${idPrefix}-notes`}

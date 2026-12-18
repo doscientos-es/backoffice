@@ -144,7 +144,7 @@ function FileRow({
             }
             confirmLabel="Eliminar"
             destructive
-            pending={pending}
+            isPending={pending}
             onConfirm={onConfirmDelete}
           />
         </>

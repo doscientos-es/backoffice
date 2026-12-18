@@ -55,7 +55,7 @@ export function LeadDeleteDangerZone({ leadId, leadName }: { leadId: string; lea
         description="El lead desaparecerá del pipeline. Esta acción no se puede deshacer desde la interfaz."
         confirmLabel={pending ? 'Eliminando…' : 'Sí, eliminar lead'}
         destructive
-        pending={pending}
+        isPending={pending}
         onConfirm={confirmDelete}
       />
     </>

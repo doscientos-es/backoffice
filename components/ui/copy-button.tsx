@@ -1,7 +1,7 @@
 'use client'
 
+import { useClipboard } from '@doscientos/ui/hooks'
 import { Check, Copy } from 'lucide-react'
-import { useState } from 'react'
 import { sileo } from 'sileo'
 
 import { cn } from '@/lib/utils'
@@ -29,17 +29,13 @@ export function CopyButton({
   showLabel = false,
   className,
 }: CopyButtonProps) {
-  const [copied, setCopied] = useState(false)
+  const { copy, status } = useClipboard({
+    onError: () => sileo.error({ title: 'No se pudo copiar' }),
+  })
+  const copied = status === 'copied'
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      sileo.success({ title: successMessage })
-      setTimeout(() => setCopied(false), 1500)
-    } catch {
-      sileo.error({ title: 'No se pudo copiar' })
-    }
+    if (await copy(text)) sileo.success({ title: successMessage })
   }
 
   return (

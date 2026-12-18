@@ -68,7 +68,7 @@ export function LeadBillingCreateDialog({
           </div>
           <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-border pt-3 sm:flex-row sm:items-center sm:justify-end">
             <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
-            <SubmitButton loading={feedback.pending} pendingLabel="Guardando…">
+            <SubmitButton isPending={feedback.pending} pendingLabel="Guardando…">
               Guardar cambios
             </SubmitButton>
           </div>

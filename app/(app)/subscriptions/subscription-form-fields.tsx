@@ -60,7 +60,7 @@ export function SubscriptionFormFields({ leads, projects, defaults }: Props) {
         label="Lead"
         htmlFor="sub-lead"
         required
-        hint="Solo se muestran leads con datos de facturación."
+        description="Solo se muestran leads con datos de facturación."
       >
         <Select
           id="sub-lead"
@@ -81,7 +81,7 @@ export function SubscriptionFormFields({ leads, projects, defaults }: Props) {
       <FormRow
         label="Proyecto"
         htmlFor="sub-project"
-        hint={
+        description={
           !leadId
             ? 'Selecciona primero un lead.'
             : leadProjects.length === 0

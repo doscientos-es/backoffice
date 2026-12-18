@@ -1,7 +1,7 @@
 'use client'
 
+import { useClipboard } from '@doscientos/ui/hooks'
 import { Check, Share2 } from 'lucide-react'
-import { useState } from 'react'
 import { sileo } from 'sileo'
 
 import { cn } from '@/lib/utils'
@@ -30,23 +30,24 @@ interface CopySummaryButtonProps {
  *   → https://backoffice.example.com/clients/…
  */
 export function CopySummaryButton({ lines, urlPath, label, className }: CopySummaryButtonProps) {
-  const [copied, setCopied] = useState(false)
+  const { copy, status } = useClipboard({
+    onError: () => sileo.error({ title: 'No se pudo copiar' }),
+  })
+  const copied = status === 'copied'
 
   async function handleCopy() {
     const url = `${window.location.origin}${urlPath}`
     const text = [...lines, `→ ${url}`].join('\n')
+    if (!navigator.share) {
+      if (await copy(text)) sileo.success({ title: 'Ficha copiada al portapapeles' })
+      return
+    }
+
     try {
-      if (navigator.share) {
-        await navigator.share({ title: label ?? 'Ficha de Doscientos', text, url })
-        return
-      }
-      await navigator.clipboard.writeText(text)
-      setCopied(true)
-      sileo.success({ title: 'Ficha copiada al portapapeles' })
-      setTimeout(() => setCopied(false), 1500)
+      await navigator.share({ title: label ?? 'Ficha de Doscientos', text, url })
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return
-      sileo.error({ title: 'No se pudo copiar' })
+      sileo.error({ title: 'No se pudo compartir' })
     }
   }
 

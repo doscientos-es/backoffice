@@ -64,7 +64,7 @@ export function ProjectFormFields({
           label="Lead"
           htmlFor={`${idPrefix}-lead_id`}
           required
-          hint="Lead al que pertenece el proyecto. No necesita datos fiscales."
+          description="Lead al que pertenece el proyecto. No necesita datos fiscales."
         >
           <Select id={`${idPrefix}-lead_id`} name="lead_id" required defaultValue={d.lead_id ?? ''}>
             <option value="" disabled>
@@ -88,7 +88,7 @@ export function ProjectFormFields({
             placeholder="Rediseño web 2026"
           />
         </FormRow>
-        <FormRow label="Estado" htmlFor={`${idPrefix}-status`} hint="Puedes cambiarlo más tarde.">
+        <FormRow label="Estado" htmlFor={`${idPrefix}-status`} description="Puedes cambiarlo más tarde.">
           <Select id={`${idPrefix}-status`} name="status" defaultValue={d.status ?? 'planning'}>
             {PROJECT_STATUS_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -111,7 +111,7 @@ export function ProjectFormFields({
       <FormRow
         label="Descripción"
         htmlFor={`${idPrefix}-description`}
-        hint="Resumen del alcance del proyecto."
+        description="Resumen del alcance del proyecto."
       >
         <Textarea
           id={`${idPrefix}-description`}

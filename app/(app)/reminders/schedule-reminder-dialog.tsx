@@ -227,7 +227,7 @@ export function ScheduleReminderDialog({
           </FormRow>
           <div className="flex items-center justify-end gap-3">
             <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
-            <SubmitButton loading={feedback.pending} pendingLabel="Guardando…">
+            <SubmitButton isPending={feedback.pending} pendingLabel="Guardando…">
               Agendar
             </SubmitButton>
           </div>

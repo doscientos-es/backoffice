@@ -63,7 +63,7 @@ export function WebFormFields({
           />
         </FormRow>
 
-        <FormRow label="URL" htmlFor={`${idPrefix}-url`} required hint="URL principal del sitio.">
+        <FormRow label="URL" htmlFor={`${idPrefix}-url`} required description="URL principal del sitio.">
           <Input
             id={`${idPrefix}-url`}
             name="url"
@@ -94,7 +94,7 @@ export function WebFormFields({
         <FormRow
           label="Proyecto"
           htmlFor={`${idPrefix}-project_id`}
-          hint="Opcional. Vincula esta web con un proyecto."
+          description="Opcional. Vincula esta web con un proyecto."
         >
           <Select
             id={`${idPrefix}-project_id`}
@@ -129,7 +129,7 @@ export function WebFormFields({
         <FormRow
           label="URL del hosting"
           htmlFor={`${idPrefix}-hosting_url`}
-          hint="Link al dashboard."
+          description="Link al dashboard."
         >
           <Input
             id={`${idPrefix}-hosting_url`}
@@ -159,7 +159,7 @@ export function WebFormFields({
           />
         </FormRow>
 
-        <FormRow label="Tech stack" htmlFor={`${idPrefix}-tech_stack`} hint="Separado por comas.">
+        <FormRow label="Tech stack" htmlFor={`${idPrefix}-tech_stack`} description="Separado por comas.">
           <Input
             id={`${idPrefix}-tech_stack`}
             name="tech_stack"
@@ -202,7 +202,7 @@ export function WebFormFields({
       <FormRow
         label="Slug de backups"
         htmlFor={`${idPrefix}-backup_slug`}
-        hint="Nombre de carpeta en FileBrowser (ej: optinergia). Dejar vacío si no hay backups."
+        description="Nombre de carpeta en FileBrowser (ej: optinergia). Dejar vacío si no hay backups."
       >
         <Input
           id={`${idPrefix}-backup_slug`}
@@ -266,7 +266,7 @@ export function WebFormFields({
         <FormRow
           label="Contraseña"
           htmlFor={`${idPrefix}-db_pass`}
-          hint={
+          description={
             d.has_db_password
               ? 'Ya hay una contraseña guardada. Déjalo vacío para mantenerla.'
               : 'Se almacenará cifrada.'

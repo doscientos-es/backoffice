@@ -127,7 +127,7 @@ export function TaskEditDialog({ task, members }: Props) {
           <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border pt-3">
             <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
             <SubmitButton
-              loading={feedback.pending}
+              isPending={feedback.pending}
               isDisabled={!isDirty}
               pendingLabel="Guardando…"
             >

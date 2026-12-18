@@ -94,7 +94,7 @@ export function LeadCreateDialog({ trigger, mobileTrigger, onCreated }: Props) {
           </div>
           <div className="flex shrink-0 items-center justify-end gap-3 border-t border-border pt-3">
             <FormFeedback state={feedback.state} pendingLabel="Creando…" />
-            <SubmitButton loading={feedback.pending} pendingLabel="Creando…">
+            <SubmitButton isPending={feedback.pending} pendingLabel="Creando…">
               Crear lead
             </SubmitButton>
           </div>

@@ -92,7 +92,7 @@ export function LeadFormFields({
           <FormRow
             label="Alias / Apodo"
             htmlFor={`${idPrefix}-alias`}
-            hint="Nombre corto para listas. Si está vacío se usa el nombre."
+            description="Nombre corto para listas. Si está vacío se usa el nombre."
           >
             <Input
               id={`${idPrefix}-alias`}
@@ -155,7 +155,7 @@ export function LeadFormFields({
           <FormRow
             label="Tipo de solución"
             htmlFor={`${idPrefix}-solution_type`}
-            hint="Qué quiere desarrollar el cliente."
+            description="Qué quiere desarrollar el cliente."
             className="sm:col-span-2"
           >
             <Select
@@ -175,7 +175,7 @@ export function LeadFormFields({
             <FormRow
               label="Valor estimado (€)"
               htmlFor={`${idPrefix}-estimated_value`}
-              hint="Importe aproximado del proyecto."
+              description="Importe aproximado del proyecto."
             >
               <Input
                 id={`${idPrefix}-estimated_value`}
@@ -193,7 +193,7 @@ export function LeadFormFields({
           <FormRow
             label="Urgencia"
             htmlFor={`${idPrefix}-urgency`}
-            hint="Cuándo necesitan empezar."
+            description="Cuándo necesitan empezar."
           >
             <Select id={`${idPrefix}-urgency`} name="urgency" defaultValue={d.urgency ?? ''}>
               <option value="">— Sin especificar —</option>
@@ -206,7 +206,7 @@ export function LeadFormFields({
           <FormRow
             label="Tamaño de empresa"
             htmlFor={`${idPrefix}-company_size`}
-            hint="Número de empleados del cliente."
+            description="Número de empleados del cliente."
           >
             <Select
               id={`${idPrefix}-company_size`}
@@ -233,7 +233,7 @@ export function LeadFormFields({
             <FormRow
               label="Origen"
               htmlFor={`${idPrefix}-source`}
-              hint="Canal por el que llegó el lead."
+              description="Canal por el que llegó el lead."
             >
               <Select
                 id={`${idPrefix}-source`}
@@ -253,7 +253,7 @@ export function LeadFormFields({
             <FormRow
               label="Responsable"
               htmlFor={`${idPrefix}-assigned_to`}
-              hint="Miembro del equipo que gestiona este lead."
+              description="Miembro del equipo que gestiona este lead."
             >
               <Select
                 id={`${idPrefix}-assigned_to`}
@@ -280,7 +280,7 @@ export function LeadFormFields({
         <FormRow
           label="Notas internas"
           htmlFor={`${idPrefix}-notes`}
-          hint="Contexto, necesidades detectadas, próximos pasos…"
+          description="Contexto, necesidades detectadas, próximos pasos…"
         >
           <Textarea
             id={`${idPrefix}-notes`}

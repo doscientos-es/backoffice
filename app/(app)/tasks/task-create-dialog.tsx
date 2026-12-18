@@ -157,7 +157,7 @@ export function TaskCreateDialog({
             <FormFeedback state={feedback.state} pendingLabel="Creando…" />
             <SubmitButton
               className="min-h-11 w-full sm:w-auto"
-              loading={feedback.pending}
+              isPending={feedback.pending}
               pendingLabel="Creando…"
             >
               Crear tarea

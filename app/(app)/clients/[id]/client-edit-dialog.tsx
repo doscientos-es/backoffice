@@ -146,7 +146,7 @@ export function ClientEditDialog({
             <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
             <SubmitButton
               className="min-h-11 w-full sm:w-auto"
-              loading={feedback.pending}
+              isPending={feedback.pending}
               isDisabled={!isDirty}
               pendingLabel="Guardando…"
             >

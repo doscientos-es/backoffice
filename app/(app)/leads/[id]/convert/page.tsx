@@ -47,7 +47,7 @@ export default async function ConvertLeadPage({ params }: { params: Promise<{ id
                 label="Razón social"
                 htmlFor="name"
                 required
-                hint="Nombre fiscal de la empresa o autónomo."
+                description="Nombre fiscal de la empresa o autónomo."
               >
                 <Input
                   id="name"
@@ -61,7 +61,7 @@ export default async function ConvertLeadPage({ params }: { params: Promise<{ id
               <FormRow
                 label="Alias / Label"
                 htmlFor="alias"
-                hint="Nombre corto para listas. Si está vacío se usa la razón social."
+                description="Nombre corto para listas. Si está vacío se usa la razón social."
               >
                 <Input id="alias" name="alias" maxLength={100} defaultValue={defaultAlias} />
               </FormRow>

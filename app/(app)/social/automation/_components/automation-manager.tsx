@@ -140,7 +140,7 @@ export function AutomationManager({ initialRules }: { initialRules: AutomationRu
             <FormRow
               label="Mensaje privado"
               htmlFor="global-private"
-              hint="Incluye el recurso o enlace relacionado con la publicación."
+              description="Incluye el recurso o enlace relacionado con la publicación."
               required
             >
               <Textarea

@@ -166,7 +166,7 @@ export function ExpenseFormFields({
           label="Proveedor"
           htmlFor={`${idPrefix}-vendor`}
           required
-          hint={autofilled ? 'NIF y categoría rellenados desde un gasto anterior' : undefined}
+          description={autofilled ? 'NIF y categoría rellenados desde un gasto anterior' : undefined}
         >
           <Input
             id={`${idPrefix}-vendor`}
@@ -253,7 +253,7 @@ export function ExpenseFormFields({
 
       {/* ── Defaults (optional, with sensible values) ── */}
       <div className="mt-2 grid gap-5 sm:grid-cols-3">
-        <FormRow label="Categoría" htmlFor={`${idPrefix}-category`} hint="Por defecto: Servicio">
+        <FormRow label="Categoría" htmlFor={`${idPrefix}-category`} description="Por defecto: Servicio">
           <Select
             id={`${idPrefix}-category`}
             name="category"
@@ -267,7 +267,7 @@ export function ExpenseFormFields({
             ))}
           </Select>
         </FormRow>
-        <FormRow label="Estado" htmlFor={`${idPrefix}-status`} hint="Por defecto: Pagado">
+        <FormRow label="Estado" htmlFor={`${idPrefix}-status`} description="Por defecto: Pagado">
           <Select
             id={`${idPrefix}-status`}
             name="status"
@@ -280,7 +280,7 @@ export function ExpenseFormFields({
             ))}
           </Select>
         </FormRow>
-        <FormRow label="IVA %" htmlFor={`${idPrefix}-tax_rate`} hint="Por defecto: 21 %">
+        <FormRow label="IVA %" htmlFor={`${idPrefix}-tax_rate`} description="Por defecto: 21 %">
           <Input
             id={`${idPrefix}-tax_rate`}
             name="tax_rate"

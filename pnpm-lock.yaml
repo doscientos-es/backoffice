@@ -24,8 +24,8 @@ importers:
         specifier: ^3.2.2
         version: 3.2.2(react@19.2.6)
       '@doscientos/ui':
-        specifier: 0.2.1
-        version: 0.2.1(@types/react@19.2.15)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+        specifier: 0.3.20
+        version: 0.3.20(@types/react@19.2.15)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       '@doscientos/verifactu':
         specifier: ^0.1.25
         version: 0.1.25(date-fns@4.3.0)
@@ -478,6 +478,9 @@ packages:
     cpu: [x64]
     os: [win32]
 
+  '@date-fns/tz@1.5.0':
+    resolution: {integrity: sha512-lwYN/vDPeNRULcepoE/LO2Pgx+7/RV+S9ARfbc9lr2DtGkOD7pAiruHvbR1RX3Qyf6ja47EWJDMsNK5vK08DJg==}
+
   '@dnd-kit/accessibility@3.1.1':
     resolution: {integrity: sha512-2P+YgaXF+gRsIihwwY1gCsQSYnu9Zyj2py8kY5fFvUM1qm2WA2u639R6YNVfU4GWr+ZM5mqEsfHZZLoRONbemw==}
     peerDependencies:
@@ -521,8 +524,8 @@ packages:
       vitest:
         optional: true
 
-  '@doscientos/ui@0.2.1':
-    resolution: {integrity: sha512-76Ej3w7kR1ujD2mQLkC4LvEHkAA2Xa5pG8XgdNXe8dIt6BzhzomUKy56LM1+/y2JMiaNx13MONWeSfq9pz+yUQ==}
+  '@doscientos/ui@0.3.20':
+    resolution: {integrity: sha512-/JUgiH9hUJb/V9NHM+uZLX/K0E6rMyjx3TH9XwRQUSZFUdUbvuke3Hv25WAdKcEHBi6PL7IC7R9T6UB2DB7R9w==}
     peerDependencies:
       react: '>=19.0.0'
       react-dom: '>=19.0.0'
@@ -5242,6 +5245,16 @@ packages:
       react: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
       react-dom: ^16.8.0 || ^17.0.0-rc.1 || ^18.0.0 || ^19.0.0-rc.1
 
+  react-day-picker@10.0.2:
+    resolution: {integrity: sha512-QetiKtZWE9Uaw/pM/SYNv6WPYOTRnSJ2puL0GgwkmUFMIwiY0dtjH1W4B7DOVXVNQM0ZOClGpH/heOfBSzWeiA==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      '@types/react': '>=16.8.0'
+      react: '>=16.8.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   react-dom@19.2.6:
     resolution: {integrity: sha512-0prMI+hvBbPjsWnxDLxlCGyM8PN6UuWjEUCYmZhO67xIV9Xasa/r/vDnq+Xyq4Lo27g8QSbO5YzARu0D1Sps3g==}
     peerDependencies:
@@ -6364,6 +6377,8 @@ snapshots:
   '@biomejs/cli-win32-x64@2.5.5':
     optional: true
 
+  '@date-fns/tz@1.5.0': {}
+
   '@dnd-kit/accessibility@3.1.1(react@19.2.6)':
     dependencies:
       react: 19.2.6
@@ -6397,7 +6412,7 @@ snapshots:
       oxlint-tsgolint: 7.0.2001
       vitest: 3.2.4(@types/node@22.19.19)(happy-dom@16.8.1)(jiti@2.7.0)(lightningcss@1.32.0)(msw@2.14.6(@types/node@22.19.19)(typescript@5.9.3))(tsx@4.22.4)(yaml@2.9.1)
 
-  '@doscientos/ui@0.2.1(@types/react@19.2.15)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
+  '@doscientos/ui@0.3.20(@types/react@19.2.15)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)':
     dependencies:
       '@tanstack/react-table': 9.3.1(@types/react@19.2.15)(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
       class-variance-authority: 0.7.1
@@ -6405,6 +6420,7 @@ snapshots:
       lucide-react: 1.33.0(react@19.2.6)
       react: 19.2.6
       react-aria-components: 1.22.1(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
+      react-day-picker: 10.0.2(@types/react@19.2.15)(react@19.2.6)
       react-dom: 19.2.6(react@19.2.6)
       sileo: 0.1.5(react-dom@19.2.6(react@19.2.6))(react@19.2.6)
     transitivePeerDependencies:
@@ -10868,6 +10884,14 @@ snapshots:
       react-dom: 19.2.6(react@19.2.6)
       react-stately: 3.51.0(react@19.2.6)
       use-sync-external-store: 1.6.0(react@19.2.6)
+
+  react-day-picker@10.0.2(@types/react@19.2.15)(react@19.2.6):
+    dependencies:
+      '@date-fns/tz': 1.5.0
+      date-fns: 4.3.0
+      react: 19.2.6
+    optionalDependencies:
+      '@types/react': 19.2.15
 
   react-dom@19.2.6(react@19.2.6):
     dependencies:

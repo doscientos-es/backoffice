@@ -193,7 +193,7 @@ export function RecoveryActions({ lead, aiEnabled }: { lead: RecoveryLead; aiEna
           </>
         }
         confirmLabel="Sí, quitar"
-        pending={isPending}
+        isPending={isPending}
         onConfirm={confirmArchive}
       />
     </div>

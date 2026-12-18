@@ -234,7 +234,7 @@ async function EmailMarketingContent({
                         />
                         <SubmitButton
                           variant={sequence.status === 'active' ? 'outline' : 'default'}
-                          loadingLabel={sequence.status === 'active' ? 'Pausando…' : 'Activando…'}
+                          pendingLabel={sequence.status === 'active' ? 'Pausando…' : 'Activando…'}
                         >
                           {sequence.status === 'active' ? 'Pausar secuencia' : 'Activar secuencia'}
                         </SubmitButton>
@@ -354,7 +354,7 @@ async function EmailMarketingContent({
                                 className="self-start"
                               >
                                 <input type="hidden" name="id" value={step.id} />
-                                <SubmitButton variant="outline" loadingLabel="Reintentando…">
+                                <SubmitButton variant="outline" pendingLabel="Reintentando…">
                                   Reintentar fallidos
                                 </SubmitButton>
                               </ActionForm>
@@ -419,7 +419,7 @@ async function EmailMarketingContent({
                           </span>
                         </label>
                         <div className="flex flex-wrap gap-2">
-                          <SubmitButton loadingLabel="Guardando…">
+                          <SubmitButton pendingLabel="Guardando…">
                             Guardar email planificado
                           </SubmitButton>
                           <TestEmailButton />

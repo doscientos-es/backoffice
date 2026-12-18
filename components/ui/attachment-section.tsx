@@ -776,7 +776,7 @@ export function AttachmentSection({
         description={`Se quitarán ${storedDeleteCount} ${storedDeleteCount === 1 ? 'archivo subido' : 'archivos subidos'} y ${driveDeleteCount} ${driveDeleteCount === 1 ? 'enlace' : 'enlaces'} de Google Drive. Se intentará eliminar los archivos subidos; esta acción no se puede deshacer.${entityType === 'lead' || entityType === 'client' ? ' La lista puede incluir adjuntos compartidos entre la oportunidad y el cliente.' : ''}${driveDeleteCount ? ' Los archivos originales de Google Drive no se eliminarán; solo se quitarán sus enlaces.' : ''}`}
         confirmLabel={deletingAll ? 'Eliminando…' : 'Eliminar todos'}
         destructive
-        pending={deletingAll}
+        isPending={deletingAll}
         onConfirm={() => void removeAllAttachments()}
       />
       <Dialog open={driveDialogOpen} onOpenChange={setDriveDialogOpen}>
@@ -789,7 +789,7 @@ export function AttachmentSection({
                 el original sigue editándose en Drive.
               </DialogDescription>
             </DialogHeader>
-            <FormRow label="Enlace de Drive" htmlFor="drive-url" error={driveError} required>
+            <FormRow label="Enlace de Drive" htmlFor="drive-url" errorMessage={driveError} required>
               <Input
                 id="drive-url"
                 type="url"

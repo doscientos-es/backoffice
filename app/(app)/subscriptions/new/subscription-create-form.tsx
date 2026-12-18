@@ -30,7 +30,7 @@ export function SubscriptionCreateForm({
       <SubscriptionFormFields leads={leads} projects={projects} />
       <div className="flex items-center justify-end gap-3">
         <FormFeedback state={state} />
-        <SubmitButton loading={pending}>Crear suscripción</SubmitButton>
+        <SubmitButton isPending={pending}>Crear suscripción</SubmitButton>
       </div>
     </form>
   )

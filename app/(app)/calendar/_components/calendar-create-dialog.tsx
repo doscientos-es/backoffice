@@ -605,7 +605,7 @@ export function CalendarCreateDialog({
         }
         confirmLabel={selectedContact?.email ? 'Crear y enviar invitación' : 'Crear reunión'}
         cancelLabel="Volver a revisar"
-        pending={isPending}
+        isPending={isPending}
         onConfirm={confirmCreateMeeting}
       />
     </Dialog>

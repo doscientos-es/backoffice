@@ -221,7 +221,7 @@ export function CompanyForm({
       </div>
       <div className="flex items-center justify-end gap-3 border-t border-border pt-4">
         <FormFeedback state={feedback.state} successLabel="Empresa guardada" />
-        <SubmitButton pendingLabel="Guardando…" loading={feedback.pending}>
+        <SubmitButton pendingLabel="Guardando…" isPending={feedback.pending}>
           Guardar empresa
         </SubmitButton>
       </div>

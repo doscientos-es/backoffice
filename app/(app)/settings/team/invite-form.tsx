@@ -129,7 +129,7 @@ export function InviteForm({ actorRole }: Props) {
           pendingLabel="Enviando…"
           successLabel="Invitación enviada"
         />
-        <SubmitButton pendingLabel="Enviando…" loading={feedback.pending}>
+        <SubmitButton pendingLabel="Enviando…" isPending={feedback.pending}>
           Enviar invitación
         </SubmitButton>
       </div>

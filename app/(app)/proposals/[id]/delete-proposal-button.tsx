@@ -107,7 +107,7 @@ export function ProposalMoreActions({
         description="Se registrará como rechazada por el cliente y se guardará la fecha de respuesta. Podrás reabrirla después si fuera necesario."
         confirmLabel={rejecting ? 'Rechazando…' : 'Rechazar propuesta'}
         destructive
-        pending={rejecting}
+        isPending={rejecting}
         onConfirm={onReject}
       />
     </>

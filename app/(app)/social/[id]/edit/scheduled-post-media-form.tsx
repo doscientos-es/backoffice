@@ -63,7 +63,7 @@ export function ScheduledPostForm({
           <FormRow
             label="Texto"
             htmlFor="caption"
-            hint="Se aplicará como copy común de la publicación."
+            description="Se aplicará como copy común de la publicación."
           >
             <div className="flex flex-col gap-1.5">
               <Textarea
@@ -80,7 +80,7 @@ export function ScheduledPostForm({
               </span>
             </div>
           </FormRow>
-          <FormRow label="Imagen" htmlFor="media" hint="Imágenes o vídeo. Máximo 10 archivos.">
+          <FormRow label="Imagen" htmlFor="media" description="Imágenes o vídeo. Máximo 10 archivos.">
             <div id="media">
               <MediaPicker value={media} onChange={setMedia} disabled={pending} />
             </div>
@@ -103,7 +103,7 @@ export function ScheduledPostForm({
         <Button asChild variant="ghost" size="sm">
           <Link href={`/social/${postId}`}>Cancelar</Link>
         </Button>
-        <SubmitButton loading={pending} pendingLabel="Guardando…">
+        <SubmitButton isPending={pending} pendingLabel="Guardando…">
           Guardar cambios
         </SubmitButton>
       </div>
