@@ -1,4 +1,8 @@
+import { Plug } from 'lucide-react'
+import Link from 'next/link'
+
 import { PageHeader } from '@/components/layout/page-header'
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { requireUser } from '@/lib/auth'
 import { HandwrittenSignatureSchema } from '@/lib/proposals/handwritten-signature'
@@ -23,6 +27,16 @@ export default async function ProfileSettingsPage() {
       <PageHeader
         title="Perfil"
         description="Datos personales, alias de remitente y firma auto-generada."
+        actions={
+          user.role === 'owner' && (
+            <Button asChild variant="outline" className="min-h-10">
+              <Link href="/settings/profile/assistants">
+                <Plug aria-hidden="true" className="size-4" />
+                Conectar asistente
+              </Link>
+            </Button>
+          )
+        }
       />
       <Card>
         <CardContent className="pt-6">
