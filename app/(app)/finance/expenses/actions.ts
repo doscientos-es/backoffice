@@ -4,14 +4,39 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 
 import { defineAction } from '@/lib/actions/define-action'
+import { requirePermission } from '@/lib/auth'
 import { VersionConflictError } from '@/lib/concurrency/version-conflict'
 import { computeExpenseTotals } from '@/lib/finance'
+import {
+  getExpenseDetail,
+  getExpenseTeamMembers,
+  getExpenseVendorSuggestions,
+} from '@/lib/finance/queries'
 import { scopedLogger } from '@/lib/logger'
 import { uuidIdInput } from '@/lib/schemas/common'
 import { ExpenseInput, type ExpenseInputType, UpdateExpenseInput } from '@/lib/schemas/expense'
 import { createServerClient } from '@/lib/supabase/server'
 
 const log = scopedLogger('expenses.actions')
+
+/** Only load the editor and its private fields after an explicit edit request. */
+export async function loadExpenseEditor(id: string) {
+  await requirePermission('finance.write')
+  const parsed = uuidIdInput.safeParse({ id })
+  if (!parsed.success) return null
+  const [detail, teamMembers, vendorSuggestions] = await Promise.all([
+    getExpenseDetail(parsed.data.id),
+    getExpenseTeamMembers(),
+    getExpenseVendorSuggestions(),
+  ])
+  if (!detail) return null
+  return {
+    expense: detail.expense,
+    projects: detail.projectOptions,
+    teamMembers,
+    vendorSuggestions,
+  }
+}
 
 /**
  * Maps a validated expense input to the `expenses` table row shape, deriving

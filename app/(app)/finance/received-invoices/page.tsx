@@ -4,8 +4,16 @@ import Link from 'next/link'
 import { ListPage } from '@/components/layout/list-page'
 import { Button } from '@/components/ui/button'
 import { requirePagePermission } from '@/lib/auth'
+import { formatAmount, groupAmounts } from '@/lib/finance/list-totals'
+import { readList } from '@/lib/supabase/read-list'
 import { createServerClient } from '@/lib/supabase/server'
-import { formatDate, formatEUR } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
+import {
+  parseEnumParam,
+  parsePage,
+  parseSortParam,
+  parseStringParam,
+} from '@/lib/utils/search-params'
 
 export const metadata = { title: 'Facturas recibidas · doscientos' }
 export const dynamic = 'force-dynamic'
@@ -22,23 +30,74 @@ type ReceivedInvoice = {
     invoice_reference: string | null
     expense_date: string
     total: number | null
+    currency: string | null
   } | null
 }
 
-export default async function ReceivedInvoicesPage() {
-  await requirePagePermission('finance.read')
+const PAGE_SIZE = 25
+
+export default async function ReceivedInvoicesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const [sp] = await Promise.all([searchParams, requirePagePermission('finance.read')])
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('attachments')
-    .select(
-      'id, name, created_at, source, web_view_link, expenses!expense_id(id, vendor, invoice_reference, expense_date, total)',
+  const { data, error } = await readList<ReceivedInvoice>((from, to) =>
+    supabase
+      .from('attachments')
+      .select(
+        'id, name, created_at, source, web_view_link, expenses!expense_id!inner(id, vendor, invoice_reference, expense_date, total, currency)',
+        { count: 'exact' },
+      )
+      .not('expense_id', 'is', null)
+      .is('deleted_at', null)
+      .is('expenses.deleted_at', null)
+      .order('created_at', { ascending: false })
+      .order('id')
+      .range(from, to)
+      .overrideTypes<ReceivedInvoice[], { merge: false }>(),
+  )
+  const q = parseStringParam(sp, 'q').toLocaleLowerCase('es')
+  const source = parseEnumParam(sp, 'source', ['storage', 'drive'])
+  const { sort, dir } = parseSortParam(
+    sp,
+    ['name', 'vendor', 'date', 'total', 'created_at'],
+    'created_at',
+    'desc',
+  )
+  const page = parsePage(sp)
+  const collator = new Intl.Collator('es', { numeric: true, sensitivity: 'base' })
+  const invoices = (data ?? [])
+    .filter(
+      ({ expenses, name, source: origin }) =>
+        (!source || (origin ?? 'storage') === source) &&
+        (!q ||
+          [name, expenses?.invoice_reference, expenses?.vendor].some((v) =>
+            v?.toLocaleLowerCase('es').includes(q),
+          )),
     )
-    .not('expense_id', 'is', null)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false })
+    .sort((a, b) => {
+      let order = 0
+      if (sort === 'total') order = Number(a.expenses?.total) - Number(b.expenses?.total)
+      if (sort === 'name') order = collator.compare(a.name, b.name)
+      if (sort === 'vendor')
+        order = collator.compare(a.expenses?.vendor ?? '', b.expenses?.vendor ?? '')
+      if (sort === 'date')
+        order = collator.compare(a.expenses?.expense_date ?? '', b.expenses?.expense_date ?? '')
+      if (sort === 'created_at') order = collator.compare(a.created_at, b.created_at)
+      return dir === 'asc' ? order : -order
+    })
 
-  const invoices = (data ?? []) as unknown as ReceivedInvoice[]
-
+  // A single expense may have both a receipt and its invoice attached.
+  const expenses = new Map(
+    invoices.flatMap((row) => (row.expenses ? [[row.expenses.id, row.expenses] as const] : [])),
+  )
+  const totals = groupAmounts(
+    [...expenses.values()],
+    (expense) => expense.currency ?? 'EUR',
+    (expense) => expense.total,
+  )
   return (
     <ListPage
       title="Facturas recibidas"
@@ -46,16 +105,34 @@ export default async function ReceivedInvoicesPage() {
       breadcrumbs={[{ label: 'Finanzas', href: '/finance' }, { label: 'Facturas recibidas' }]}
       empty="Aún no hay facturas ni justificantes adjuntos a gastos."
       error={error?.message}
+      searchKey="q"
+      searchPlaceholder="Archivo, proveedor o nº de factura…"
+      filters={[
+        {
+          key: 'source',
+          label: 'Origen',
+          options: [
+            { value: 'storage', label: 'Archivo subido' },
+            { value: 'drive', label: 'Google Drive' },
+          ],
+        },
+      ]}
+      pagination={{ page, pageSize: PAGE_SIZE, total: invoices.length }}
+      sortState={{ sort, dir }}
+      totals={totals.map(({ key, total }) => ({
+        label: totals.length > 1 ? `Gastos únicos · ${key}` : 'Total de gastos únicos',
+        values: { total: formatAmount(total, key) },
+      }))}
       columns={[
-        { key: 'archivo', label: 'Archivo' },
-        { key: 'proveedor', label: 'Proveedor' },
+        { key: 'archivo', label: 'Archivo', sortKey: 'name' },
+        { key: 'proveedor', label: 'Proveedor', sortKey: 'vendor' },
         { key: 'n_factura', label: 'Nº factura' },
-        { key: 'fecha_gasto', label: 'Fecha gasto' },
-        { key: 'total', label: 'Total', align: 'right' },
+        { key: 'fecha_gasto', label: 'Fecha gasto', sortKey: 'date' },
+        { key: 'total', label: 'Total', align: 'right', sortKey: 'total' },
         { key: 'actions', label: '', align: 'right' },
       ]}
 
-      rows={invoices.map((invoice) => {
+      rows={invoices.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE).map((invoice) => {
         const expense = invoice.expenses
         return {
           id: invoice.id,
@@ -75,7 +152,7 @@ export default async function ReceivedInvoicesPage() {
             total: {
               content: (
                 <span key="total" className="tabular-nums">
-                  {expense ? formatEUR(Number(expense.total ?? 0)) : '—'}
+                  {expense ? formatAmount(expense.total, expense.currency ?? 'EUR') : '—'}
                 </span>
               ),
             },
@@ -95,6 +172,7 @@ export default async function ReceivedInvoicesPage() {
                 ) : (
                   <Button key="download" asChild variant="ghost" size="icon" className="size-7">
                     <Link
+                      prefetch={false}
                       href={`/api/documents/${invoice.id}/download`}
                       target="_blank"
                       aria-label="Descargar factura"

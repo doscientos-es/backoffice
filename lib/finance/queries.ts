@@ -2,7 +2,14 @@ import { cache } from 'react'
 
 import { scopedLogger } from '@/lib/logger'
 import { notDeleted } from '@/lib/supabase/filters'
+import { matchingRows, readList } from '@/lib/supabase/read-list'
 import { createServerClient } from '@/lib/supabase/server'
+import {
+  parseEnumParam,
+  parsePage,
+  parseSortParam,
+  parseStringParam,
+} from '@/lib/utils/search-params'
 
 import {
   buildMonthlySeries,
@@ -15,8 +22,10 @@ import {
   type MonthlyPoint,
   profitMargin,
 } from './helpers'
+import { sumMoney } from './list-totals'
 import {
   EXPENSE_LIST_PAGE_SIZE,
+  EXPENSE_SORT_COLUMNS,
   type ExpenseDetailResult,
   type ExpenseListParams,
   type ExpenseListResult,
@@ -314,120 +323,90 @@ export async function getFinanceDetails(since: string, until: string): Promise<F
   }
 }
 
-export function parseExpenseListSearchParams(sp: {
-  year?: string
-  category?: string
-  status?: string
-  q?: string
-  page?: string
-}): { params: ExpenseListParams; rawYear: string | null } {
-  const rawYear = sp.year ?? null
-  const category = (EXPENSE_CATEGORIES as readonly string[]).includes(sp.category ?? '')
-    ? (sp.category as ExpenseCategory)
-    : null
-  const status = (EXPENSE_STATUSES as readonly string[]).includes(sp.status ?? '')
-    ? (sp.status as ExpenseStatus)
-    : null
-  const q = (sp.q ?? '').trim()
-  const page = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1)
-  return { params: { year: rawYear, category, status, q, page }, rawYear }
+export function parseExpenseListSearchParams(
+  sp: Record<string, string | string[] | undefined>,
+): ExpenseListParams {
+  const year = parseStringParam(sp, 'year')
+  return {
+    year: /^[1-9]\d{3}$/.test(year) ? year : null,
+    category: parseEnumParam(sp, 'category', EXPENSE_CATEGORIES) ?? null,
+    status: parseEnumParam(sp, 'status', EXPENSE_STATUSES) ?? null,
+    q: parseStringParam(sp, 'q'),
+    page: parsePage(sp),
+    ...parseSortParam(sp, EXPENSE_SORT_COLUMNS, 'expense_date', 'desc'),
+  }
 }
 
 export async function getExpensesPage(params: ExpenseListParams): Promise<ExpenseListResult> {
   const supabase = await createServerClient()
-
-  const { data: yearRows, error: yearErr } = await notDeleted(
-    supabase.from('expenses').select('expense_date'),
-  )
-    .order('expense_date', { ascending: false })
-    .limit(500)
-
-  if (yearErr) log.error({ err: yearErr.message }, 'expenses_years_failed')
-
-  const years = Array.from(
-    new Set(
-      (yearRows ?? [])
-        .map((r) => (r.expense_date as string | null)?.slice(0, 4))
-        .filter((y): y is string => Boolean(y)),
-    ),
-  )
-  if (years.length === 0) years.push(String(new Date().getFullYear()))
-
-  const year = params.year && years.includes(params.year) ? params.year : null
-  const { category, status, q, page } = params
+  const { category, status, q, page, year, sort, dir } = params
   const from = (page - 1) * EXPENSE_LIST_PAGE_SIZE
-  const to = from + EXPENSE_LIST_PAGE_SIZE - 1
 
-  let pageQuery = notDeleted(
-    supabase
-      .from('expenses')
-      .select(
-        'id, version, vendor, category, status, total, expense_date, recurrence, description, due_date, paid_at, currency, subtotal, tax_rate, vendor_nif, invoice_reference, project_id, notes, payment_source, paid_by_member_id',
-        { count: 'exact' },
-      ),
-  )
-  let totalsQuery = notDeleted(supabase.from('expenses').select('total'))
-
-  if (year) {
-    pageQuery = pageQuery.gte('expense_date', `${year}-01-01`).lte('expense_date', `${year}-12-31`)
-    totalsQuery = totalsQuery
-      .gte('expense_date', `${year}-01-01`)
-      .lte('expense_date', `${year}-12-31`)
-  }
-  if (category) {
-    pageQuery = pageQuery.eq('category', category)
-    totalsQuery = totalsQuery.eq('category', category)
-  }
-  if (status) {
-    pageQuery = pageQuery.eq('status', status)
-    totalsQuery = totalsQuery.eq('status', status)
-  }
-  if (q.length > 0) {
-    const pattern = `%${escapeIlike(q)}%`
-    pageQuery = pageQuery.ilike('vendor', pattern)
-    totalsQuery = totalsQuery.ilike('vendor', pattern)
+  function filtered<T extends string>(fields: T) {
+    let query = notDeleted(supabase.from('expenses').select(fields, { count: 'exact' }))
+    if (year)
+      query = query.gte('expense_date', `${year}-01-01`).lte('expense_date', `${year}-12-31`)
+    if (category) query = query.eq('category', category)
+    if (status) query = query.eq('status', status)
+    if (q) query = query.ilike('vendor', `%${escapeIlike(q)}%`)
+    return query
   }
 
-  const [{ data, error, count }, { data: totalsRows, error: totalsErr }] = await Promise.all([
-    pageQuery.order('expense_date', { ascending: false }).range(from, to),
-    totalsQuery,
+  const [pageResult, yearResult] = await Promise.all([
+    filtered(
+      'id, vendor, category, status, total, expense_date, currency, subtotal, tax_amount, payment_source, paid_by_member_id',
+    )
+      .order(sort, { ascending: dir === 'asc', nullsFirst: false })
+      .order('id')
+      .range(from, from + EXPENSE_LIST_PAGE_SIZE - 1),
+    readList((start, end) =>
+      notDeleted(supabase.from('expenses').select('expense_date', { count: 'exact' }))
+        .order('expense_date', { ascending: false })
+        .order('id')
+        .range(start, end),
+    ),
   ])
 
-  if (error) log.error({ err: error.message }, 'expenses_page_failed')
-  if (totalsErr) log.error({ err: totalsErr.message }, 'expenses_totals_failed')
+  if (pageResult.error) log.error({ err: pageResult.error.message }, 'expenses_page_failed')
+  if (yearResult.error) log.error({ err: yearResult.error.message }, 'expenses_years_failed')
+  const years = new Set((yearResult.data ?? []).map((r) => String(r.expense_date).slice(0, 4)))
+  if (year) years.add(year)
+  if (!years.size) years.add(String(new Date().getFullYear()))
 
-  const total = (totalsRows ?? []).reduce(
-    (a, r) => a + Number((r as { total: number | null }).total ?? 0),
-    0,
+  type Amounts = {
+    currency: string | null
+    subtotal: number | null
+    tax_amount: number | null
+    total: number | null
+  }
+  const amounts = await matchingRows<Amounts>(pageResult, (start, end) =>
+    filtered('currency, subtotal, tax_amount, total').order('id').range(start, end),
   )
+  const groups = new Map<string, Amounts[]>()
+  for (const row of amounts ?? []) {
+    const currency = row.currency ?? 'EUR'
+    const items = groups.get(currency) ?? []
+    items.push(row)
+    groups.set(currency, items)
+  }
 
   return {
-    expenses: (data ?? []).map((e) => ({
-      id: e.id as string,
-      version: Number(e.version),
-      vendor: e.vendor as string,
-      category: e.category as ExpenseCategory,
-      status: e.status as ExpenseStatus,
-      total: Number(e.total ?? 0),
-      expense_date: e.expense_date as string,
-      recurrence: e.recurrence as ExpenseRecurrence,
-      description: (e.description as string | null) ?? null,
-      due_date: (e.due_date as string | null) ?? null,
-      paid_at: (e.paid_at as string | null) ?? null,
-      currency: (e.currency as string | null) ?? 'EUR',
-      subtotal: Number(e.subtotal ?? 0),
-      tax_rate: Number(e.tax_rate ?? 0),
-      vendor_nif: (e.vendor_nif as string | null) ?? null,
-      invoice_reference: (e.invoice_reference as string | null) ?? null,
-      project_id: (e.project_id as string | null) ?? null,
-      notes: (e.notes as string | null) ?? null,
-      payment_source: ((e.payment_source as string | null) ?? 'company') as ExpensePaymentSource,
-      paid_by_member_id: (e.paid_by_member_id as string | null) ?? null,
+    expenses: (pageResult.data ?? []).map((e) => ({
+      ...e,
+      currency: e.currency ?? 'EUR',
+      payment_source: e.payment_source ?? 'company',
     })),
-    count: count ?? 0,
-    total,
-    years,
-    error: error?.message ?? null,
+    count: pageResult.count ?? 0,
+    totals: amounts
+      ? Array.from(groups, ([currency, rows]) => ({
+          currency,
+          subtotal: sumMoney(rows, (r) => r.subtotal),
+          tax: sumMoney(rows, (r) => r.tax_amount),
+          total: sumMoney(rows, (r) => r.total),
+        }))
+      : null,
+    years: [...years].sort().reverse(),
+    error: pageResult.error?.message ?? null,
   }
 }
 

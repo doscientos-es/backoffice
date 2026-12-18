@@ -3,12 +3,9 @@ import Link from 'next/link'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { requireUser } from '@/lib/auth'
 import { EXPENSE_CATEGORY_LABELS } from '@/lib/finance'
-import {
-  getExpenseProjectOptions,
-  getExpenseTeamMembers,
-  getExpenseVendorSuggestions,
-  getFinanceDetails,
-} from '@/lib/finance/queries'
+import { formatAmount } from '@/lib/finance/list-totals'
+import { getFinanceDetails } from '@/lib/finance/queries'
+import { can } from '@/lib/permissions'
 import { formatDate, formatEUR } from '@/lib/utils'
 
 import { ExpenseListActions } from '../expenses/_components/expense-list-actions'
@@ -18,19 +15,9 @@ type Props = { since: string; until: string; rangeLabel: string }
 
 export async function FinanceDetails({ since, until, rangeLabel }: Props) {
   const user = await requireUser()
-  const [
-    { topCategories, recentExpenses, recentInvoices, memberContributions },
-    projects,
-    teamMembers,
-    vendorSuggestions,
-  ] = await Promise.all([
-    getFinanceDetails(since, until),
-    getExpenseProjectOptions(),
-    getExpenseTeamMembers(),
-    getExpenseVendorSuggestions(),
-  ])
-
-  const canEdit = user.role !== 'viewer'
+  const { topCategories, recentExpenses, recentInvoices, memberContributions } =
+    await getFinanceDetails(since, until)
+  const canEdit = can(user.role, 'finance.write')
   const canDelete = user.role === 'owner' || user.role === 'admin'
 
   const categorySlices = topCategories.map(([cat, total]) => ({
@@ -117,15 +104,9 @@ export async function FinanceDetails({ since, until, rangeLabel }: Props) {
                   </Link>
                   <div className="flex items-center gap-2">
                     {canEdit ? (
-                      <ExpenseListActions
-                        expense={e}
-                        projects={projects}
-                        teamMembers={teamMembers}
-                        vendorSuggestions={vendorSuggestions}
-                        canDelete={canDelete}
-                      />
+                      <ExpenseListActions id={e.id} vendor={e.vendor} canDelete={canDelete} />
                     ) : null}
-                    <span className="tabular-nums">{formatEUR(e.total)}</span>
+                    <span className="tabular-nums">{formatAmount(e.total, e.currency)}</span>
                   </div>
                 </li>
               ))}

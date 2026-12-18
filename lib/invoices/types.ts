@@ -73,6 +73,7 @@ export type InvoiceListParams = {
 export type InvoiceListResult = {
   data: InvoiceListItem[]
   count: number
+  filteredTotal: number | null
   stats: InvoiceStats
   error: string | null
 }

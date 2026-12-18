@@ -76,7 +76,19 @@ export type VendorSuggestion = {
   payment_source: ExpensePaymentSource
 }
 
+export const EXPENSE_SORT_COLUMNS = [
+  'vendor',
+  'expense_date',
+  'category',
+  'status',
+  'subtotal',
+  'tax_amount',
+  'total',
+] as const
+
 export type ExpenseListParams = {
+  sort: string
+  dir: 'asc' | 'desc'
   year: string | null
   category: ExpenseCategory | null
   status: ExpenseStatus | null
@@ -85,9 +97,30 @@ export type ExpenseListParams = {
 }
 
 export type ExpenseListResult = {
-  expenses: ExpenseListItem[]
+  expenses: Array<
+    Pick<
+      ExpenseListItem,
+      | 'id'
+      | 'vendor'
+      | 'expense_date'
+      | 'currency'
+      | 'category'
+      | 'status'
+      | 'payment_source'
+      | 'paid_by_member_id'
+    > & {
+      subtotal: number | null
+      tax_amount: number | null
+      total: number | null
+    }
+  >
   count: number
-  total: number
+  totals: Array<{
+    currency: string
+    subtotal: number | null
+    tax: number | null
+    total: number | null
+  }> | null
   years: string[]
   error: string | null
 }
