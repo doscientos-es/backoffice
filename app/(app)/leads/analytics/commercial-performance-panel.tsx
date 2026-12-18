@@ -3,16 +3,9 @@
 import { Download } from 'lucide-react'
 import Link from 'next/link'
 
+import { RecordTable } from '@/components/layout/record-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import {
   type CommercialPerformance,
   type DurationSummary,
@@ -176,38 +169,48 @@ export function CommercialPerformancePanel({
           <CardTitle>Tiempos comerciales</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Tramo</TableHead>
-                <TableHead>Media</TableHead>
-                <TableHead>Mediana</TableHead>
-                <TableHead>P90</TableHead>
-                <TableHead>Muestras válidas</TableHead>
-                <TableHead>Sin fechas / inválidas</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {TIMINGS.map(({ key, label, definition }) => {
-                const timing = p.timing[key]
-                return (
-                  <TableRow key={key}>
-                    <TableCell>
-                      <p className="font-medium">{label}</p>
-                      <p className="text-xs text-muted-foreground">{definition}</p>
-                    </TableCell>
-                    <TableCell>{formatDuration(timing.meanHours)}</TableCell>
-                    <TableCell>{formatDuration(timing.medianHours)}</TableCell>
-                    <TableCell>{formatDuration(timing.p90Hours)}</TableCell>
-                    <TableCell>{timing.count}</TableCell>
-                    <TableCell>
-                      {timing.missing} / {timing.invalid}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
+          <RecordTable
+            title="Tiempos comerciales"
+            view="sales-times"
+            placeholder="Buscar tramo…"
+            columns={[
+              { key: 'stage', label: 'Tramo', filter: true, minWidth: '14rem' },
+              { key: 'mean', label: 'Media', align: 'right' },
+              { key: 'median', label: 'Mediana', align: 'right' },
+              { key: 'p90', label: 'P90', align: 'right' },
+              { key: 'count', label: 'Muestras válidas', format: 'number', total: 'sum' },
+              { key: 'missing', label: 'Sin fechas', format: 'number', total: 'sum' },
+              { key: 'invalid', label: 'Inválidas', format: 'number', total: 'sum' },
+            ]}
+            totalLabel="Total de muestras"
+            rows={TIMINGS.map(({ key, label, definition }) => {
+              const timing = p.timing[key]
+              return {
+                id: key,
+                cells: {
+                  stage: {
+                    value: label,
+                    search: definition,
+                    content: (
+                      <div>
+                        <p className="font-medium">{label}</p>
+                        <p className="text-xs text-muted-foreground">{definition}</p>
+                      </div>
+                    ),
+                  },
+                  mean: { value: timing.meanHours, content: formatDuration(timing.meanHours) },
+                  median: {
+                    value: timing.medianHours,
+                    content: formatDuration(timing.medianHours),
+                  },
+                  p90: { value: timing.p90Hours, content: formatDuration(timing.p90Hours) },
+                  count: timing.count,
+                  missing: timing.missing,
+                  invalid: timing.invalid,
+                },
+              }
+            })}
+          />
           <p className="mt-3 text-xs text-muted-foreground">
             Horas y días naturales, no laborables. Mediana = caso central; P90 = tiempo que no
             supera el 90 % de las muestras. Las fechas ausentes, futuras o invertidas no cuentan
@@ -221,74 +224,79 @@ export function CommercialPerformancePanel({
       </Card>
       <Card>
         <CardHeader>
-          <CardTitle>Marcador comercial · base para gamificación</CardTitle>
+          <CardTitle>Resultados por responsable</CardTitle>
         </CardHeader>
         <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Responsable / autor</TableHead>
-                <TableHead>Leads / ganados</TableHead>
-                <TableHead>Conversión</TableHead>
-                <TableHead>Enviadas / aceptadas</TableHead>
-                {canSeePrices ? <TableHead>Valor aceptado</TableHead> : null}
-                <TableHead>Primer contacto</TableHead>
-                <TableHead>Preparación</TableHead>
-                <TableHead>Aceptación</TableHead>
-                <TableHead>Seguimiento</TableHead>
-                <TableHead>Llamadas / emails / reuniones</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {p.byMember.map((member) => (
-                <TableRow key={member.id ?? 'unassigned'}>
-                  <TableCell>
-                    <span className="font-medium">{member.name}</span>
-                  </TableCell>
-                  <TableCell>
-                    {member.leads} / {member.won}
-                  </TableCell>
-                  <TableCell>{percentage(member.conversionRate)}</TableCell>
-                  <TableCell>
-                    {member.sent} / {member.accepted}
-                  </TableCell>
-                  {canSeePrices ? (
-                    <TableCell>
-                      {member.acceptedValue === null
-                        ? 'Sin datos'
-                        : formatEUR(member.acceptedValue)}
-                    </TableCell>
-                  ) : null}
-                  <TableCell>
-                    <SampleMedian value={member.firstContact} />
-                  </TableCell>
-                  <TableCell>
-                    <SampleMedian value={member.preparation} />
-                  </TableCell>
-                  <TableCell>
-                    <SampleMedian value={member.acceptance} />
-                  </TableCell>
-                  <TableCell>
-                    {member.covered} / {member.active} activos
-                  </TableCell>
-                  <TableCell>
-                    {member.calls} / {member.emails} / {member.meetings}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          {p.byMember.length === 0 ? (
-            <p className="py-4 text-sm text-muted-foreground">
-              Sin actividad comercial en esta cohorte.
-            </p>
-          ) : null}
+          <RecordTable
+            title="Resultados por responsable"
+            view="sales-people"
+            placeholder="Buscar responsable…"
+            empty="Sin actividad comercial en esta cohorte."
+            columns={[
+              { key: 'name', label: 'Responsable', filter: true },
+              { key: 'leads', label: 'Leads', format: 'number', total: 'sum' },
+              { key: 'won', label: 'Ganados', format: 'number', total: 'sum' },
+              {
+                key: 'conversion',
+                label: 'Conversión',
+                format: 'percent',
+                total: { numerator: 'won', denominator: 'leads', scale: 100 },
+              },
+              { key: 'sent', label: 'Enviadas', format: 'number', total: 'sum' },
+              { key: 'accepted', label: 'Aceptadas', format: 'number', total: 'sum' },
+              ...(canSeePrices
+                ? [
+                    {
+                      key: 'value',
+                      label: 'Valor aceptado',
+                      format: 'money' as const,
+                      total: 'sum' as const,
+                    },
+                  ]
+                : []),
+              { key: 'contact', label: 'Primer contacto', align: 'right' },
+              { key: 'preparation', label: 'Preparación', align: 'right' },
+              { key: 'acceptance', label: 'Aceptación', align: 'right' },
+              { key: 'covered', label: 'Con seguimiento', format: 'number', total: 'sum' },
+              { key: 'active', label: 'Activos', format: 'number', total: 'sum' },
+              { key: 'calls', label: 'Llamadas', format: 'number', total: 'sum' },
+              { key: 'emails', label: 'Emails', format: 'number', total: 'sum' },
+              { key: 'meetings', label: 'Reuniones', format: 'number', total: 'sum' },
+            ]}
+            rows={p.byMember.map((m) => ({
+              id: m.id ?? 'unassigned',
+              cells: {
+                name: m.name,
+                leads: m.leads,
+                won: m.won,
+                conversion: { value: m.conversionRate, content: percentage(m.conversionRate) },
+                sent: m.sent,
+                accepted: m.accepted,
+                ...(canSeePrices ? { value: m.acceptedValue } : {}),
+                contact: {
+                  value: m.firstContact.medianHours,
+                  content: <SampleMedian value={m.firstContact} />,
+                },
+                preparation: {
+                  value: m.preparation.medianHours,
+                  content: <SampleMedian value={m.preparation} />,
+                },
+                acceptance: {
+                  value: m.acceptance.medianHours,
+                  content: <SampleMedian value={m.acceptance} />,
+                },
+                covered: m.covered,
+                active: m.active,
+                calls: m.calls,
+                emails: m.emails,
+                meetings: m.meetings,
+              },
+            }))}
+          />
           <p className="mt-3 text-xs text-muted-foreground">
-            Ordenado por propuestas aceptadas y leads ganados, sin puntos por acumular llamadas.
-            Leads atribuidos al responsable actual; propuestas al autor del borrador (no
-            necesariamente quien cierra); actividad a quien la registró. Tiempos por persona:
-            mediana y tamaño de muestra. Compara cohortes y carga de trabajo antes de usarlo para
-            premios; no es una atribución histórica del cierre.
+            Cada lead cuenta para su responsable actual, cada propuesta para su autor y cada
+            actividad para quien la registró. Los tiempos muestran la mediana y el tamaño de la
+            muestra.
           </p>
           <p className="mt-2 text-xs text-muted-foreground">
             Actividad registrada: {p.calls} llamadas · {p.emails} emails enviados · {p.replies}{' '}

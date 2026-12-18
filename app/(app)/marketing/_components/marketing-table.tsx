@@ -1,16 +1,8 @@
 import { ExternalLink } from 'lucide-react'
 
+import { RecordTable, type RecordColumn } from '@/components/layout/record-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { getMarketingOverview } from '@/lib/marketing/queries'
 import type { MarketingSort, MarketingView } from '@/lib/marketing/range'
 import type { ActiveAdRow, CampaignRow } from '@/lib/marketing/types'
@@ -20,7 +12,6 @@ import { AdPreviewDialog } from '../ad-preview-dialog'
 import {
   buildAdsManagerUrl,
   buildCampaignManagerUrl,
-  cn,
   cplClass,
   ctrClass,
   numberFmt,
@@ -69,6 +60,69 @@ export async function MarketingTable({
   )
 }
 
+const metricColumns: RecordColumn[] = [
+  { key: 'spend', label: 'Gasto', format: 'money', total: 'sum' },
+  { key: 'leads', label: 'Leads', format: 'number', total: 'sum' },
+  {
+    key: 'cpl',
+    label: 'CPL',
+    format: 'money',
+    total: { numerator: 'spend', denominator: 'leads' },
+  },
+  { key: 'invoicedRevenue', label: 'Facturado', format: 'money', total: 'sum' },
+  { key: 'impressions', label: 'Impresiones', format: 'number', total: 'sum' },
+  { key: 'clicks', label: 'Clics', format: 'number', total: 'sum' },
+  { key: 'outboundClicks', label: 'Salientes', format: 'number', total: 'sum' },
+  { key: 'landingPageViews', label: 'Landing', format: 'number', total: 'sum' },
+  {
+    key: 'ctr',
+    label: 'CTR',
+    format: 'percent',
+    total: { numerator: 'clicks', denominator: 'impressions', scale: 100 },
+  },
+  {
+    key: 'cpc',
+    label: 'CPC',
+    format: 'money',
+    total: { numerator: 'spend', denominator: 'clicks' },
+  },
+  { key: 'crmLeads', label: 'CRM', format: 'number', total: 'sum' },
+  { key: 'qualifiedLeads', label: 'Calificados', format: 'number', total: 'sum' },
+  { key: 'wonLeads', label: 'Ganados', format: 'number', total: 'sum' },
+  { key: 'lostLeads', label: 'Perdidos', format: 'number', total: 'sum' },
+  { key: 'customers', label: 'Clientes', format: 'number', total: 'sum' },
+]
+
+function metrics(row: ActiveAdRow | CampaignRow) {
+  return {
+    spend: row.spend,
+    leads: row.leads,
+    cpl: row.leads
+      ? {
+          value: row.cpl,
+          content: <span className={cplClass(row.cpl, row.leads)}>{formatEUR(row.cpl)}</span>,
+        }
+      : null,
+    invoicedRevenue: row.invoicedRevenue,
+    impressions: row.impressions,
+    clicks: row.clicks,
+    outboundClicks: row.outboundClicks,
+    landingPageViews: row.landingPageViews,
+    ctr: row.impressions
+      ? {
+          value: row.ctr,
+          content: <span className={ctrClass(row.ctr)}>{percentFmt.format(row.ctr)}%</span>,
+        }
+      : null,
+    cpc: row.clicks ? row.cpc : null,
+    crmLeads: row.crmLeads,
+    qualifiedLeads: row.qualifiedLeads,
+    wonLeads: row.wonLeads,
+    lostLeads: row.lostLeads,
+    customers: row.customers,
+  }
+}
+
 function AdsTable({
   ads,
   showPaused,
@@ -79,157 +133,102 @@ function AdsTable({
   accountId: string | null
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Anuncios {showPaused ? '(activos + pausados)' : 'activos'}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Anuncio</TableHead>
-              <TableHead>Campaña</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Impresiones</TableHead>
-              <TableHead className="text-right">Clics</TableHead>
-              <TableHead className="text-right">Salientes</TableHead>
-              <TableHead className="text-right">Landing</TableHead>
-              <TableHead className="text-right">CTR</TableHead>
-              <TableHead className="text-right">CPC</TableHead>
-              <TableHead className="text-right">Gasto</TableHead>
-              <TableHead className="text-right">Leads</TableHead>
-              <TableHead className="text-right">CPL</TableHead>
-              <TableHead className="text-right">CRM</TableHead>
-              <TableHead className="text-right">Calif.</TableHead>
-              <TableHead className="text-right">Gan.</TableHead>
-              <TableHead className="text-right">Perd.</TableHead>
-              <TableHead className="text-right">Clientes</TableHead>
-              <TableHead className="text-right">Facturado</TableHead>
-              <TableHead className="w-[88px] text-right">Acciones</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {ads.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={19} className="py-8 text-center text-muted-foreground">
-                  No hay anuncios con datos en el rango seleccionado.
-                </TableCell>
-              </TableRow>
-            ) : (
-              ads.map((ad) => {
-                const adsManagerUrl = buildAdsManagerUrl(ad.id, accountId)
-                const isPaused = ad.status !== 'ACTIVE'
-                return (
-                  <TableRow key={ad.id} className={cn(isPaused && 'opacity-60')}>
-                    <TableCell className="font-medium">
-                      <div className="flex items-center gap-2">
-                        {ad.preview_url && (
-                          // biome-ignore lint/performance/noImgElement: URL externa de preview del anuncio, no compatible con next/image
-                          <img
-                            src={ad.preview_url}
-                            className="h-8 w-8 rounded object-cover"
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                          />
-                        )}
-                        <div className="min-w-0">
-                          <span className="block truncate">{ad.name}</span>
-                          {ad.destinationUrl ? (
-                            <a
-                              href={ad.destinationUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="block truncate text-xs text-primary hover:underline"
-                              title={ad.destinationUrl}
-                            >
-                              {ad.callToActionType ?? 'Destino'}: {ad.destinationUrl}
-                            </a>
-                          ) : ad.leadFormId ? (
-                            <span className="block truncate text-xs text-muted-foreground">
-                              Formulario instantáneo: {ad.leadFormId}
-                            </span>
-                          ) : null}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground">{ad.campaignName}</TableCell>
-                    <TableCell>
-                      <Badge variant={isPaused ? 'outline' : 'success'}>{ad.status}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {numberFmt.format(ad.impressions)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {numberFmt.format(ad.clicks)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {numberFmt.format(ad.outboundClicks)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {numberFmt.format(ad.landingPageViews)}
-                    </TableCell>
-                    <TableCell className={cn('text-right tabular-nums', ctrClass(ad.ctr))}>
-                      {percentFmt.format(ad.ctr)}%
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {ad.clicks > 0 ? formatEUR(ad.cpc) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatEUR(ad.spend)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{ad.leads}</TableCell>
-                    <TableCell
-                      className={cn(
-                        'text-right font-semibold tabular-nums',
-                        cplClass(ad.cpl, ad.leads),
-                      )}
+    <section className="min-w-0 space-y-3">
+      <h2 className="text-sm font-semibold">
+        Anuncios {showPaused ? '(activos y pausados)' : 'activos'}
+      </h2>
+      <RecordTable
+        title="Anuncios"
+        view="marketing-ads"
+        placeholder="Buscar anuncio o campaña…"
+        empty="No hay anuncios con datos en el rango seleccionado."
+        columns={[
+          { key: 'name', label: 'Anuncio', minWidth: '14rem' },
+          { key: 'campaign', label: 'Campaña', filter: true },
+          { key: 'status', label: 'Estado', filter: true },
+          ...metricColumns,
+        ]}
+        rows={ads.map((ad) => {
+          const adsManagerUrl = buildAdsManagerUrl(ad.id, accountId)
+          const isPaused = ad.status !== 'ACTIVE'
+          return {
+            id: ad.id,
+            cells: {
+              name: {
+                value: ad.name,
+                content: (
+                  <div className="flex max-w-64 items-center gap-2">
+                    {ad.preview_url && (
+                      // biome-ignore lint/performance/noImgElement: URL externa de preview del anuncio, no compatible con next/image
+                      <img
+                        src={ad.preview_url}
+                        className="h-8 w-8 rounded object-cover"
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <span className="block truncate">{ad.name}</span>
+                      {ad.destinationUrl ? (
+                        <a
+                          href={ad.destinationUrl}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="block truncate text-xs text-primary hover:underline"
+                          title={ad.destinationUrl}
+                        >
+                          {ad.callToActionType ?? 'Destino'}: {ad.destinationUrl}
+                        </a>
+                      ) : ad.leadFormId ? (
+                        <span className="block truncate text-xs text-muted-foreground">
+                          Formulario instantáneo: {ad.leadFormId}
+                        </span>
+                      ) : null}
+                    </div>
+                  </div>
+                ),
+              },
+              campaign: {
+                value: ad.campaignName,
+                content: (
+                  <span className="block max-w-48 truncate" title={ad.campaignName}>
+                    {ad.campaignName}
+                  </span>
+                ),
+              },
+              status: {
+                value: ad.status,
+                content: <Badge variant={isPaused ? 'outline' : 'success'}>{ad.status}</Badge>,
+              },
+              ...metrics(ad),
+            },
+            rowActions: (
+              <div className="flex justify-end gap-0.5">
+                <AdPreviewDialog
+                  adId={ad.id}
+                  adName={ad.name}
+                  campaignName={ad.campaignName}
+                  adsManagerUrl={adsManagerUrl}
+                />
+                {adsManagerUrl ? (
+                  <Button asChild variant="ghost" size="icon-sm">
+                    <a
+                      href={adsManagerUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label="Abrir en Meta Ads Manager"
                     >
-                      {ad.leads > 0 ? formatEUR(ad.cpl) : '—'}
-                    </TableCell>
-                    <TableCell
-                      className="text-right tabular-nums"
-                      title="Leads encontrados en el CRM"
-                    >
-                      {ad.crmLeads}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{ad.qualifiedLeads}</TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">
-                      {ad.wonLeads}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{ad.lostLeads}</TableCell>
-                    <TableCell className="text-right tabular-nums">{ad.customers}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {ad.invoicedRevenue > 0 ? formatEUR(ad.invoicedRevenue) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex justify-end gap-0.5">
-                        <AdPreviewDialog
-                          adId={ad.id}
-                          adName={ad.name}
-                          campaignName={ad.campaignName}
-                          adsManagerUrl={adsManagerUrl}
-                        />
-                        {adsManagerUrl ? (
-                          <Button asChild variant="ghost" size="icon-sm">
-                            <a
-                              href={adsManagerUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              aria-label="Abrir en Meta Ads Manager"
-                            >
-                              <ExternalLink className="size-4" />
-                            </a>
-                          </Button>
-                        ) : null}
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+                      <ExternalLink className="size-4" />
+                    </a>
+                  </Button>
+                ) : null}
+              </div>
+            ),
+          }
+        })}
+      />
+    </section>
   )
 }
 
@@ -241,119 +240,60 @@ function CampaignsTable({
   accountId: string | null
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Campañas</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Campaña</TableHead>
-              <TableHead>Objetivo</TableHead>
-              <TableHead className="text-right">Anuncios</TableHead>
-              <TableHead className="text-right">Impresiones</TableHead>
-              <TableHead className="text-right">Clics</TableHead>
-              <TableHead className="text-right">Salientes</TableHead>
-              <TableHead className="text-right">Landing</TableHead>
-              <TableHead className="text-right">CTR</TableHead>
-              <TableHead className="text-right">CPC</TableHead>
-              <TableHead className="text-right">Gasto</TableHead>
-              <TableHead className="text-right">Leads</TableHead>
-              <TableHead className="text-right">CPL</TableHead>
-              <TableHead className="text-right">CRM</TableHead>
-              <TableHead className="text-right">Calif.</TableHead>
-              <TableHead className="text-right">Gan.</TableHead>
-              <TableHead className="text-right">Perd.</TableHead>
-              <TableHead className="text-right">Clientes</TableHead>
-              <TableHead className="text-right">Facturado</TableHead>
-              <TableHead className="w-16 text-right">Acción</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {campaigns.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={19} className="py-8 text-center text-muted-foreground">
-                  No hay campañas con datos en el rango seleccionado.
-                </TableCell>
-              </TableRow>
-            ) : (
-              campaigns.map((c) => {
-                const url = buildCampaignManagerUrl(c.id, accountId)
-                const isPaused = c.status !== 'ACTIVE'
-                return (
-                  <TableRow key={c.id} className={cn(isPaused && 'opacity-60')}>
-                    <TableCell className="font-medium">
-                      <div className="flex flex-col">
-                        <span className="truncate">{c.name}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {c.activeAdCount}/{c.adCount} anuncios activos
-                        </span>
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-xs text-muted-foreground">
-                      {c.objective ?? '—'}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{c.adCount}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {numberFmt.format(c.impressions)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {numberFmt.format(c.clicks)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {numberFmt.format(c.outboundClicks)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {numberFmt.format(c.landingPageViews)}
-                    </TableCell>
-                    <TableCell className={cn('text-right tabular-nums', ctrClass(c.ctr))}>
-                      {percentFmt.format(c.ctr)}%
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {c.clicks > 0 ? formatEUR(c.cpc) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatEUR(c.spend)}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.leads}</TableCell>
-                    <TableCell
-                      className={cn(
-                        'text-right font-semibold tabular-nums',
-                        cplClass(c.cpl, c.leads),
-                      )}
-                    >
-                      {c.leads > 0 ? formatEUR(c.cpl) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{c.crmLeads}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.qualifiedLeads}</TableCell>
-                    <TableCell className="text-right font-semibold tabular-nums">
-                      {c.wonLeads}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{c.lostLeads}</TableCell>
-                    <TableCell className="text-right tabular-nums">{c.customers}</TableCell>
-                    <TableCell className="text-right tabular-nums">
-                      {c.invoicedRevenue > 0 ? formatEUR(c.invoicedRevenue) : '—'}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {url ? (
-                        <Button asChild variant="ghost" size="icon-sm">
-                          <a
-                            href={url}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label="Abrir campaña en Meta Ads Manager"
-                          >
-                            <ExternalLink className="size-4" />
-                          </a>
-                        </Button>
-                      ) : null}
-                    </TableCell>
-                  </TableRow>
-                )
-              })
-            )}
-          </TableBody>
-        </Table>
-      </CardContent>
-    </Card>
+    <section className="min-w-0 space-y-3">
+      <h2 className="text-sm font-semibold">Campañas</h2>
+      <RecordTable
+        title="Campañas"
+        view="marketing-campaigns"
+        placeholder="Buscar campaña…"
+        empty="No hay campañas con datos en el rango seleccionado."
+        columns={[
+          { key: 'name', label: 'Campaña', minWidth: '14rem' },
+          { key: 'objective', label: 'Objetivo', filter: true },
+          { key: 'status', label: 'Estado', filter: true },
+          { key: 'adCount', label: 'Anuncios', format: 'number', total: 'sum' },
+          ...metricColumns,
+        ]}
+        rows={campaigns.map((c) => {
+          const url = buildCampaignManagerUrl(c.id, accountId)
+          const isPaused = c.status !== 'ACTIVE'
+          return {
+            id: c.id,
+            cells: {
+              name: {
+                value: c.name,
+                content: (
+                  <div className="flex max-w-64 flex-col">
+                    <span className="truncate">{c.name}</span>
+                    <span className="text-xs text-muted-foreground">
+                      {c.activeAdCount}/{c.adCount} anuncios activos
+                    </span>
+                  </div>
+                ),
+              },
+              objective: c.objective,
+              adCount: c.adCount,
+              status: {
+                value: c.status,
+                content: <Badge variant={isPaused ? 'outline' : 'success'}>{c.status}</Badge>,
+              },
+              ...metrics(c),
+            },
+            rowActions: url ? (
+              <Button asChild variant="ghost" size="icon-sm">
+                <a
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="Abrir campaña en Meta Ads Manager"
+                >
+                  <ExternalLink className="size-4" />
+                </a>
+              </Button>
+            ) : null,
+          }
+        })}
+      />
+    </section>
   )
 }

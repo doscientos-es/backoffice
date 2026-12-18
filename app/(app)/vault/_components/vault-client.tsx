@@ -3,11 +3,6 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@doscientos/ui'
 import {
   Check,
-  ChevronDown,
-  ChevronLeft,
-  ChevronRight,
-  ChevronsUpDown,
-  ChevronUp,
   Copy,
   Eye,
   EyeOff,
@@ -16,21 +11,20 @@ import {
   LockOpen,
   Pencil,
   Plus,
-  Search,
   ShieldAlert,
   Trash as Trash2,
-  X,
 } from 'lucide-react'
 import { useEffect, useMemo, useState, useTransition } from 'react'
 import { sileo } from 'sileo'
 
+import { TablePagination, TableToolbar } from '@/components/layout/list-controls'
+import { ListTableBody } from '@/components/layout/list-table'
 import { PageHeader } from '@/components/layout/page-header'
+import { useTableSettings } from '@/components/layout/table-settings'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from '@/components/ui/empty-state'
-import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
 import { VAULT_SERVICE_LABELS, VAULT_SERVICES, type VaultService } from '@/lib/schemas/vault'
 import { cn } from '@/lib/utils'
 import { filterAndSortVaultItems, type VaultListItem, type VaultSortField } from '@/lib/vault/list'
@@ -92,21 +86,28 @@ export function VaultClient({
   const [page, setPage] = useState(1)
 
   const hasActiveFilters = !!(search || serviceFilter || sensitiveFilter || clientFilter)
+  const columns = [
+    { key: 'name', label: 'Nombre', sortKey: 'name' },
+    { key: 'service', label: 'Servicio', sortKey: 'service' },
+    { key: 'username', label: 'Usuario' },
+    { key: 'secret', label: 'Secreto' },
+    { key: 'expires_at', label: 'Caduca', sortKey: 'expires_at' },
+  ]
+  const settings = useTableSettings('vault', columns)
+  const hiddenSort = settings.visible.some((column) => column.sortKey === sortField)
+    ? null
+    : columns.find((column) => column.sortKey === sortField)
+  const criteria: Record<string, string> = {
+    service: serviceFilter,
+    type: sensitiveFilter,
+    client: clientFilter,
+  }
 
   function clearFilters() {
     setSearch('')
     setServiceFilter('')
     setSensitiveFilter('')
     setClientFilter('')
-  }
-
-  function handleSort(field: SortField) {
-    if (sortField === field) setSortDir((d) => (d === 'asc' ? 'desc' : 'asc'))
-    else {
-      setSortField(field)
-      setSortDir('asc')
-    }
-    setPage(1)
   }
 
   // Reset to page 1 whenever filters / sort change.
@@ -129,7 +130,8 @@ export function VaultClient({
   )
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
-  const paged = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  const currentPage = Math.min(page, totalPages)
+  const paged = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
   // Auto-reveal non-sensitive items on mount — no reason to hide them.
   // biome-ignore lint/correctness/useExhaustiveDependencies: items is used on mount to reveal non-sensitive secrets
@@ -268,7 +270,7 @@ export function VaultClient({
         actions={
           <div className="flex items-center gap-2">
             {passwordSet ? (
-              unlocked ? (
+              localUnlocked ? (
                 <Button variant="outline" size="sm" onClick={handleLock}>
                   <LockOpen className="size-3.5" /> Bloquear
                 </Button>
@@ -291,7 +293,7 @@ export function VaultClient({
         }
       />
 
-      {passwordSet && !unlocked && (
+      {passwordSet && !localUnlocked && (
         <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300">
           <Lock className="size-4 shrink-0" />
           <span>
@@ -307,81 +309,59 @@ export function VaultClient({
         </div>
       )}
 
-      <Card>
-        <CardContent className="px-0 pt-0">
-          {/* ── Controls ── */}
-          <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-            <div className="relative max-w-xs min-w-[180px] flex-1">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar nombre, usuario…"
-                className="h-8 pl-8 text-sm"
-              />
-              {search && (
-                <button
-                  type="button"
-                  onClick={() => setSearch('')}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  aria-label="Limpiar búsqueda"
-                >
-                  <X className="size-3.5" />
-                </button>
-              )}
-            </div>
-            <Select
-              value={serviceFilter}
-              onChange={(e) => setServiceFilter(e.target.value)}
-              aria-label="Filtrar por servicio"
-              className="h-8 max-w-[160px] text-sm"
-            >
-              <option value="">Servicio: todos</option>
-              {VAULT_SERVICES.map((s) => (
-                <option key={s} value={s}>
-                  {VAULT_SERVICE_LABELS[s]}
-                </option>
-              ))}
-            </Select>
-            <Select
-              value={sensitiveFilter}
-              onChange={(e) => setSensitiveFilter(e.target.value as '' | 'sensitive' | 'public')}
-              aria-label="Filtrar por tipo"
-              className="h-8 max-w-[160px] text-sm"
-            >
-              <option value="">Tipo: todos</option>
-              <option value="sensitive">Sensibles</option>
-              <option value="public">No sensibles</option>
-            </Select>
-            {clients.length > 0 && (
-              <Select
-                value={clientFilter}
-                onChange={(e) => setClientFilter(e.target.value)}
-                aria-label="Filtrar por cliente"
-                className="h-8 max-w-[180px] text-sm"
-              >
-                <option value="">Cliente: todos</option>
-                {clients.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </Select>
-            )}
-            {hasActiveFilters && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 text-muted-foreground"
-                onClick={clearFilters}
-              >
-                <X className="size-3.5" /> Limpiar
-              </Button>
-            )}
-            <span className="ml-auto shrink-0 text-xs text-muted-foreground">
-              {filtered.length} {filtered.length === 1 ? 'resultado' : 'resultados'}
-            </span>
-          </div>
+      <Card className="gap-0 py-0">
+        <CardContent className="px-0">
+          <TableToolbar
+            query={search}
+            onQuery={setSearch}
+            searchPlaceholder="Buscar nombre, usuario…"
+            className="rounded-none border-x-0 border-t-0"
+            filters={[
+              {
+                key: 'service',
+                label: 'Servicio',
+                options: VAULT_SERVICES.map((service) => ({
+                  value: service,
+                  label: VAULT_SERVICE_LABELS[service],
+                })),
+              },
+              {
+                key: 'type',
+                label: 'Tipo',
+                options: [
+                  { value: 'sensitive', label: 'Sensibles' },
+                  { value: 'public', label: 'No sensibles' },
+                ],
+              },
+              ...(clients.length
+                ? [
+                    {
+                      key: 'client',
+                      label: 'Cliente',
+                      searchable: true,
+                      options: clients.map((c) => ({ value: c.id, label: c.name })),
+                    },
+                  ]
+                : []),
+            ]}
+            getValue={(key) => criteria[key] ?? ''}
+            onFilter={(key, value) => {
+              if (key === 'service') setServiceFilter(value)
+              if (key === 'type')
+                setSensitiveFilter(value === 'sensitive' || value === 'public' ? value : '')
+              if (key === 'client') setClientFilter(value)
+            }}
+            onClear={clearFilters}
+            hasActiveFilters={hasActiveFilters}
+            settings={settings.control}
+            sortHint={
+              hiddenSort ? (
+                <span className="text-xs text-muted-foreground">
+                  Orden por {hiddenSort.label} · {sortDir === 'asc' ? 'ascendente' : 'descendente'}
+                </span>
+              ) : null
+            }
+          />
 
           {/* ── Table ── */}
           {items.length === 0 ? (
@@ -389,11 +369,13 @@ export function VaultClient({
               <EmptyHeader>
                 <EmptyTitle>Sin credenciales aún</EmptyTitle>
               </EmptyHeader>
-              <EmptyContent>
-                <Button size="sm" onClick={() => setDialog('add')}>
-                  <Plus className="size-3.5" /> Añadir primera credencial
-                </Button>
-              </EmptyContent>
+              {isAdmin ? (
+                <EmptyContent>
+                  <Button size="sm" onClick={() => setDialog('add')}>
+                    <Plus className="size-3.5" /> Añadir primera credencial
+                  </Button>
+                </EmptyContent>
+              ) : null}
             </Empty>
           ) : paged.length === 0 ? (
             <Empty className="border-0 py-10">
@@ -407,174 +389,134 @@ export function VaultClient({
               </EmptyContent>
             </Empty>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b border-border bg-muted/30 text-xs text-muted-foreground">
-                    <SortTh
-                      field="name"
-                      label="Nombre"
-                      sortField={sortField}
-                      sortDir={sortDir}
-                      onSort={handleSort}
-                    />
-                    <SortTh
-                      field="service"
-                      label="Servicio"
-                      sortField={sortField}
-                      sortDir={sortDir}
-                      onSort={handleSort}
-                    />
-                    <th className="px-5 py-3 text-left font-medium tracking-wide">Usuario</th>
-                    <th className="px-5 py-3 text-left font-medium tracking-wide">Secreto</th>
-                    <SortTh
-                      field="expires_at"
-                      label="Caduca"
-                      sortField={sortField}
-                      sortDir={sortDir}
-                      onSort={handleSort}
-                    />
-                    <th className="w-20 px-5 py-3" aria-label="Acciones" />
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-border/60">
-                  {paged.map((item) => {
-                    const isRevealed = !!revealed[item.id]
-                    const isRevealing = revealingId === item.id
-                    const isCopied = copiedId === item.id
-                    return (
-                      <tr key={item.id} className="group transition-colors hover:bg-muted/40">
-                        <td className="px-5 py-3 font-medium text-foreground">
-                          <span className="flex items-center gap-1.5">
-                            {item.name}
-                            {item.is_sensitive && (
-                              <Lock className="size-3 shrink-0 text-muted-foreground/60" />
-                            )}
-                          </span>
-                        </td>
-                        <td className="px-5 py-3">
+            <ListTableBody
+              title="Credenciales"
+              columns={settings.visible}
+              allColumns={columns}
+              compact={settings.compact}
+              sortState={{ sort: sortField, dir: sortDir }}
+              onSort={(field, dir) => {
+                setSortField(field as SortField)
+                setSortDir(dir)
+                setPage(1)
+              }}
+              rows={paged.map((item) => {
+                const isRevealed = !!revealed[item.id]
+                const isRevealing = revealingId === item.id
+                const isCopied = copiedId === item.id
+                return {
+                  id: item.id,
+                  cells: {
+                    name: {
+                      content: (
+                        <span className="flex items-center gap-1.5">
+                          {item.name}
+                          {item.is_sensitive && (
+                            <Lock className="size-3 shrink-0 text-muted-foreground/60" />
+                          )}
+                        </span>
+                      ),
+                    },
+                    service: {
+                      content: (
+                        <span
+                          className={cn(
+                            'rounded-full px-2 py-0.5 text-xs font-medium',
+                            SERVICE_COLORS[item.service] ?? SERVICE_COLORS.other,
+                          )}
+                        >
+                          {VAULT_SERVICE_LABELS[item.service as VaultService] ?? item.service}
+                        </span>
+                      ),
+                    },
+                    username: {
+                      content: item.username ? (
+                        <span className="font-mono text-xs">{item.username}</span>
+                      ) : null,
+                    },
+                    secret: {
+                      content: (
+                        <div className="flex items-center gap-2">
                           <span
                             className={cn(
-                              'rounded-full px-2 py-0.5 text-xs font-medium',
-                              SERVICE_COLORS[item.service] ?? SERVICE_COLORS.other,
+                              'font-mono text-xs',
+                              isRevealed
+                                ? 'text-foreground select-all'
+                                : 'tracking-widest text-muted-foreground',
                             )}
                           >
-                            {VAULT_SERVICE_LABELS[item.service as VaultService] ?? item.service}
+                            {isRevealed ? revealed[item.id] : '••••••••'}
                           </span>
-                        </td>
-                        <td className="px-5 py-3 font-mono text-xs text-muted-foreground">
-                          {item.username ?? <span className="opacity-30">—</span>}
-                        </td>
-                        <td className="px-5 py-3">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className={cn(
-                                'font-mono text-xs',
-                                isRevealed
-                                  ? 'text-foreground select-all'
-                                  : 'tracking-widest text-muted-foreground',
-                              )}
-                            >
-                              {isRevealed ? revealed[item.id] : '••••••••'}
-                            </span>
+                          <button
+                            type="button"
+                            onClick={() => handleReveal(item)}
+                            disabled={isRevealing}
+                            aria-busy={isRevealing}
+                            className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground md:size-8"
+                            aria-label={
+                              isRevealing ? 'Revelando…' : isRevealed ? 'Ocultar' : 'Revelar'
+                            }
+                          >
+                            {isRevealing ? (
+                              <Loader2 className="size-3.5 animate-spin" />
+                            ) : isRevealed ? (
+                              <EyeOff className="size-3.5" />
+                            ) : (
+                              <Eye className="size-3.5" />
+                            )}
+                          </button>
+                          {isRevealed && (
                             <button
                               type="button"
-                              onClick={() => handleReveal(item)}
-                              disabled={isRevealing}
-                              aria-busy={isRevealing}
-                              className="text-muted-foreground transition-colors hover:text-foreground"
-                              aria-label={
-                                isRevealing ? 'Revelando…' : isRevealed ? 'Ocultar' : 'Revelar'
-                              }
+                              onClick={() => handleCopy(item)}
+                              className="inline-flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground md:size-8"
+                              aria-label={isCopied ? 'Copiado' : 'Copiar'}
                             >
-                              {isRevealing ? (
-                                <Loader2 className="size-3.5 animate-spin" />
-                              ) : isRevealed ? (
-                                <EyeOff className="size-3.5" />
+                              {isCopied ? (
+                                <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
                               ) : (
-                                <Eye className="size-3.5" />
+                                <Copy className="size-3.5" />
                               )}
                             </button>
-                            {isRevealed && (
-                              <button
-                                type="button"
-                                onClick={() => handleCopy(item)}
-                                className="text-muted-foreground transition-colors hover:text-foreground"
-                                aria-label={isCopied ? 'Copiado' : 'Copiar'}
-                              >
-                                {isCopied ? (
-                                  <Check className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                                ) : (
-                                  <Copy className="size-3.5" />
-                                )}
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                        <td className="px-5 py-3">{expiresLabel(item.expires_at)}</td>
-                        <td className="px-5 py-3">
-                          {isAdmin && (
-                            <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
-                              <Button
-                                variant="ghost"
-                                size="icon-xs"
-                                onClick={() => openEdit(item)}
-                                aria-label="Editar"
-                              >
-                                <Pencil className="size-3.5" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="icon-xs"
-                                onClick={() => handleDelete(item.id)}
-                                aria-label="Eliminar"
-                                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-                              >
-                                <Trash2 className="size-3.5" />
-                              </Button>
-                            </div>
                           )}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
+                        </div>
+                      ),
+                    },
+                    expires_at: { content: expiresLabel(item.expires_at) },
+                  },
+                  rowActions: isAdmin ? (
+                    <div className="flex items-center justify-end gap-1">
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => openEdit(item)}
+                        aria-label={`Editar ${item.name}`}
+                      >
+                        <Pencil className="size-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => handleDelete(item.id)}
+                        aria-label={`Eliminar ${item.name}`}
+                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </Button>
+                    </div>
+                  ) : null,
+                }
+              })}
+            />
           )}
-
-          {/* ── Pagination ── */}
-          {totalPages > 1 && (
-            <div className="flex items-center justify-between border-t border-border px-5 py-3">
-              <span className="text-xs text-muted-foreground">
-                {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, filtered.length)} de{' '}
-                {filtered.length}
-              </span>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => setPage((p) => p - 1)}
-                  disabled={page === 1}
-                  aria-label="Página anterior"
-                >
-                  <ChevronLeft className="size-3.5" />
-                </Button>
-                <span className="px-1 text-xs text-muted-foreground">
-                  {page} / {totalPages}
-                </span>
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  onClick={() => setPage((p) => p + 1)}
-                  disabled={page === totalPages}
-                  aria-label="Página siguiente"
-                >
-                  <ChevronRight className="size-3.5" />
-                </Button>
-              </div>
-            </div>
-          )}
+          {filtered.length > 0 ? (
+            <TablePagination
+              page={currentPage}
+              pageSize={PAGE_SIZE}
+              total={filtered.length}
+              go={setPage}
+            />
+          ) : null}
         </CardContent>
       </Card>
 
@@ -635,45 +577,5 @@ export function VaultClient({
         </DialogContent>
       </Dialog>
     </div>
-  )
-}
-
-// ── SortTh ────────────────────────────────────────────────────────────────────
-function SortTh({
-  field,
-  label,
-  sortField,
-  sortDir,
-  onSort,
-}: {
-  field: SortField
-  label: string
-  sortField: SortField
-  sortDir: 'asc' | 'desc'
-  onSort: (f: SortField) => void
-}) {
-  const active = sortField === field
-  return (
-    <th className="px-5 py-3 text-left font-medium tracking-wide">
-      <button
-        type="button"
-        onClick={() => onSort(field)}
-        className={cn(
-          'flex items-center gap-1 transition-colors hover:text-foreground',
-          active && 'text-foreground',
-        )}
-      >
-        {label}
-        {active ? (
-          sortDir === 'asc' ? (
-            <ChevronUp className="size-3" />
-          ) : (
-            <ChevronDown className="size-3" />
-          )
-        ) : (
-          <ChevronsUpDown className="size-3 opacity-40" />
-        )}
-      </button>
-    </th>
   )
 }

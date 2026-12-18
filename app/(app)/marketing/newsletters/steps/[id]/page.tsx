@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { PageHeader } from '@/components/layout/page-header'
+import { RecordTable } from '@/components/layout/record-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -171,28 +172,37 @@ export default async function EmailMarketingStepActivityPage({
               </Link>
             ))}
           </nav>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b text-left text-muted-foreground">
-                <tr>
-                  <th className="py-2 pr-4 font-medium">Contacto</th>
-                  <th className="py-2 pr-4 font-medium">Envío</th>
-                  <th className="py-2 pr-4 font-medium">Apertura</th>
-                  <th className="py-2 pr-4 font-medium">Clics</th>
-                  <th className="py-2 font-medium">Resultado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {details.recipients.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-muted-foreground">
-                      No hay destinatarios para este filtro.
-                    </td>
-                  </tr>
-                ) : (
-                  details.recipients.map((recipient) => (
-                    <tr key={recipient.id} className="align-top">
-                      <td className="py-3 pr-4">
+          <RecordTable
+            view="newsletter-recipients"
+            title="Actividad de destinatarios"
+            placeholder="Nombre, correo o empresa…"
+            empty="No hay destinatarios para este filtro."
+            columns={[
+              { key: 'contact', label: 'Contacto', minWidth: '11rem' },
+              { key: 'delivery', label: 'Envío', filter: true },
+              { key: 'opened', label: 'Apertura' },
+              { key: 'clicks', label: 'Clics' },
+              { key: 'result', label: 'Resultado', filter: true },
+            ]}
+            rows={details.recipients.map((recipient) => {
+              const delivery = recipient.delivered_at
+                ? 'Entregado'
+                : recipient.status === 'failed'
+                  ? 'Error'
+                  : recipient.status === 'queued'
+                    ? 'En cola'
+                    : recipient.status === 'skipped'
+                      ? 'No enviado'
+                      : 'Enviado'
+              return {
+                id: recipient.id,
+                cells: {
+                  contact: {
+                    value: recipient.name ?? recipient.email,
+                    search: [recipient.email, recipient.company].join(' '),
+                    content: (
+                      <div>
+                        {' '}
                         <div className="font-medium">{recipient.name ?? recipient.email}</div>
                         {recipient.name ? (
                           <div className="text-xs text-muted-foreground">{recipient.email}</div>
@@ -200,24 +210,25 @@ export default async function EmailMarketingStepActivityPage({
                         {recipient.company ? (
                           <div className="text-xs text-muted-foreground">{recipient.company}</div>
                         ) : null}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div>
-                          {recipient.delivered_at
-                            ? 'Entregado'
-                            : recipient.status === 'failed'
-                              ? 'Error'
-                              : recipient.status === 'queued'
-                                ? 'En cola'
-                                : recipient.status === 'skipped'
-                                  ? 'No enviado'
-                                  : 'Enviado'}
-                        </div>
+                      </div>
+                    ),
+                  },
+                  delivery: {
+                    value: delivery,
+                    content: (
+                      <div>
+                        {delivery}
                         <div className="text-xs text-muted-foreground">
                           {fmtDate(recipient.sent_at)}
                         </div>
-                      </td>
-                      <td className="py-3 pr-4">
+                      </div>
+                    ),
+                  },
+                  opened: {
+                    value: recipient.opened_at,
+                    content: (
+                      <div>
+                        {' '}
                         {recipient.opened_at ? (
                           <>
                             <span>Abierto</span>
@@ -228,8 +239,14 @@ export default async function EmailMarketingStepActivityPage({
                         ) : (
                           '—'
                         )}
-                      </td>
-                      <td className="max-w-xs py-3 pr-4">
+                      </div>
+                    ),
+                  },
+                  clicks: {
+                    value: recipient.clicked_at,
+                    content: (
+                      <div className="max-w-xs">
+                        {' '}
                         {recipient.clicked_at ? (
                           <>
                             <div>Clic registrado</div>
@@ -253,37 +270,40 @@ export default async function EmailMarketingStepActivityPage({
                         ) : (
                           '—'
                         )}
-                      </td>
-                      <td className="py-3">
-                        <div className="flex max-w-sm flex-wrap gap-1">
-                          {eventBadges(recipient).map((event) => (
-                            <Badge
-                              key={event}
-                              variant={
-                                event === 'Error' || event === 'Rebotado' || event === 'Spam'
-                                  ? 'warning'
-                                  : 'outline'
-                              }
-                            >
-                              {event}
-                            </Badge>
-                          ))}
-                          {recipient.converted_lead_id ? (
-                            <Link
-                              className="text-xs font-medium underline underline-offset-2"
-                              href={`/leads/${recipient.converted_lead_id}`}
-                            >
-                              Abrir lead
-                            </Link>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                      </div>
+                    ),
+                  },
+                  result: {
+                    value: eventBadges(recipient).join(', '),
+                    content: (
+                      <div className="flex max-w-sm flex-wrap gap-1">
+                        {eventBadges(recipient).map((event) => (
+                          <Badge
+                            key={event}
+                            variant={
+                              event === 'Error' || event === 'Rebotado' || event === 'Spam'
+                                ? 'warning'
+                                : 'outline'
+                            }
+                          >
+                            {event}
+                          </Badge>
+                        ))}
+                        {recipient.converted_lead_id ? (
+                          <Link
+                            className="text-xs font-medium underline underline-offset-2"
+                            href={`/leads/${recipient.converted_lead_id}`}
+                          >
+                            Abrir lead
+                          </Link>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                },
+              }
+            })}
+          />
           <div className="mt-4 flex items-center justify-between gap-3 text-sm">
             <span className="text-muted-foreground">
               Página {page} de {totalPages}

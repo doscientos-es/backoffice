@@ -1,13 +1,21 @@
 'use client'
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@doscientos/ui'
-import { Copy, Pencil, Plus, Power, Trash as Trash2 } from 'lucide-react'
+import { Copy, Ellipsis, Pencil, Plus, Power, Trash as Trash2 } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { type FormEvent, useMemo, useState, useTransition } from 'react'
 
+import { RecordTable } from '@/components/layout/record-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty-state'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -154,92 +162,106 @@ export function EmailTemplatesManager({ templates }: Props) {
           </EmptyHeader>
         </Empty>
       ) : (
-        <div className="overflow-x-auto rounded-md border border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/40 text-left text-xs tracking-wide text-muted-foreground uppercase">
-              <tr>
-                <th className="px-4 py-2.5 font-medium">Nombre / Slug</th>
-                <th className="px-4 py-2.5 font-medium">Asunto</th>
-                <th className="px-4 py-2.5 font-medium">Variables</th>
-                <th className="px-4 py-2.5 font-medium">Estado</th>
-                <th className="px-4 py-2.5 font-medium">Actualizado</th>
-                <th className="px-4 py-2.5 text-right font-medium">Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {templates.map((tpl) => (
-                <tr
-                  key={tpl.id}
-                  className="border-t border-border transition-colors hover:bg-muted/20"
-                >
-                  <td className="px-4 py-2.5 align-middle">
-                    <p className="font-medium">{tpl.name}</p>
-                    <p className="font-mono text-xs text-muted-foreground">{tpl.slug}</p>
-                  </td>
-                  <td className="max-w-55 truncate px-4 py-2.5 align-middle text-muted-foreground">
+        <RecordTable
+          view="email-templates"
+          title="Plantillas de correo"
+          placeholder="Nombre, asunto o variable…"
+          columns={[
+            { key: 'name', label: 'Plantilla', minWidth: '11rem' },
+            { key: 'subject', label: 'Asunto', minWidth: '11rem' },
+            { key: 'variables', label: 'Variables', sortable: false },
+            { key: 'status', label: 'Estado', filter: true },
+            { key: 'updated', label: 'Actualizado' },
+          ]}
+          rows={templates.map((tpl) => ({
+            id: tpl.id,
+            cells: {
+              name: {
+                value: tpl.name,
+                search: tpl.slug,
+                content: (
+                  <button
+                    type="button"
+                    className="text-left hover:underline"
+                    onClick={() => openEdit(tpl)}
+                  >
+                    <span className="block font-medium">{tpl.name}</span>
+                    <span className="block font-mono text-xs text-muted-foreground">
+                      {tpl.slug}
+                    </span>
+                  </button>
+                ),
+              },
+              subject: {
+                value: tpl.subject,
+                content: (
+                  <span className="line-clamp-2" title={tpl.subject}>
                     {tpl.subject}
-                  </td>
-                  <td className="px-4 py-2.5 align-middle">
-                    <div className="flex flex-wrap gap-1">
-                      {tpl.variables.map((v) => (
-                        <Badge key={v} variant="neutral" className="font-mono text-[10px]">
-                          {`{{${v}}}`}
-                        </Badge>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-4 py-2.5 align-middle">
-                    <Badge variant={tpl.active ? 'success' : 'neutral'}>
-                      {tpl.active ? 'Activa' : 'Inactiva'}
-                    </Badge>
-                  </td>
-                  <td className="px-4 py-2.5 align-middle text-xs text-muted-foreground">
-                    {formatDate(tpl.updated_at)}
-                  </td>
-                  <td className="px-4 py-2.5 align-middle">
-                    <div className="flex items-center justify-end gap-1">
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => openEdit(tpl)}
-                        title="Editar"
-                      >
-                        <Pencil className="size-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => openDuplicate(tpl)}
-                        title="Duplicar"
-                      >
-                        <Copy className="size-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => handleToggle(tpl)}
-                        title={tpl.active ? 'Desactivar' : 'Activar'}
-                        disabled={isPending}
-                      >
-                        <Power className="size-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => handleDelete(tpl)}
-                        title="Eliminar"
-                        disabled={isPending}
-                        className="text-destructive hover:text-destructive"
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </span>
+                ),
+              },
+              variables: {
+                value: tpl.variables.join(' '),
+                content: (
+                  <div className="flex flex-wrap gap-1">
+                    {tpl.variables.map((v) => (
+                      <Badge key={v} variant="neutral" className="font-mono text-[10px]">
+                        {`{{${v}}}`}
+                      </Badge>
+                    ))}
+                  </div>
+                ),
+              },
+              status: {
+                value: tpl.active ? 'Activa' : 'Inactiva',
+                content: (
+                  <Badge variant={tpl.active ? 'success' : 'neutral'}>
+                    {tpl.active ? 'Activa' : 'Inactiva'}
+                  </Badge>
+                ),
+              },
+              updated: { value: tpl.updated_at, content: formatDate(tpl.updated_at) },
+            },
+            rowActions: (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    className="size-10 md:size-8"
+                    aria-label={`Acciones de ${tpl.name}`}
+                    title={`Acciones de ${tpl.name}`}
+                  >
+                    <Ellipsis />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onSelect={() => openEdit(tpl)}>
+                    <Pencil />
+                    Editar
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => openDuplicate(tpl)}>
+                    <Copy />
+                    Duplicar
+                  </DropdownMenuItem>
+                  <DropdownMenuItem disabled={isPending} onSelect={() => handleToggle(tpl)}>
+                    <Power />
+                    {tpl.active ? 'Desactivar' : 'Activar'}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    disabled={isPending}
+                    variant="destructive"
+                    onSelect={() => handleDelete(tpl)}
+                  >
+                    <Trash2 />
+                    Eliminar
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ),
+          }))}
+        />
       )}
 
       <Dialog open={open} onOpenChange={setOpen}>

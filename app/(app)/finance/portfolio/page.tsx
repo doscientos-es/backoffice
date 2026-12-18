@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
-import { BackLink } from '@/components/layout/back-link'
 import { PageHeader } from '@/components/layout/page-header'
+import { RecordTable } from '@/components/layout/record-table'
 import { Badge } from '@/components/ui/badge'
 import { SectionBoundary } from '@/components/ui/error-boundary'
 import { requirePagePermission } from '@/lib/auth'
@@ -29,104 +29,87 @@ async function PortfolioTable() {
   // Sort: by margin descending (negative margins last)
   const sorted = [...rows].sort((a, b) => b.margin - a.margin)
 
-  const totalRevenue = sorted.reduce((s, r) => s + r.revenue, 0)
-  const totalCost = sorted.reduce((s, r) => s + r.totalCost, 0)
-  const totalMargin = sorted.reduce((s, r) => s + r.margin, 0)
-  const totalHours = sorted.reduce((s, r) => s + r.hours, 0)
-
-  if (sorted.length === 0) {
-    return (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        Aún no hay proyectos con datos económicos.
-      </p>
-    )
-  }
-
   return (
-    <div className="overflow-x-auto rounded-xl border border-border bg-card">
-      <table className="w-full text-sm">
-        <thead>
-          <tr className="border-b border-border text-left text-xs text-muted-foreground">
-            <th className="px-4 py-3 font-medium">Proyecto</th>
-            <th className="px-4 py-3 font-medium">Cliente</th>
-            <th className="px-4 py-3 text-right font-medium">Facturado</th>
-            <th className="px-4 py-3 text-right font-medium">Horas</th>
-            <th className="px-4 py-3 text-right font-medium">Coste total</th>
-            <th className="px-4 py-3 text-right font-medium">Margen €</th>
-            <th className="px-4 py-3 text-right font-medium">Margen %</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {sorted.map((row) => (
-            <tr key={row.id} className="transition-colors hover:bg-muted/30">
-              <td className="px-4 py-3">
-                <Link href={`/projects/${row.id}`} className="font-medium hover:underline">
-                  {row.name}
-                </Link>
-              </td>
-              <td className="px-4 py-3 text-muted-foreground">
-                {row.clientId ? (
-                  <Link href={`/clients/${row.clientId}`} className="hover:underline">
-                    {row.clientName ?? '—'}
-                  </Link>
-                ) : (
-                  (row.clientName ?? '—')
-                )}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">{formatEUR(row.revenue)}</td>
-              <td className="px-4 py-3 text-right text-muted-foreground tabular-nums">
-                {row.hours > 0 ? `${row.hours.toFixed(1)} h` : '—'}
-              </td>
-              <td className="px-4 py-3 text-right tabular-nums">{formatEUR(row.totalCost)}</td>
-              <td
+    <RecordTable
+      title="Rentabilidad por proyecto"
+      view="project-portfolio"
+      placeholder="Buscar por proyecto o cliente…"
+      empty="Aún no hay proyectos con datos económicos."
+      columns={[
+        { key: 'project', label: 'Proyecto', minWidth: '11rem' },
+        { key: 'client', label: 'Cliente', filter: true },
+        { key: 'revenue', label: 'Facturado', format: 'money', total: 'sum' },
+        { key: 'hours', label: 'Horas', format: 'hours', total: 'sum' },
+        { key: 'cost', label: 'Coste total', format: 'money', total: 'sum' },
+        { key: 'margin', label: 'Margen', format: 'money', total: 'sum' },
+        {
+          key: 'percentage',
+          label: 'Margen %',
+          format: 'percent',
+          total: { numerator: 'margin', denominator: 'revenue', scale: 100 },
+        },
+      ]}
+      rows={sorted.map((row) => ({
+        id: row.id,
+        cells: {
+          project: {
+            value: row.name,
+            content: (
+              <Link
+                key={row.id}
+                href={`/projects/${row.id}`}
+                prefetch={false}
+                className="hover:underline"
+              >
+                {row.name}
+              </Link>
+            ),
+          },
+          client: {
+            value: row.clientName,
+            content: row.clientId ? (
+              <Link
+                key={row.clientId}
+                href={`/clients/${row.clientId}`}
+                prefetch={false}
+                className="hover:underline"
+              >
+                {row.clientName ?? '—'}
+              </Link>
+            ) : (
+              row.clientName
+            ),
+          },
+          revenue: row.revenue,
+          hours: row.hours,
+          cost: row.totalCost,
+          margin: {
+            value: row.margin,
+            content: (
+              <span
+                key="margin"
                 className={cn(
-                  'px-4 py-3 text-right font-medium tabular-nums',
-                  row.margin >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
+                  'font-medium',
+                  row.margin >= 0 ? 'text-emerald-700 dark:text-emerald-400' : 'text-destructive',
                 )}
               >
                 {formatEUR(row.margin)}
-              </td>
-              <td className="px-4 py-3 text-right">
-                <MarginBadge pct={row.marginPct} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-        <tfoot>
-          <tr className="border-t-2 border-border bg-muted/20 text-sm font-semibold">
-            <td className="px-4 py-3" colSpan={2}>
-              Total ({sorted.length} proyectos)
-            </td>
-            <td className="px-4 py-3 text-right tabular-nums">{formatEUR(totalRevenue)}</td>
-            <td className="px-4 py-3 text-right text-muted-foreground tabular-nums">
-              {totalHours > 0 ? `${totalHours.toFixed(1)} h` : '—'}
-            </td>
-            <td className="px-4 py-3 text-right tabular-nums">{formatEUR(totalCost)}</td>
-            <td
-              className={cn(
-                'px-4 py-3 text-right tabular-nums',
-                totalMargin >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
-              )}
-            >
-              {formatEUR(totalMargin)}
-            </td>
-            <td className="px-4 py-3 text-right">
-              <MarginBadge
-                pct={
-                  totalRevenue > 0 ? Math.round((totalMargin / totalRevenue) * 100 * 10) / 10 : null
-                }
-              />
-            </td>
-          </tr>
-        </tfoot>
-      </table>
-    </div>
+              </span>
+            ),
+          },
+          percentage: {
+            value: row.marginPct,
+            content: <MarginBadge key="rate" pct={row.marginPct} />,
+          },
+        },
+      }))}
+    />
   )
 }
 
 function TableSkeleton() {
   return (
-    <div className="overflow-hidden rounded-xl border border-border bg-card">
+    <div className="overflow-hidden rounded-lg border border-border bg-card">
       <div className="divide-y divide-border">
         {Array.from({ length: 6 }).map((_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: skeleton
@@ -146,10 +129,10 @@ export default async function PortfolioPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <BackLink href="/finance" label="Finanzas" />
       <PageHeader
-        title="Portfolio de rentabilidad"
-        description="Margen real por proyecto: facturado − (horas × coste/hora) − gastos directos."
+        breadcrumbs={[{ label: 'Finanzas', href: '/finance' }, { label: 'Rentabilidad' }]}
+        title="Rentabilidad por proyecto"
+        description="El margen descuenta el coste de las horas y los gastos directos de la facturación."
       />
       <SectionBoundary pending={<TableSkeleton />} label="No se pudo cargar el portfolio">
         <PortfolioTable />

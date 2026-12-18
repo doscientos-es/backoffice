@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
+import { RecordTable } from '@/components/layout/record-table'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -15,17 +16,9 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { StatusBadge } from '@/components/ui/status-badge'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { INVOICE_STATUS } from '@/lib/status'
 import type { PeriodRow } from '@/lib/subscriptions/billing-periods'
-import { formatDate, formatEUR } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
 
 import { generateNextSubscriptionInvoiceDraft, generateSubscriptionInvoicesNow } from '../actions'
 
@@ -85,69 +78,84 @@ export function SubscriptionPeriods({
           </p>
         ) : null}
         {error ? <p className="text-sm text-destructive">{error}</p> : null}
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead>Período</TableHead>
-              <TableHead>Factura</TableHead>
-              <TableHead>Estado</TableHead>
-              <TableHead className="text-right">Total</TableHead>
-              <TableHead className="text-right" />
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.map((row) => (
-              <TableRow key={row.start}>
-                <TableCell className="whitespace-nowrap">{formatDate(row.start)}</TableCell>
-                {row.invoice ? (
-                  <>
-                    <TableCell>
-                      <Link
-                        href={`/invoices/${row.invoice.id}`}
-                        className="font-medium hover:underline"
-                      >
-                        {row.invoice.full_number ?? 'Borrador'}
-                      </Link>
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge meta={INVOICE_STATUS} value={row.invoice.status} />
-                    </TableCell>
-                    <TableCell className="text-right">{formatEUR(row.invoice.total)}</TableCell>
-                    <TableCell className="text-right">
-                      <Button asChild size="sm" variant="ghost">
-                        <Link href={`/invoices/${row.invoice.id}`}>
-                          Ver <ArrowUpRight className="size-3.5" />
-                        </Link>
-                      </Button>
-                    </TableCell>
-                  </>
-                ) : (
-                  <>
-                    <TableCell className="text-muted-foreground">—</TableCell>
-                    <TableCell colSpan={2} className="text-sm text-muted-foreground">
-                      {row.state === 'overdue'
-                        ? 'Pendiente: se generará automáticamente en la próxima ejecución.'
-                        : `Aún no emitida: se generará automáticamente el ${formatDate(row.start)}.`}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      {canEdit && isActive && row.canGenerate ? (
-                        <Button
-                          type="button"
-                          size="sm"
-                          variant="outline"
-                          disabled={pending}
-                          onClick={generateOne}
+        <RecordTable
+          title="Facturas de la suscripción"
+          view="subscription-periods"
+          placeholder="Buscar por período o factura…"
+          columns={[
+            { key: 'period', label: 'Período' },
+            { key: 'number', label: 'Factura' },
+            { key: 'status', label: 'Estado', filter: true },
+            { key: 'total', label: 'Total', format: 'money', total: 'sum' },
+          ]}
+          rows={rows.map((row) => {
+            const invoice = row.invoice
+            const name = invoice?.full_number ?? 'Borrador'
+            return {
+              id: row.start,
+              cells: {
+                period: {
+                  value: row.start,
+                  content: formatDate(row.start),
+                  search: formatDate(row.start),
+                },
+                number: invoice
+                  ? {
+                      value: name,
+                      content: (
+                        <Link
+                          href={`/invoices/${invoice.id}`}
+                          prefetch={false}
+                          className="font-medium text-primary hover:underline"
                         >
-                          {pending ? 'Generando…' : 'Generar borrador'}
-                        </Button>
-                      ) : null}
-                    </TableCell>
-                  </>
-                )}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                          {name}
+                        </Link>
+                      ),
+                    }
+                  : null,
+                status: invoice
+                  ? {
+                      value:
+                        INVOICE_STATUS[invoice.status as keyof typeof INVOICE_STATUS]?.label ??
+                        invoice.status,
+                      content: <StatusBadge meta={INVOICE_STATUS} value={invoice.status} />,
+                    }
+                  : {
+                      value: row.state === 'overdue' ? 'Pendiente' : 'Aún no emitida',
+                      content: (
+                        <span className="block max-w-64 text-xs">
+                          {row.state === 'overdue'
+                            ? 'Pendiente de la próxima ejecución.'
+                            : `Se generará el ${formatDate(row.start)}.`}
+                        </span>
+                      ),
+                    },
+                total: invoice?.total,
+              },
+              rowActions: invoice ? (
+                <Button asChild size="sm" variant="ghost">
+                  <Link
+                    href={`/invoices/${invoice.id}`}
+                    prefetch={false}
+                    aria-label={`Ver factura ${name}`}
+                  >
+                    Ver <ArrowUpRight className="size-3.5" />
+                  </Link>
+                </Button>
+              ) : canEdit && isActive && row.canGenerate ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={pending}
+                  onClick={generateOne}
+                >
+                  {pending ? 'Generando…' : 'Generar borrador'}
+                </Button>
+              ) : null,
+            }
+          })}
+        />
       </CardContent>
     </Card>
   )
