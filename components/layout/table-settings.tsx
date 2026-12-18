@@ -16,11 +16,17 @@ import {
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
+import { ListScrollHistory } from './list-scroll'
+
 /** One backoffice per origin. Preferences never contain row data or search terms. */
 const TableUser = createContext<string | null>(null)
 
 export function TablePreferences({ userId, children }: { userId: string; children: ReactNode }) {
-  return <TableUser.Provider value={userId}>{children}</TableUser.Provider>
+  return (
+    <TableUser.Provider value={userId}>
+      <ListScrollHistory key={userId}>{children}</ListScrollHistory>
+    </TableUser.Provider>
+  )
 }
 
 const phone = '(max-width: 47.999rem)'

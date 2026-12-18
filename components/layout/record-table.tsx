@@ -189,7 +189,13 @@ export function RecordTable({
   }
 
   return (
-    <div className={cn('max-w-full min-w-0 rounded-lg border border-border bg-card', className)}>
+    <div
+      data-table-view
+      className={cn(
+        'max-w-full min-w-0 scroll-mt-3 rounded-lg border border-border bg-card',
+        className,
+      )}
+    >
       <TableToolbar
         query={searchable ? query : undefined}
         searchPlaceholder={placeholder ?? 'Buscar en la tabla…'}

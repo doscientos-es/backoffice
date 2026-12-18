@@ -15,14 +15,17 @@ export function ListPageSkeleton({ title, summary = false }: { title: string; su
           ))}
         </div>
       ) : null}
-      <div className="min-w-0 rounded-md border border-border bg-card" aria-hidden>
-        <div className="border-b border-border p-3">
-          <Skeleton className="h-8 w-full max-w-56 rounded-md motion-reduce:animate-none" />
+      <div className="min-w-0 overflow-hidden rounded-lg border border-border bg-card" aria-hidden>
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
+          <Skeleton className="h-10 w-full rounded-md motion-reduce:animate-none sm:w-72 md:h-9" />
+          <Skeleton className="h-10 w-24 rounded-md motion-reduce:animate-none md:h-9" />
+          <Skeleton className="ml-auto h-10 w-28 rounded-md motion-reduce:animate-none md:h-9" />
         </div>
-        {[1, 2, 3, 4, 5, 6].map((row) => (
+        <div className="h-10 border-b border-border bg-muted/45" />
+        {[1, 2, 3, 4, 5, 6, 7, 8].map((row) => (
           <div
             key={row}
-            className="grid min-w-0 grid-cols-[2fr_1fr] items-center gap-4 border-b border-border px-4 py-3 last:border-0 sm:grid-cols-[2fr_1fr_1fr_1fr]"
+            className="grid min-w-0 grid-cols-[2fr_1fr] items-center gap-4 border-b border-border px-4 py-4 last:border-0 sm:grid-cols-[2fr_1fr_1fr_1fr]"
           >
             <Skeleton className="h-4 w-4/5 motion-reduce:animate-none" />
             <Skeleton className="h-4 w-3/4 motion-reduce:animate-none" />

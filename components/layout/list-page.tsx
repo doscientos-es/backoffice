@@ -11,6 +11,7 @@ import {
   ListPagination,
 } from '@/components/layout/list-controls'
 import { exportToCSV } from '@/components/layout/list-csv'
+import { useListScroll } from '@/components/layout/list-scroll'
 import { ListTable } from '@/components/layout/list-table'
 import { startNavProgress } from '@/components/layout/nav-progress'
 import { type BreadcrumbEntry, PageHeader } from '@/components/layout/page-header'
@@ -119,6 +120,7 @@ export function ListPage<Data, Key extends string>({
   const pathname = usePathname()
   const urlParams = useSearchParams()
   const settings = useTableSettings(pathname, columns, !!mobileRow)
+  const tableRef = useListScroll(`${pathname}?${urlParams}`)
   const sort = sortState?.sort ?? urlParams.get('sort')
   const ascending = (sortState?.dir ?? urlParams.get('dir')) !== 'desc'
   const OrderIcon = ascending ? ArrowUp : ArrowDown
@@ -160,7 +162,11 @@ export function ListPage<Data, Key extends string>({
 
       {summary}
 
-      <div className="min-w-0 rounded-lg border border-border bg-card">
+      <div
+        ref={tableRef}
+        data-table-view
+        className="min-w-0 scroll-mt-3 rounded-lg border border-border bg-card shadow-xs"
+      >
         {hasControls ? (
           <ListControls
             searchKey={searchKey ?? ''}

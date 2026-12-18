@@ -3,7 +3,7 @@
 import { IconButton } from '@doscientos/ui/icon-button'
 import { ChevronLeft, ChevronRight, Download, Search, SlidersHorizontal, X } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { type ReactNode, useEffect, useRef, useState, useTransition } from 'react'
+import { type ReactNode, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react'
 
 import { startNavProgress } from '@/components/layout/nav-progress'
 import { Button } from '@/components/ui/button'
@@ -455,8 +455,27 @@ export function TablePagination({
   go: (page: number) => void
 }) {
   const pages = Math.max(1, Math.ceil(total / pageSize))
+  const nav = useRef<HTMLElement>(null)
+  const requested = useRef<number | null>(null)
+  function move(target: number) {
+    requested.current = target
+    go(target)
+  }
+  useLayoutEffect(() => {
+    if (requested.current !== page) return
+    requested.current = null
+    const panel = nav.current?.closest<HTMLElement>('[data-table-view]')
+    const frame = panel?.closest('main')
+    if (!panel || !frame || panel.getBoundingClientRect().top >= frame.getBoundingClientRect().top)
+      return
+    panel.scrollIntoView({ block: 'start', inline: 'nearest' })
+    panel
+      .querySelector<HTMLElement>('input[type=search], thead button')
+      ?.focus({ preventScroll: true })
+  }, [page])
   return (
     <nav
+      ref={nav}
       aria-label="Paginación"
       aria-busy={pending}
       className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-3 py-2 text-xs text-muted-foreground tabular-nums sm:px-4"
@@ -477,7 +496,7 @@ export function TablePagination({
             variant="outline"
             className="size-10 rounded-md md:size-8"
             isDisabled={pending || page <= 1}
-            onPress={() => go(page - 1)}
+            onPress={() => move(page - 1)}
           >
             <ChevronLeft className="size-4" />
           </IconButton>
@@ -489,7 +508,7 @@ export function TablePagination({
             variant="outline"
             className="size-10 rounded-md md:size-8"
             isDisabled={pending || page >= pages}
-            onPress={() => go(page + 1)}
+            onPress={() => move(page + 1)}
           >
             <ChevronRight className="size-4" />
           </IconButton>
