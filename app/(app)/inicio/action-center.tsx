@@ -23,19 +23,17 @@ export function ActionCenter({ items, total }: ActionCenterData) {
   if (items.length === 0) return null
 
   return (
-    <Card className="border-primary/20 bg-primary/[0.03] shadow-sm">
-      <CardHeader className="flex flex-row items-start justify-between gap-3">
-        <div>
-          <CardTitle className="flex items-center gap-2">
-            <AlertTriangle className="size-4 text-primary" /> Para resolver
-          </CardTitle>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Señales explícitas del sistema con un siguiente paso claro.
-          </p>
-        </div>
-        <Badge variant="outline">{total} pendientes</Badge>
+    <Card className="min-w-0 gap-2 border-border bg-card py-0 shadow-xs">
+      <CardHeader className="flex flex-row items-center justify-between gap-3 border-b border-border/70 px-4 py-3">
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <AlertTriangle className="size-4 text-amber-700 dark:text-amber-400" aria-hidden /> Para
+          resolver
+        </CardTitle>
+        <Badge variant="outline">
+          {total} {total === 1 ? 'pendiente' : 'pendientes'}
+        </Badge>
       </CardHeader>
-      <CardContent>
+      <CardContent className="px-4 pt-1 pb-3">
         <ul className="divide-y divide-border">
           {items.map((item) => (
             <ActionItem key={`${item.kind}-${item.id}`} item={item} />
@@ -60,7 +58,11 @@ function ActionItem({ item }: { item: ActionCenterItem }) {
         </div>
         <p className="mt-0.5 text-xs text-muted-foreground">{item.detail}</p>
       </div>
-      <Link href={item.href} className="shrink-0 text-xs font-medium text-primary hover:underline">
+      <Link
+        href={item.href}
+        prefetch={false}
+        className="inline-flex min-h-10 max-w-28 shrink-0 items-center justify-end text-right text-xs font-medium text-primary hover:underline sm:min-h-8"
+      >
         {item.actionLabel}
       </Link>
     </li>

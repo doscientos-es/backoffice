@@ -56,14 +56,32 @@ function paceText(
   return parts.length ? parts.join(' · ') : null
 }
 
-export async function GoalsWidget({ showFinance }: { showFinance: boolean }) {
-  const months = await getGoalMonths(13)
-  const [currentMonth, ...past] = months
-  if (!currentMonth) return null
+export async function GoalsWidget({
+  showFinance,
+  showLeads,
+  canManage,
+}: {
+  showFinance: boolean
+  showLeads: boolean
+  canManage: boolean
+}) {
+  const [currentMonth] = await getGoalMonths(1)
+  const metrics = GOAL_METRICS.filter((metric) => {
+    if (metric === 'revenue') return showFinance
+    if (metric === 'leads_new' || metric === 'conversion_rate') return showLeads
+    return true
+  })
+  if (
+    !currentMonth ||
+    !currentMonth.rows.some((r) => r.target !== null && metrics.includes(r.metric))
+  )
+    return null
+  const past = await getGoalMonths(12, 1)
+  const months = [currentMonth, ...past]
   const today = madridToday()
   const totalDays = daysInMonth(currentMonth.month)
 
-  const items = GOAL_METRICS.filter((m) => showFinance || m !== 'revenue')
+  const items = metrics
     .map((metric) => {
       const row = currentMonth.rows.find((r) => r.metric === metric)
       if (!row || row.target === null) return null
@@ -126,15 +144,17 @@ export async function GoalsWidget({ showFinance }: { showFinance: boolean }) {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between gap-2">
+      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle>Metas del mes</CardTitle>
         <div className="flex items-center gap-3 text-xs text-muted-foreground">
           <span className="tabular-nums">
             {achievedCount}/{items.length} conseguidas · día {today.day} de {totalDays}
           </span>
-          <Link href="/settings/goals" className="underline-offset-2 hover:underline">
-            Ver histórico
-          </Link>
+          {canManage ? (
+            <Link href="/settings/goals" className="underline-offset-2 hover:underline">
+              Ver histórico
+            </Link>
+          ) : null}
         </div>
       </CardHeader>
       <CardContent className="grid gap-5 sm:grid-cols-2">

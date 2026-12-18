@@ -88,19 +88,15 @@ export function StatCard({
       size={compact ? 'sm' : 'default'}
       data-density={density}
       className={cn(
-        'h-full transition-colors hover:bg-muted/80',
-        inline && 'py-2',
-        href && 'cursor-pointer hover:ring-foreground/10',
+        'h-full min-w-0 gap-0 border-border bg-card shadow-xs transition-colors',
+        inline ? 'py-2' : compact ? 'py-3' : 'py-4',
+        href && 'cursor-pointer hover:border-primary/30 hover:bg-muted/40',
       )}
     >
       <CardContent
         className={cn(
-          'flex justify-between',
-          inline
-            ? 'items-center gap-2 py-0'
-            : compact
-              ? 'items-start gap-2 pt-3'
-              : 'items-start gap-3 pt-5',
+          'flex justify-between px-4 py-0',
+          inline ? 'items-center gap-2' : 'items-start gap-2',
         )}
       >
         {inline && Icon ? (
@@ -116,12 +112,8 @@ export function StatCard({
         <div className="min-w-0 flex-1">
           <div
             className={cn(
-              'font-medium tracking-wide text-muted-foreground uppercase',
-              inline
-                ? 'truncate text-[10px] leading-3'
-                : compact
-                  ? 'text-[11px] leading-4'
-                  : 'text-xs',
+              'font-medium text-muted-foreground',
+              inline ? 'truncate text-xs leading-4' : compact ? 'text-xs' : 'text-sm',
             )}
           >
             {label}
@@ -129,8 +121,10 @@ export function StatCard({
           {!inline ? (
             <div
               className={cn(
-                'truncate font-semibold tracking-tight tabular-nums',
-                compact ? 'mt-0.5 text-xl leading-6' : 'mt-1.5 text-2xl',
+                'font-semibold tracking-tight [overflow-wrap:anywhere] tabular-nums',
+                compact
+                  ? 'mt-1 text-xl leading-6'
+                  : 'mt-1.5 text-[1.375rem] leading-tight 2xl:text-2xl',
                 TONE_VALUE[tone],
               )}
             >
@@ -202,7 +196,7 @@ export function StatCard({
           <div
             className={cn(
               'flex shrink-0 items-center justify-center',
-              compact ? 'size-7 rounded-md' : 'size-9 rounded-lg',
+              compact ? 'size-7 rounded-md' : 'size-8 rounded-lg',
               TONE_ICON[tone],
             )}
           >
@@ -215,7 +209,11 @@ export function StatCard({
 
   if (href) {
     return (
-      <Link href={href} className="block h-full">
+      <Link
+        prefetch={false}
+        href={href}
+        className="block h-full min-w-0 rounded-xl focus-visible:outline-primary"
+      >
         {card}
       </Link>
     )

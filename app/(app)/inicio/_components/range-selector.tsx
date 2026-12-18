@@ -30,11 +30,11 @@ export function RangeSelector({ current }: { current: DashboardRange }) {
   }
 
   return (
-    <div
-      role="tablist"
+    <fieldset
+      aria-busy={pending}
       aria-label="Rango temporal"
       className={cn(
-        'inline-flex h-8 items-center rounded-lg border bg-card p-0.5 text-xs',
+        'inline-flex min-h-11 items-center rounded-lg border bg-card p-0.5 text-xs sm:min-h-9',
         pending && 'opacity-70',
       )}
     >
@@ -44,13 +44,12 @@ export function RangeSelector({ current }: { current: DashboardRange }) {
           <button
             key={opt.value}
             type="button"
-            role="tab"
-            aria-selected={active}
+            aria-pressed={active}
             onClick={() => onSelect(opt.value)}
             className={cn(
-              'rounded-md px-2.5 py-1 font-medium transition-colors',
+              'min-h-10 rounded-md px-3 py-1 font-medium transition-colors sm:min-h-7',
               active
-                ? 'bg-foreground text-background'
+                ? 'bg-primary text-primary-foreground'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -58,6 +57,6 @@ export function RangeSelector({ current }: { current: DashboardRange }) {
           </button>
         )
       })}
-    </div>
+    </fieldset>
   )
 }

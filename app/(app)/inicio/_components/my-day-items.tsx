@@ -19,13 +19,13 @@ export function MyDayTaskItem({
 }: {
   task: MyTaskRow
   showAssignee: boolean
-  onCompleteAction: (id: string) => void
+  onCompleteAction?: (id: string) => void
 }) {
   const overdue = task.action_at ? new Date(task.action_at) < new Date() : false
 
   return (
     <li className="flex items-center justify-between gap-2">
-      <Link href={`/tasks/${task.id}`} className="min-w-0 flex-1 hover:underline">
+      <Link prefetch={false} href={`/tasks/${task.id}`} className="min-w-0 flex-1 hover:underline">
         <span className="flex items-center gap-1.5 truncate text-sm">
           {task.kind === 'reminder' ? (
             <BellRing className="size-3 shrink-0 text-blue-500" />
@@ -47,17 +47,19 @@ export function MyDayTaskItem({
         ) : (
           <StatusBadge meta={TASK_STATUS} value={task.status} />
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-xs"
-          aria-label={`Marcar como completada: ${task.title}`}
-          title="Marcar como completada"
-          onClick={() => onCompleteAction(task.id)}
-          className="text-muted-foreground hover:text-green-600 dark:hover:text-green-500"
-        >
-          <CheckCircle2 className="size-3.5" aria-hidden />
-        </Button>
+        {onCompleteAction ? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon-xs"
+            aria-label={`Marcar como completada: ${task.title}`}
+            title="Marcar como completada"
+            onClick={() => onCompleteAction(task.id)}
+            className="size-10! text-muted-foreground hover:text-green-600 sm:size-8! dark:hover:text-green-500"
+          >
+            <CheckCircle2 className="size-3.5" aria-hidden />
+          </Button>
+        ) : null}
       </div>
     </li>
   )
@@ -76,7 +78,7 @@ export function MyDayLeadItem({
 
   return (
     <li className="flex items-center justify-between gap-2">
-      <Link href={`/leads/${lead.id}`} className="min-w-0 flex-1 hover:underline">
+      <Link prefetch={false} href={`/leads/${lead.id}`} className="min-w-0 flex-1 hover:underline">
         <span className="block truncate text-sm">{displayName}</span>
         <span className="block truncate text-xs text-muted-foreground">
           {lead.company ?? 'Sin empresa'}
@@ -94,7 +96,7 @@ export function MyDayLeadItem({
             phone={lead.phone}
             title={`Llamar a ${displayName}`}
             aria-label={`Llamar a ${displayName}`}
-            className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-accent hover:text-foreground"
+            className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground sm:size-8"
           >
             <Phone className="size-3.5" />
           </LeadCallLink>

@@ -24,13 +24,13 @@ export function AvisosPanel({
   }
 
   return (
-    <Card className="border-amber-500/20 bg-linear-to-br from-amber-500/[0.07] via-card to-card shadow-sm">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <BellRing className="size-4" /> Avisos
+    <Card className="min-w-0 gap-3 bg-card py-0 shadow-xs">
+      <CardHeader className="border-b border-border/70 px-4 py-3">
+        <CardTitle className="flex items-center gap-2 text-sm">
+          <BellRing className="size-4 text-amber-700 dark:text-amber-400" aria-hidden /> Avisos
         </CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col divide-y divide-border/70 [&>div]:py-3 first:[&>div]:pt-0 last:[&>div]:pb-0">
+      <CardContent className="flex flex-col divide-y divide-border/70 px-4 pb-4 [&>div]:py-3 first:[&>div]:pt-0 last:[&>div]:pb-0">
         {visibleCertExpiry ? (
           <div className="flex items-start gap-3">
             <ShieldAlert className="mt-0.5 size-4 shrink-0 text-amber-500" />
@@ -38,7 +38,7 @@ export function AvisosPanel({
               <p className="text-sm font-medium">Certificado Verifactu por caducar</p>
               <p className="text-xs text-muted-foreground">
                 Caduca el {formatDate(visibleCertExpiry)} ({relativeTime(visibleCertExpiry)}).{' '}
-                <Link href="/settings" className="underline">
+                <Link href="/settings/legal" className="underline">
                   Renovar
                 </Link>
                 .

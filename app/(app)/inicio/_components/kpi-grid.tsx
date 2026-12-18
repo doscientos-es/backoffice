@@ -9,13 +9,13 @@ import { computeTrend, describeRange, resolveDateRange } from '@/lib/utils/date'
 type KpiGridProps = {
   range: DashboardRange
   showFinance: boolean
-  showProposalPrices: boolean
+  showLeads: boolean
 }
 
-export async function KpiGrid({ range, showFinance, showProposalPrices }: KpiGridProps) {
+export async function KpiGrid({ range, showFinance, showLeads }: KpiGridProps) {
   const dateRange = resolveDateRange(range)
   const [kpis, goals] = await Promise.all([
-    getDashboardKpis(dateRange, { showFinance, showProposalPrices }),
+    getDashboardKpis(dateRange, { showFinance, showLeads, showProposalPrices: false }),
     getCompanyGoals(),
   ])
   const rangeLabel = describeRange(range)
@@ -24,18 +24,27 @@ export async function KpiGrid({ range, showFinance, showProposalPrices }: KpiGri
 
   return (
     <div
-      className={cn('grid gap-4 sm:grid-cols-2', showFinance ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}
+      className={cn(
+        'grid min-w-0 gap-3 sm:grid-cols-2',
+        showLeads
+          ? showFinance
+            ? 'xl:grid-cols-4'
+            : 'lg:grid-cols-3'
+          : !showFinance && 'sm:grid-cols-1',
+      )}
     >
-      <StatCard
-        label="Leads nuevos"
-        value={kpis.leadsNew}
-        tone="info"
-        icon={Inbox}
-        href="/leads"
-        hint={rangeLabel}
-        trend={goals.leads_new ? undefined : computeTrend(kpis.leadsNew, kpis.leadsNewPrev)}
-        goal={goals.leads_new ? { current: kpis.leadsNew, target: goals.leads_new } : undefined}
-      />
+      {showLeads ? (
+        <StatCard
+          label="Leads nuevos"
+          value={kpis.leadsNew}
+          tone="info"
+          icon={Inbox}
+          href="/leads"
+          hint={rangeLabel}
+          trend={goals.leads_new ? undefined : computeTrend(kpis.leadsNew, kpis.leadsNewPrev)}
+          goal={goals.leads_new ? { current: kpis.leadsNew, target: goals.leads_new } : undefined}
+        />
+      ) : null}
       <StatCard
         label="Propuestas abiertas"
         value={kpis.proposalsOpen}
@@ -57,20 +66,22 @@ export async function KpiGrid({ range, showFinance, showProposalPrices }: KpiGri
           goal={goals.revenue ? { current: kpis.monthRevenue, target: goals.revenue } : undefined}
         />
       ) : null}
-      <StatCard
-        label="Conversión"
-        value={`${conversionPct.toFixed(1)}%`}
-        tone="success"
-        icon={Target}
-        href="/leads"
-        hint={`leads ganados · ${rangeLabel}`}
-        goal={
-          goals.conversion_rate
-            ? { current: kpis.conversionRate, target: goals.conversion_rate }
-            : undefined
-        }
-        trend={computeTrend(kpis.conversionRate * 100, kpis.conversionRatePrev * 100)}
-      />
+      {showLeads ? (
+        <StatCard
+          label="Conversión"
+          value={`${conversionPct.toFixed(1)}%`}
+          tone="success"
+          icon={Target}
+          href="/leads/analytics"
+          hint={`leads ganados · ${rangeLabel}`}
+          goal={
+            goals.conversion_rate
+              ? { current: kpis.conversionRate, target: goals.conversion_rate }
+              : undefined
+          }
+          trend={computeTrend(kpis.conversionRate * 100, kpis.conversionRatePrev * 100)}
+        />
+      ) : null}
     </div>
   )
 }

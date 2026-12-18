@@ -21,6 +21,7 @@ const db: {
   payments: [],
 }
 const proposalPriceReads: string[] = []
+const reads: string[] = []
 const filters: Array<{ table: string; column: string; value: unknown }> = []
 const invoiceDateFilters: Array<{ operator: 'gte' | 'lte'; column: string; value: unknown }> = []
 const paymentDateFilters: Array<{ operator: 'gte' | 'lte'; column: string; value: unknown }> = []
@@ -34,6 +35,7 @@ const paymentDateFilters: Array<{ operator: 'gte' | 'lte'; column: string; value
 vi.mock('@/lib/supabase/server', () => ({
   createServerClient: () => ({
     from: (table: string) => {
+      reads.push(table)
       if (table === 'proposal_prices') proposalPriceReads.push(table)
       let assignedToMode: 'owned' | 'unassigned' | null = null
       let isCountQuery = false
@@ -170,6 +172,15 @@ describe('getMyDay', () => {
 
   afterEach(() => {
     vi.resetModules()
+  })
+
+  it('does not request leads for a tasks-only workspace', async () => {
+    const { getMyDay } = await import('@/lib/dashboard/queries')
+    reads.length = 0
+    const result = await getMyDay({ assigneeId: 'user-1' }, false)
+    expect(reads).toEqual(['tasks'])
+    expect(result.myLeads).toEqual([])
+    expect(result.unassignedLeads).toEqual([])
   })
 
   it('returns empty arrays when there is no data', async () => {
@@ -349,6 +360,19 @@ describe('getDashboardKpis', () => {
 
   afterEach(() => {
     vi.resetModules()
+  })
+
+  it('skips unavailable indicators in the activity panel', async () => {
+    const { getDashboardKpis } = await import('@/lib/dashboard/queries')
+    reads.length = 0
+    await getDashboardKpis(
+      {
+        current: { from: new Date('2026-05-08'), to: new Date('2026-05-15') },
+        previous: { from: new Date('2026-05-01'), to: new Date('2026-05-08') },
+      },
+      { showFinance: false, showProposalPrices: false, showLeads: false },
+    )
+    expect(reads).toEqual(['proposals', 'proposals'])
   })
 
   it('filters revenue by the selected current and comparison windows', async () => {
