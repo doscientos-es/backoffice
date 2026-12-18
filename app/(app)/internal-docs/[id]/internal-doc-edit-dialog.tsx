@@ -223,7 +223,7 @@ function InternalDocEditForm({
         <FormRow
           label="Visibilidad"
           htmlFor="edit-visibility"
-          hint={canEditVisibility ? undefined : 'Solo un administrador puede cambiarla.'}
+          description={canEditVisibility ? undefined : 'Solo un administrador puede cambiarla.'}
         >
           <Select
             id="edit-visibility"
@@ -258,7 +258,7 @@ function InternalDocEditForm({
       <FormRow
         label="Etiquetas"
         htmlFor="edit-tags"
-        hint={`Pulsa Intro o coma para añadir. Máx. ${INTERNAL_DOC_MAX_TAGS}.`}
+        description={`Pulsa Intro o coma para añadir. Máx. ${INTERNAL_DOC_MAX_TAGS}.`}
       >
         {tags.length > 0 && (
           <div className="mb-1.5 flex flex-wrap gap-1.5">
@@ -304,7 +304,7 @@ function InternalDocEditForm({
       <FormRow
         label="Reemplazar archivo"
         htmlFor="edit-file"
-        hint="Opcional. Sube una nueva versión; la anterior se sustituye."
+        description="Opcional. Sube una nueva versión; la anterior se sustituye."
       >
         <div className="flex items-center gap-3">
           <input
@@ -332,7 +332,7 @@ function InternalDocEditForm({
 
       <DialogFooter className="items-center">
         <FormFeedback state={feedbackState} />
-        <SubmitButton loading={pending} pendingLabel="Guardando…">
+        <SubmitButton isPending={pending} pendingLabel="Guardando…">
           Guardar cambios
         </SubmitButton>
       </DialogFooter>

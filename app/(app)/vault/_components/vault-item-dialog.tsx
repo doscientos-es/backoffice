@@ -159,7 +159,7 @@ export function VaultItemForm({ item, clients, onClose }: Props) {
       </div>
       <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
         <FormFeedback state={feedback.state} successLabel={isEdit ? 'Guardado' : 'Añadido'} />
-        <SubmitButton loading={feedback.pending} pendingLabel="Guardando…">
+        <SubmitButton isPending={feedback.pending} pendingLabel="Guardando…">
           {isEdit ? 'Guardar cambios' : 'Añadir credencial'}
         </SubmitButton>
       </div>

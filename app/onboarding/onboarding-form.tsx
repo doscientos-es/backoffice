@@ -226,7 +226,7 @@ export function OnboardingForm({
         </Button>
         <div className="flex items-center gap-3">
           <FormFeedback state={feedback.state} successLabel="Listo" />
-          <SubmitButton pendingLabel="Guardando…" loading={feedback.pending}>
+          <SubmitButton pendingLabel="Guardando…" isPending={feedback.pending}>
             Empezar a usar doscientos
           </SubmitButton>
         </div>

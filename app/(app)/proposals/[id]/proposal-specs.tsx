@@ -228,7 +228,7 @@ function SpecRow({ spec, locked }: { spec: ProposalSpec; locked: boolean }) {
         description="Esta acción es permanente y no se puede deshacer."
         confirmLabel="Eliminar"
         destructive
-        pending={deleting}
+        isPending={deleting}
         onConfirm={handleDelete}
       />
       <VersionConflictDialog

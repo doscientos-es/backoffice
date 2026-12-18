@@ -170,7 +170,7 @@ export function NewProposalForm({
                 label="Destinatario"
                 htmlFor="recipient"
                 required
-                hint="Selecciona un lead. Si faltan datos fiscales, se pedirán al aceptar."
+                description="Selecciona un lead. Si faltan datos fiscales, se pedirán al aceptar."
               >
                 <EntityCombobox
                   id="recipient"
@@ -187,7 +187,7 @@ export function NewProposalForm({
               <FormRow
                 label="Título"
                 htmlFor="title"
-                hint="Opcional. Si lo dejas vacío, usaremos el nombre del destinatario."
+                description="Opcional. Si lo dejas vacío, usaremos el nombre del destinatario."
               >
                 <Input
                   id="title"
@@ -204,7 +204,7 @@ export function NewProposalForm({
               <FormRow
                 label="Válida hasta"
                 htmlFor="valid_until"
-                hint="Fecha límite de aceptación."
+                description="Fecha límite de aceptación."
               >
                 <DateField
                   id="valid_until"
@@ -218,7 +218,7 @@ export function NewProposalForm({
                 <FormRow
                   label="Proyecto"
                   htmlFor="project_id"
-                  hint="Opcional. Vincula esta propuesta a un proyecto existente."
+                  description="Opcional. Vincula esta propuesta a un proyecto existente."
                 >
                   <EntityCombobox
                     id="project_id"
@@ -282,7 +282,7 @@ export function NewProposalForm({
           <FormRow
             label="Enlace de la demo"
             htmlFor="demo_url"
-            hint="Se mostrará al cliente en la propuesta pública."
+            description="Se mostrará al cliente en la propuesta pública."
           >
             <Input
               id="demo_url"
@@ -296,7 +296,7 @@ export function NewProposalForm({
           <FormRow
             label="Notas"
             htmlFor="notes"
-            hint="Condiciones generales, alcance o aclaraciones para el cliente."
+            description="Condiciones generales, alcance o aclaraciones para el cliente."
           >
             <Textarea
               id="notes"

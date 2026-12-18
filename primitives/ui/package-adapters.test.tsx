@@ -24,7 +24,7 @@ describe('@doscientos/ui adapters', () => {
 
   it('keeps labels and errors associated in form rows', () => {
     render(
-      <FormRow label="Nombre" htmlFor="name" error="Campo obligatorio">
+      <FormRow label="Nombre" htmlFor="name" errorMessage="Campo obligatorio">
         <input id="name" />
       </FormRow>,
     )
@@ -85,7 +85,7 @@ describe('@doscientos/ui adapters', () => {
     const onSubmit = vi.fn()
     render(
       <form onSubmit={onSubmit}>
-        <SubmitButton loading pendingLabel="Guardando…">
+        <SubmitButton isPending pendingLabel="Guardando…">
           Guardar
         </SubmitButton>
       </form>,

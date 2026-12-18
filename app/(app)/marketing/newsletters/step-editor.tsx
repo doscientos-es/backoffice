@@ -63,7 +63,7 @@ export function StepEditor({ step, canDelete }: { step: EmailMarketingStep; canD
           />
         </div>
         <div className="flex flex-wrap gap-2">
-          <SubmitButton variant="outline" loadingLabel="Guardando…">
+          <SubmitButton variant="outline" pendingLabel="Guardando…">
             Guardar cambios
           </SubmitButton>
           <TestEmailButton />

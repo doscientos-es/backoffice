@@ -79,7 +79,7 @@ export function ProposalDetailsSection({
       <FormRow
         label="Tipo de contratación"
         htmlFor="client-capacity"
-        hint="Comprueba si el cliente contrata para su actividad profesional o como consumidor."
+        description="Comprueba si el cliente contrata para su actividad profesional o como consumidor."
       >
         <Select
           id="client-capacity"
@@ -97,7 +97,7 @@ export function ProposalDetailsSection({
       <FormRow
         label="Enlace de la demo"
         htmlFor="proposal-demo-url"
-        hint="Opcional. Se mostrará al cliente en la propuesta pública."
+        description="Opcional. Se mostrará al cliente en la propuesta pública."
       >
         <Input
           id="proposal-demo-url"
@@ -135,7 +135,7 @@ export function ProposalDetailsSection({
         <FormRow
           label="Válida hasta"
           htmlFor="valid-until"
-          hint="Fecha límite para aceptar esta propuesta."
+          description="Fecha límite para aceptar esta propuesta."
         >
           <Input
             id="valid-until"
@@ -227,7 +227,7 @@ export function ProposalScopeSection({
         <FormRow
           label="Contexto"
           htmlFor="context-markdown"
-          hint="Resume la situación actual del cliente en 2-3 frases."
+          description="Resume la situación actual del cliente en 2-3 frases."
         >
           <Textarea
             id="context-markdown"
@@ -241,7 +241,7 @@ export function ProposalScopeSection({
         <FormRow
           label="Problemas y soluciones"
           htmlFor="problems-solutions"
-          hint="Cada problema se mostrará junto a su solución."
+          description="Cada problema se mostrará junto a su solución."
         >
           <ProblemSolutionEditor
             items={pairs}
@@ -269,7 +269,7 @@ export function ProposalScopeSection({
         <FormRow
           label="Entregables"
           htmlFor="deliverables"
-          hint="Qué recibirá el cliente al finalizar."
+          description="Qué recibirá el cliente al finalizar."
         >
           <Textarea
             id="deliverables"
@@ -288,7 +288,7 @@ export function ProposalScopeSection({
             <FormRow
               label="Criterios de aceptación"
               htmlFor="acceptance-criteria"
-              hint="Cómo comprobaremos que el trabajo está entregado."
+              description="Cómo comprobaremos que el trabajo está entregado."
             >
               <Textarea
                 id="acceptance-criteria"
@@ -307,7 +307,7 @@ export function ProposalScopeSection({
         <FormRow
           label="Cómo trabajaremos durante el desarrollo"
           htmlFor="development-approach"
-          hint="Opcional. Admite Markdown: usa **negrita**, títulos y listas. Se mostrará en la propuesta, el enlace público, el deck y el PDF. Si lo dejas vacío, no aparecerá."
+          description="Opcional. Admite Markdown: usa **negrita**, títulos y listas. Se mostrará en la propuesta, el enlace público, el deck y el PDF. Si lo dejas vacío, no aparecerá."
         >
           <Textarea
             id="development-approach"
@@ -448,7 +448,7 @@ export function ProposalPriceSection({
           <FormRow
             label="Anexo contractual"
             htmlFor="legal-terms"
-            hint="Se prellena al crear la propuesta, se acepta al firmar y se añade al final del PDF."
+            description="Se prellena al crear la propuesta, se acepta al firmar y se añade al final del PDF."
             className="mt-4"
           >
             <Textarea

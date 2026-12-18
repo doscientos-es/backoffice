@@ -98,7 +98,7 @@ export function CreateListDialog() {
               >
                 Cancelar
               </Button>
-              <SubmitButton loading={pending} loadingLabel="Creando…">
+              <SubmitButton isPending={pending} pendingLabel="Creando…">
                 Crear lista
               </SubmitButton>
             </DialogFooter>
@@ -193,7 +193,7 @@ export function AddContactDialog({ list }: { list: ListRef }) {
               >
                 Cancelar
               </Button>
-              <SubmitButton loading={pending} loadingLabel="Añadiendo…">
+              <SubmitButton isPending={pending} pendingLabel="Añadiendo…">
                 Añadir a la lista
               </SubmitButton>
             </DialogFooter>
@@ -261,7 +261,7 @@ export function ImportContactsDialog({ list }: { list: ListRef }) {
               >
                 Cancelar
               </Button>
-              <SubmitButton loading={pending} loadingLabel="Importando…">
+              <SubmitButton isPending={pending} pendingLabel="Importando…">
                 Añadir a la lista
               </SubmitButton>
             </DialogFooter>
@@ -379,8 +379,8 @@ export function CreateSequenceDialog({ lists }: { lists: ListRef[] }) {
                 Cancelar
               </Button>
               <SubmitButton
-                loading={pending}
-                loadingLabel="Creando…"
+                isPending={pending}
+                pendingLabel="Creando…"
                 isDisabled={lists.length === 0}
               >
                 Crear secuencia

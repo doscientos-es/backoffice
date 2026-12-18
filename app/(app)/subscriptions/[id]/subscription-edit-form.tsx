@@ -59,7 +59,7 @@ export function SubscriptionEditForm({ id, version, leads, projects, defaults }:
         />
         <div className="flex items-center justify-end gap-3">
           <FormFeedback state={state} />
-          <SubmitButton loading={pending}>Guardar cambios</SubmitButton>
+          <SubmitButton isPending={pending}>Guardar cambios</SubmitButton>
         </div>
       </form>
       <VersionConflictDialog

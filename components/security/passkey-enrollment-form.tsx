@@ -73,7 +73,7 @@ export function PasskeyEnrollmentForm({ onClose }: { onClose: () => void }) {
       </p>
       <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
         <FormFeedback state={feedback.state} successLabel="Activada" />
-        <SubmitButton loading={preparing || feedback.pending} pendingLabel="Preparando…">
+        <SubmitButton isPending={preparing || feedback.pending} pendingLabel="Preparando…">
           Activar
         </SubmitButton>
       </div>

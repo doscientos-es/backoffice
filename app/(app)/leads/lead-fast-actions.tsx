@@ -378,7 +378,7 @@ function CallDialog({
           </div>
           <div className="flex items-center justify-end gap-3">
             <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
-            <SubmitButton loading={feedback.pending} pendingLabel="Guardando…">
+            <SubmitButton isPending={feedback.pending} pendingLabel="Guardando…">
               Registrar
             </SubmitButton>
           </div>
@@ -520,7 +520,7 @@ function EmailDialog({ leadId, leadEmail }: { leadId: string; leadEmail: string 
         </div>
         <div className="flex items-center justify-end gap-3">
           <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
-          <SubmitButton loading={feedback.pending} pendingLabel="Guardando…">
+          <SubmitButton isPending={feedback.pending} pendingLabel="Guardando…">
             Registrar
           </SubmitButton>
         </div>

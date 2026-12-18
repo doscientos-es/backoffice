@@ -164,7 +164,7 @@ export function UnlockForm({
           <SubmitButton
             size="lg"
             className={passkeyConfigured ? 'w-full' : undefined}
-            loading={feedback.pending}
+            isPending={feedback.pending}
             pendingLabel="Verificando…"
           >
             Desbloquear
@@ -258,7 +258,7 @@ export function SetPasswordForm({
       </Field>
       <div className="flex items-center justify-end gap-2 border-t border-border pt-3">
         <FormFeedback state={feedback.state} successLabel="Guardada" />
-        <SubmitButton loading={feedback.pending} pendingLabel="Guardando…">
+        <SubmitButton isPending={feedback.pending} pendingLabel="Guardando…">
           {hasPassword ? 'Cambiar contraseña' : 'Activar bóveda'}
         </SubmitButton>
       </div>

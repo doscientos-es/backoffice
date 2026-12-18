@@ -94,7 +94,7 @@ export function VerifiedWebProjectForm({ clients, projects, mode, projectId, def
         <Button asChild variant="ghost" size="sm">
           <Link href={isCreate ? '/webs' : `/webs/${projectId}`}>Cancelar</Link>
         </Button>
-        <SubmitButton pendingLabel="Guardando…" loading={pending || feedback.pending}>
+        <SubmitButton pendingLabel="Guardando…" isPending={pending || feedback.pending}>
           {isCreate ? 'Crear web' : 'Guardar cambios'}
         </SubmitButton>
       </div>

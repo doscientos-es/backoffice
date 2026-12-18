@@ -52,7 +52,7 @@ export function DeleteLeadInteractionButton({
         description="Esta acción eliminará la entrada del historial y no se puede deshacer."
         confirmLabel="Eliminar"
         destructive
-        pending={pending}
+        isPending={pending}
         onConfirm={() => void onConfirm()}
       />
     </>

@@ -380,7 +380,7 @@ export function EmailTemplatesManager({ templates }: Props) {
               <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
                 Cancelar
               </Button>
-              <SubmitButton loading={isPending}>
+              <SubmitButton isPending={isPending}>
                 {editing ? 'Guardar cambios' : 'Crear plantilla'}
               </SubmitButton>
             </div>

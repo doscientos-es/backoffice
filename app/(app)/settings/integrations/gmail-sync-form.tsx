@@ -46,7 +46,7 @@ export function GmailSyncForm({ mailboxes }: { mailboxes: string[] }) {
       </Field>
       <div className="flex items-center justify-end gap-3">
         <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
-        <SubmitButton loading={feedback.pending}>Guardar buzones</SubmitButton>
+        <SubmitButton isPending={feedback.pending}>Guardar buzones</SubmitButton>
       </div>
     </form>
   )

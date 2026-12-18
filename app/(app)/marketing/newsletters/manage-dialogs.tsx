@@ -150,7 +150,7 @@ export function EditMarketingDialog({ target }: { target: EditTarget }) {
               >
                 Cancelar
               </Button>
-              <SubmitButton loading={pending} loadingLabel="Guardando…">
+              <SubmitButton isPending={pending} pendingLabel="Guardando…">
                 Guardar cambios
               </SubmitButton>
             </DialogFooter>

@@ -211,7 +211,7 @@ export function UploadForm() {
         <FormRow
           label="Fecha de vigencia"
           htmlFor="effective_date"
-          hint="Prerrellenada con hoy. Cámbiala si aplica otra fecha."
+          description="Prerrellenada con hoy. Cámbiala si aplica otra fecha."
         >
           <DateField
             id="effective_date"
@@ -224,7 +224,7 @@ export function UploadForm() {
         <FormRow
           label="Fecha de expiración"
           htmlFor="expires_at"
-          hint="Opcional. Déjala vacía si el documento no caduca."
+          description="Opcional. Déjala vacía si el documento no caduca."
         >
           <DateField id="expires_at" name="expires_at" defaultValue="" />
         </FormRow>

@@ -193,7 +193,7 @@ export function CallInteractionDetails({
               <Button type="button" variant="ghost" onClick={() => setEditing(false)}>
                 Cancelar
               </Button>
-              <SubmitButton loading={feedback.pending}>Guardar cambios</SubmitButton>
+              <SubmitButton isPending={feedback.pending}>Guardar cambios</SubmitButton>
             </div>
           </form>
         ) : (

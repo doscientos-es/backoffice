@@ -73,7 +73,7 @@ export function TaskNewForm({ projects, leads, clients, members, defaults, curre
       />
       <div className="flex items-center justify-end gap-3 border-t border-border pt-5">
         <FormFeedback state={feedback.state} pendingLabel="Creando…" />
-        <SubmitButton loading={feedback.pending} pendingLabel="Creando…">
+        <SubmitButton isPending={feedback.pending} pendingLabel="Creando…">
           Crear tarea
         </SubmitButton>
       </div>

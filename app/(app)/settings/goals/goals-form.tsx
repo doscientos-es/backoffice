@@ -113,7 +113,7 @@ export function GoalsForm({ goals }: { goals: CompanyGoals }) {
       {saved && <p className="text-sm text-emerald-600 dark:text-emerald-400">Metas guardadas ✓</p>}
 
       <div className="flex gap-2">
-        <SubmitButton loading={isPending} pendingLabel="Guardando…">
+        <SubmitButton isPending={isPending} pendingLabel="Guardando…">
           Guardar metas
         </SubmitButton>
         {(leadsNew || revenue || conversionRate || proposalsSent) && (
