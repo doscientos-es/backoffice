@@ -1,50 +1,66 @@
-'use client'
-import { useMemo } from 'react'
+import { ArrowUpRight } from 'lucide-react'
+import Link from 'next/link'
 
-import { Card, CardContent } from '@/components/ui/card'
-import type { CommandCenterMetrics } from '@/lib/finance/command-center'
+import { getCommandCenterMetrics } from '@/lib/finance/command-center'
 import { formatEUR } from '@/lib/utils'
 
-export function CommandCenter({ metrics }: { metrics: CommandCenterMetrics }) {
-  const model = useMemo(() => {
-    const gross = metrics.revenue - metrics.directCosts
-    const preTax = gross - metrics.fixedCosts
-    const avg = metrics.invoiceCount ? metrics.revenue / metrics.invoiceCount : 0
-    const cac = metrics.wonLeads ? metrics.adSpend / metrics.wonLeads : 0
-    return { gross, preTax, avg, cac }
-  }, [metrics])
-  const eur = (v: number) => formatEUR(Math.round(v * 100) / 100)
+export async function CommandCenter({ since, until }: { since: string; until: string }) {
+  const metrics = await getCommandCenterMetrics(since, until)
+  const gross = metrics.revenue - metrics.directCosts
+  const lines = [
+    { label: 'Margen bruto', value: gross, hint: 'Ingresos menos costes directos' },
+    {
+      label: 'Resultado tras costes fijos',
+      value: gross - metrics.fixedCosts,
+      hint: 'Antes de impuestos',
+    },
+    {
+      label: 'Factura media',
+      value: metrics.invoiceCount ? metrics.revenue / metrics.invoiceCount : null,
+      hint: `${metrics.invoiceCount} ${metrics.invoiceCount === 1 ? 'factura' : 'facturas'}`,
+    },
+    {
+      label: 'Coste publicitario por cliente',
+      value: metrics.wonLeads ? metrics.adSpend / metrics.wonLeads : null,
+      hint: `${metrics.wonLeads} ${metrics.wonLeads === 1 ? 'cliente ganado' : 'clientes ganados'}`,
+    },
+  ]
   return (
-    <section className="flex flex-col gap-4" aria-labelledby="command-center-title">
-      <div>
-        <h2 id="command-center-title" className="text-xl font-semibold tracking-tight">
-          Centro de mando
-        </h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Ingresos − costes directos = margen bruto; después estructura e impuestos estimados.
-        </p>
+    <section
+      className="min-w-0 rounded-xl border border-border bg-card shadow-xs"
+      aria-labelledby="command-center-title"
+    >
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-3">
+        <h3 id="command-center-title" className="text-base font-semibold">
+          Rentabilidad sin IVA
+        </h3>
+        <Link
+          href="/finance/portfolio"
+          prefetch={false}
+          className="inline-flex min-h-9 items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
+        >
+          Ver por proyecto <ArrowUpRight aria-hidden className="size-4" />
+        </Link>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {[
-          ['Margen bruto', model.gross, 'Ingresos − costes directos'],
-          ['Beneficio pre impuestos', model.preTax, 'Después de estructura'],
-          ['Ticket medio', model.avg, `${metrics.invoiceCount} facturas`],
-          ['CAC publicitario', model.cac, `${metrics.wonLeads} clientes ganados`],
-        ].map(([label, value, hint]) => (
-          <Card key={String(label)}>
-            <CardContent className="p-4">
-              <p className="text-sm text-muted-foreground">{label}</p>
-              <p className="mt-2 text-2xl font-semibold tabular-nums">{eur(Number(value))}</p>
-              <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
-            </CardContent>
-          </Card>
+      <dl className="grid grid-cols-1 gap-y-4 py-4 sm:grid-cols-2 xl:grid-cols-4">
+        {lines.map(({ label, value, hint }) => (
+          <div key={label} className="min-w-0 px-4 sm:even:border-l xl:not-first:border-l">
+            <dt className="text-sm text-muted-foreground">{label}</dt>
+            <dd className="mt-1 text-xl font-semibold tracking-tight tabular-nums">
+              {value == null ? '—' : formatEUR(value)}
+            </dd>
+            <dd className="mt-1 text-xs text-muted-foreground">{hint}</dd>
+          </div>
         ))}
+      </dl>
+      <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-b-xl border-t border-border/70 bg-muted/40 px-4 py-3 text-xs text-muted-foreground tabular-nums">
+        <span>Costes directos {formatEUR(metrics.directCosts)}</span>
+        <span>Costes fijos {formatEUR(metrics.fixedCosts)}</span>
+        <span>Publicidad {formatEUR(metrics.adSpend)}</span>
+        <span>
+          {metrics.hours.toLocaleString('es-ES', { maximumFractionDigits: 2 })} h registradas
+        </span>
       </div>
-      <p className="text-xs text-muted-foreground">
-        Vista de gestión, no liquidación fiscal. Costes directos {eur(metrics.directCosts)} ·
-        estructura {eur(metrics.fixedCosts)} · horas {metrics.hours.toFixed(1)} h · Ads{' '}
-        {eur(metrics.adSpend)}.
-      </p>
     </section>
   )
 }

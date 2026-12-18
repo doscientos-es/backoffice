@@ -1,5 +1,8 @@
 import { createServerClient } from '@/lib/supabase/server'
 
+import { sumMoney } from './list-totals'
+import { periodExpenses, periodInvoices } from './period'
+
 export type CommandCenterMetrics = {
   revenue: number
   invoiceCount: number
@@ -17,20 +20,8 @@ export async function getCommandCenterMetrics(
 ): Promise<CommandCenterMetrics> {
   const supabase = await createServerClient()
   const [invoices, expenses, logs, insights, leads] = await Promise.all([
-    supabase
-      .from('invoices')
-      .select('total, subtotal')
-      .gte('issue_date', since)
-      .lte('issue_date', until)
-      .in('status', ['issued', 'paid', 'overdue'])
-      .is('deleted_at', null),
-    supabase
-      .from('expenses')
-      .select('total, subtotal, project_id')
-      .gte('expense_date', since)
-      .lte('expense_date', until)
-      .neq('status', 'cancelled')
-      .is('deleted_at', null),
+    periodInvoices(since, until),
+    periodExpenses(since, until),
     supabase
       .from('work_logs')
       .select('hours')
@@ -49,15 +40,20 @@ export async function getCommandCenterMetrics(
       .lte('created_at', `${until}T23:59:59.999Z`)
       .is('deleted_at', null),
   ])
-  const revenueRows = invoices.data ?? [],
-    expenseRows = expenses.data ?? []
-  const base = (row: { subtotal?: unknown; total?: unknown }) =>
-    Number(row.subtotal ?? row.total ?? 0)
+  const euroCosts = expenses.filter((row) => row.currency === 'EUR')
   return {
-    revenue: revenueRows.reduce((s, r) => s + base(r), 0),
-    invoiceCount: revenueRows.length,
-    directCosts: expenseRows.filter((r) => r.project_id).reduce((s, r) => s + base(r), 0),
-    fixedCosts: expenseRows.filter((r) => !r.project_id).reduce((s, r) => s + base(r), 0),
+    revenue: sumMoney(invoices, (row) => row.subtotal) ?? 0,
+    invoiceCount: invoices.length,
+    directCosts:
+      sumMoney(
+        euroCosts.filter((r) => r.projectId),
+        (r) => r.subtotal,
+      ) ?? 0,
+    fixedCosts:
+      sumMoney(
+        euroCosts.filter((r) => !r.projectId),
+        (r) => r.subtotal,
+      ) ?? 0,
     hours: (logs.data ?? []).reduce((s, r) => s + Number(r.hours ?? 0), 0),
     adSpend: (insights.data ?? []).reduce((s, r) => s + Number(r.spend ?? 0), 0),
     newLeads: leads.data?.length ?? 0,

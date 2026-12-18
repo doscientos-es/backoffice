@@ -24,16 +24,16 @@ export async function FinanceDetails({ since, until, rangeLabel }: Props) {
     name: EXPENSE_CATEGORY_LABELS[cat] ?? cat,
     value: total,
   }))
-  const memberBars = [...memberContributions]
-    .sort((a, b) => b.total - a.total)
-    .map((c) => ({ name: c.memberName, value: c.total }))
+  const memberBars = [...memberContributions].sort(
+    (a, b) => a.currency.localeCompare(b.currency) || b.total - a.total,
+  )
 
   return (
     <div className="flex flex-col gap-6">
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>Top categorías · {rangeLabel.toLowerCase()}</CardTitle>
+            <CardTitle>Gasto por categoría · {rangeLabel.toLowerCase()}</CardTitle>
           </CardHeader>
           <CardContent className="px-0">
             {categorySlices.length === 0 ? (
@@ -46,7 +46,12 @@ export async function FinanceDetails({ since, until, rangeLabel }: Props) {
 
         <Card className="min-w-0">
           <CardHeader>
-            <CardTitle>Últimas facturas emitidas</CardTitle>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CardTitle>Últimas facturas emitidas</CardTitle>
+              <Link href="/invoices" className="text-xs font-medium text-primary hover:underline">
+                Ver todas →
+              </Link>
+            </div>
           </CardHeader>
           <CardContent className="px-0">
             {recentInvoices.length === 0 ? (
@@ -56,15 +61,19 @@ export async function FinanceDetails({ since, until, rangeLabel }: Props) {
                 {recentInvoices.map((inv) => (
                   <li
                     key={inv.id}
-                    className="flex items-center justify-between px-6 py-2.5 text-sm"
+                    className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-6"
                   >
-                    <Link href={`/invoices/${inv.id}`} className="font-medium hover:underline">
+                    <Link
+                      prefetch={false}
+                      href={`/invoices/${inv.id}`}
+                      className="min-w-0 truncate font-medium hover:underline"
+                    >
                       {inv.full_number ?? '—'}
                       {inv.client_name ? (
                         <span className="ml-2 text-muted-foreground">· {inv.client_name}</span>
                       ) : null}
                     </Link>
-                    <span className="tabular-nums">{formatEUR(inv.total)}</span>
+                    <span className="shrink-0 tabular-nums">{formatEUR(inv.total)}</span>
                   </li>
                 ))}
               </ul>
@@ -93,20 +102,26 @@ export async function FinanceDetails({ since, until, rangeLabel }: Props) {
               {recentExpenses.map((e) => (
                 <li
                   key={e.id}
-                  className="group flex items-center justify-between gap-3 px-6 py-2.5 text-sm"
+                  className="group flex items-center justify-between gap-2 px-4 py-2.5 text-sm sm:px-6"
                 >
-                  <Link href={`/finance/expenses/${e.id}`} className="font-medium hover:underline">
+                  <Link
+                    prefetch={false}
+                    href={`/finance/expenses/${e.id}`}
+                    className="min-w-0 truncate font-medium hover:underline"
+                  >
                     {e.vendor}
-                    <span className="ml-2 text-xs text-muted-foreground">
+                    <span className="block truncate text-xs text-muted-foreground sm:ml-2 sm:inline">
                       {EXPENSE_CATEGORY_LABELS[e.category] ?? e.category} ·{' '}
                       {formatDate(e.expense_date)}
                     </span>
                   </Link>
-                  <div className="flex items-center gap-2">
+                  <div className="flex shrink-0 items-center gap-2">
+                    <span className="font-medium tabular-nums">
+                      {formatAmount(e.total, e.currency)}
+                    </span>
                     {canEdit ? (
                       <ExpenseListActions id={e.id} vendor={e.vendor} canDelete={canDelete} />
                     ) : null}
-                    <span className="tabular-nums">{formatAmount(e.total, e.currency)}</span>
                   </div>
                 </li>
               ))}
@@ -123,9 +138,12 @@ export async function FinanceDetails({ since, until, rangeLabel }: Props) {
           <CardContent className="px-0">
             <ul className="divide-y divide-border">
               {memberBars.map((m) => (
-                <li key={m.name} className="flex items-center justify-between px-6 py-2.5 text-sm">
-                  <span className="font-medium">{m.name}</span>
-                  <span className="tabular-nums">{formatEUR(m.value)}</span>
+                <li
+                  key={`${m.memberId}-${m.currency}`}
+                  className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm sm:px-6"
+                >
+                  <span className="truncate font-medium">{m.memberName}</span>
+                  <span className="shrink-0 tabular-nums">{formatAmount(m.total, m.currency)}</span>
                 </li>
               ))}
             </ul>

@@ -22,7 +22,8 @@ import {
   type MonthlyPoint,
   profitMargin,
 } from './helpers'
-import { sumMoney } from './list-totals'
+import { groupAmounts, sumMoney } from './list-totals'
+import { periodInvoices, periodExpenses } from './period'
 import {
   EXPENSE_LIST_PAGE_SIZE,
   EXPENSE_SORT_COLUMNS,
@@ -82,47 +83,14 @@ export const getExpenseTeamMembers = cache(async (): Promise<ExpenseTeamMemberOp
   }))
 })
 
-/**
- * Expense rows (total + category) for a given date range, shared by the KPIs
- * and the details section. Wrapped in `cache()` so both server components with
- * the same (since, until) reuse a single DB round-trip per request.
- */
-const getExpensesInRange = cache(
-  async (
-    since: string,
-    until: string,
-  ): Promise<Array<{ total: number; category: ExpenseCategory }>> => {
-    const supabase = await createServerClient()
-    const { data } = await notDeleted(
-      supabase
-        .from('expenses')
-        .select('total, category')
-        .gte('expense_date', since)
-        .lte('expense_date', until)
-        .neq('status', 'cancelled'),
-    )
-    return (data ?? []).map((r) => ({
-      total: Number(r.total ?? 0),
-      category: r.category as ExpenseCategory,
-    }))
-  },
-)
-
 /** Headline KPIs for the selected date window: revenue, expenses, net and margin. */
 export async function getFinanceKpis(since: string, until: string): Promise<FinanceKpis> {
   const supabase = await createServerClient()
 
-  const [{ data: revenue }, expenses, { data: collected }, { data: outstandingInvoices }] =
-    await Promise.all([
-      notDeleted(
-        supabase
-          .from('invoices')
-          .select('total')
-          .gte('issue_date', since)
-          .lte('issue_date', until)
-          .in('status', ['issued', 'paid', 'overdue']),
-      ),
-      getExpensesInRange(since, until),
+  const [revenue, expenses, { data: collected }, { data: outstandingInvoices }] = await Promise.all(
+    [
+      periodInvoices(since, until),
+      periodExpenses(since, until),
       // Real cash collected through the gateway within the range (by confirmation date).
       supabase
         .from('invoice_payments')
@@ -132,10 +100,20 @@ export async function getFinanceKpis(since: string, until: string): Promise<Fina
         .lte('confirmed_at', `${until}T23:59:59.999Z`),
       // Open invoices (issued/overdue) to compute outstanding receivables.
       notDeleted(supabase.from('invoices').select('id, total').in('status', ['issued', 'overdue'])),
-    ])
+    ],
+  )
 
-  const revenueMonth = (revenue ?? []).reduce((a, r) => a + Number(r.total ?? 0), 0)
-  const expenseMonth = expenses.reduce((a, r) => a + r.total, 0)
+  const revenueMonth = sumMoney(revenue, (row) => row.total) ?? 0
+  const expenseMonth =
+    sumMoney(
+      expenses.filter((e) => e.currency === 'EUR'),
+      (row) => row.total,
+    ) ?? 0
+  const otherExpenses = groupAmounts(
+    expenses.filter((e) => e.currency !== 'EUR'),
+    (row) => row.currency,
+    (row) => row.total,
+  )
   const cashCollected = (collected ?? []).reduce((a, r) => a + Number(r.amount ?? 0), 0)
 
   const openIds = (outstandingInvoices ?? []).map((r) => r.id as string)
@@ -155,7 +133,8 @@ export async function getFinanceKpis(since: string, until: string): Promise<Fina
   return {
     revenueMonth,
     expenseMonth,
-    netMonth: revenueMonth - expenseMonth,
+    otherExpenses,
+    netMonth: Math.round((revenueMonth - expenseMonth) * 100) / 100,
     margin: profitMargin(revenueMonth, expenseMonth),
     cashCollected,
     pendingCollection,
@@ -181,7 +160,7 @@ export async function getFinanceMonthlySeries(): Promise<MonthlyPoint[]> {
     notDeleted(
       supabase
         .from('expenses')
-        .select('expense_date, total')
+        .select('expense_date, total, currency')
         .gte('expense_date', sixMonthsAgoISO)
         .neq('status', 'cancelled'),
     ),
@@ -192,16 +171,17 @@ export async function getFinanceMonthlySeries(): Promise<MonthlyPoint[]> {
       date: r.issue_date as string,
       total: Number(r.total ?? 0),
     })),
-    (expenseRows ?? []).map((r) => ({
-      date: r.expense_date as string,
-      total: Number(r.total ?? 0),
-    })),
+    (expenseRows ?? [])
+      .filter((r) => !r.currency || r.currency === 'EUR')
+      .map((r) => ({
+        date: r.expense_date as string,
+        total: Number(r.total ?? 0),
+      })),
     today,
   )
 }
 
-/** Supporting lists: top categories, recent movements and member contributions. */
-/** Supporting lists: top categories for the range, recent movements, and all-time member contributions. */
+/** Top categories for the range, recent movements, and all-time member contributions. */
 export async function getFinanceDetails(since: string, until: string): Promise<FinanceDetails> {
   const supabase = await createServerClient()
 
@@ -211,13 +191,11 @@ export async function getFinanceDetails(since: string, until: string): Promise<F
     { data: recentInvoices },
     { data: memberExpenseRows },
   ] = await Promise.all([
-    getExpensesInRange(since, until),
+    periodExpenses(since, until),
     notDeleted(
       supabase
         .from('expenses')
-        .select(
-          'id, version, vendor, category, status, total, expense_date, recurrence, description, due_date, paid_at, currency, subtotal, tax_rate, vendor_nif, invoice_reference, project_id, notes, payment_source, paid_by_member_id',
-        )
+        .select('id, vendor, category, total, expense_date, currency')
         .order('expense_date', { ascending: false })
         .limit(5),
     ),
@@ -229,43 +207,35 @@ export async function getFinanceDetails(since: string, until: string): Promise<F
         .order('issue_date', { ascending: false })
         .limit(5),
     ),
-    // Member contributions: expenses personally paid by a partner
-    // Typed explicitly to avoid TS2589 with deep Supabase generic chains
-    Promise.resolve(
+    readList((first, last) =>
       supabase
         .from('expenses')
-        .select('paid_by_member_id, total')
+        .select('paid_by_member_id,total,currency', { count: 'exact' })
         .is('deleted_at', null)
-        .eq('payment_source', 'member' as string)
+        .eq('payment_source', 'member')
         .neq('status', 'cancelled')
-        .not('paid_by_member_id', 'is', null),
-    ).then(async (q) => q) as unknown as Promise<{
-      data: Array<{ paid_by_member_id: string | null; total: number | null }> | null
-      error: unknown
-    }>,
+        .not('paid_by_member_id', 'is', null)
+        .order('id')
+        .range(first, last),
+    ),
   ])
 
   const byCategory = new Map<ExpenseCategory, number>()
   for (const row of rangeExpenses) {
+    if (row.currency !== 'EUR') continue
     byCategory.set(row.category, (byCategory.get(row.category) ?? 0) + row.total)
   }
   const topCategories = Array.from(byCategory.entries())
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
 
-  // Aggregate member contributions; resolve names with a second query only if needed
-  const memberRows =
-    (memberExpenseRows as Array<{
-      paid_by_member_id: string | null
-      total: number | null
-    }> | null) ?? []
-  const byMember = new Map<string, number>()
-  for (const row of memberRows) {
-    if (!row.paid_by_member_id) continue
-    byMember.set(
-      row.paid_by_member_id,
-      (byMember.get(row.paid_by_member_id) ?? 0) + Number(row.total ?? 0),
-    )
+  const byMember = new Map<string, NonNullable<typeof memberExpenseRows>>()
+  for (const row of memberExpenseRows ?? []) {
+    const id = row.paid_by_member_id as string | null
+    if (!id) continue
+    const entries = byMember.get(id) ?? []
+    entries.push(row)
+    byMember.set(id, entries)
   }
 
   let memberContributions: MemberContribution[] = []
@@ -276,11 +246,18 @@ export async function getFinanceDetails(since: string, until: string): Promise<F
       .select('id, name')
       .in('id', memberIds)
     const nameMap = new Map((membersData ?? []).map((m) => [m.id as string, m.name as string]))
-    memberContributions = memberIds.map((memberId) => ({
-      memberId,
-      memberName: nameMap.get(memberId) ?? memberId,
-      total: byMember.get(memberId) ?? 0,
-    }))
+    memberContributions = memberIds.flatMap((memberId) =>
+      groupAmounts(
+        byMember.get(memberId) ?? [],
+        (row) => String(row.currency ?? 'EUR'),
+        (row) => row.total,
+      ).map(({ key: currency, total }) => ({
+        memberId,
+        memberName: nameMap.get(memberId) ?? 'Socio',
+        currency,
+        total: total ?? 0,
+      })),
+    )
   }
 
   return {
@@ -288,25 +265,11 @@ export async function getFinanceDetails(since: string, until: string): Promise<F
     memberContributions,
     recentExpenses: (recentExpenses ?? []).map((e) => ({
       id: e.id as string,
-      version: Number(e.version),
       vendor: e.vendor as string,
       category: e.category as ExpenseCategory,
-      status: e.status as ExpenseStatus,
       total: Number(e.total ?? 0),
       expense_date: e.expense_date as string,
-      recurrence: e.recurrence as ExpenseRecurrence,
-      description: (e.description as string | null) ?? null,
-      due_date: (e.due_date as string | null) ?? null,
-      paid_at: (e.paid_at as string | null) ?? null,
       currency: (e.currency as string | null) ?? 'EUR',
-      subtotal: Number(e.subtotal ?? 0),
-      tax_rate: Number(e.tax_rate ?? 0),
-      vendor_nif: (e.vendor_nif as string | null) ?? null,
-      invoice_reference: (e.invoice_reference as string | null) ?? null,
-      project_id: (e.project_id as string | null) ?? null,
-      notes: (e.notes as string | null) ?? null,
-      payment_source: ((e.payment_source as string | null) ?? 'company') as ExpensePaymentSource,
-      paid_by_member_id: (e.paid_by_member_id as string | null) ?? null,
     })),
     recentInvoices: (recentInvoices ?? []).map((inv) => ({
       id: inv.id,
