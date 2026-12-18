@@ -45,6 +45,25 @@ const ASSIGNEE_SELECT_FILTER = {
 }
 
 describe('ListControls avatar filter', () => {
+  it('merges an unfinished search with a filter and cancels the pending search request', () => {
+    vi.useFakeTimers()
+    try {
+      navigation.params = new URLSearchParams('view=list&page=3')
+      render(<ListControls searchPlaceholder="Buscar" filters={[STATUS_FILTER]} />)
+      fireEvent.change(screen.getByPlaceholderText('Buscar'), { target: { value: 'norte' } })
+      fireEvent.change(screen.getByRole('combobox', { name: 'Estado' }), {
+        target: { value: 'new' },
+      })
+      vi.advanceTimersByTime(500)
+      expect(navigation.replace).toHaveBeenCalledExactlyOnceWith(
+        '/leads?view=list&q=norte&status=new',
+        { scroll: false },
+      )
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   beforeEach(() => {
     navigation.params = new URLSearchParams()
     navigation.replace.mockReset()

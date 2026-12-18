@@ -10,6 +10,7 @@ import { MobileTabBar } from '@/components/layout/mobile-tab-bar'
 import { NavProgress } from '@/components/layout/nav-progress'
 import { ShortcutsDialog } from '@/components/layout/shortcuts-dialog'
 import { Sidebar } from '@/components/layout/sidebar'
+import { TablePreferences } from '@/components/layout/table-settings'
 import { AssistantSessionProvider } from '@/components/leads/assistant-session-provider'
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt'
 import { MfaSessionGate } from '@/components/security/mfa-session-gate'
@@ -55,7 +56,7 @@ export default async function AppLayout({
             tabIndex={-1}
             className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-muted/40 px-4 pt-4 pb-4 md:px-8 md:py-8"
           >
-            {children}
+            <TablePreferences userId={user.id}>{children}</TablePreferences>
           </main>
         </div>
         <MobileTabBar user={user} />

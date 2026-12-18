@@ -21,7 +21,12 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => navigation.params,
 }))
 vi.mock('next/link', () => ({
-  default: ({ children, href, ...props }: React.ComponentProps<'a'>) => (
+  default: ({
+    children,
+    href,
+    prefetch: _prefetch,
+    ...props
+  }: React.ComponentProps<'a'> & { prefetch?: boolean }) => (
     <a href={href} {...props}>
       {children}
     </a>
@@ -29,15 +34,105 @@ vi.mock('next/link', () => ({
 }))
 
 import { ListPage } from './list-page'
+import { TablePreferences } from './table-settings'
 
 describe('ListPage', () => {
   beforeEach(() => {
+    window.localStorage.clear()
     navigation.push.mockReset()
     navigation.refresh.mockReset()
     navigation.replace.mockReset()
     navigation.params = new URLSearchParams()
   })
   afterEach(cleanup)
+
+  it('keeps preferences local to this user and list, including when a column loses permission', async () => {
+    navigation.params = new URLSearchParams('q=norte&page=3&sort=total&dir=desc')
+    function list(user: string, finance = true) {
+      return (
+        <TablePreferences userId={user}>
+          <ListPage
+            title="Gastos"
+            columns={[
+              { key: 'name', label: 'Proveedor' },
+              { key: 'date', label: 'Fecha' },
+              ...(finance ? [{ key: 'total', label: 'Importe', sortKey: 'total' }] : []),
+              { key: 'actions', label: '' },
+            ]}
+            rows={[
+              {
+                id: 'one',
+                cells: {
+                  name: { content: 'Norte' },
+                  date: { content: 'Ayer' },
+                  total: { content: '32 €' },
+                  actions: { content: 'Editar' },
+                },
+              },
+            ]}
+            totals={finance ? [{ label: 'Total filtrado', values: { total: '120 €' } }] : undefined}
+            pagination={{ page: 3, total: 45, pageSize: 20 }}
+            empty="Sin gastos"
+          />
+        </TablePreferences>
+      )
+    }
+
+    const { container, rerender, unmount } = render(list('uno'))
+    fireEvent.click(screen.getByRole('button', { name: 'Columnas' }))
+    expect(screen.queryByRole('checkbox', { name: 'Proveedor' })).toBeNull()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Importe' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Fecha' }))
+    expect(container.querySelector('thead')?.textContent).toBe('Proveedor')
+    expect(container.querySelector('tfoot')?.textContent).toContain('120 €')
+    expect(container.textContent).toContain('Orden por Importe · descendente')
+    expect(container.textContent).toContain('41–45 de 45')
+    expect(container.textContent).toContain('Editar')
+    expect(navigation.replace).not.toHaveBeenCalled()
+    expect(JSON.stringify(window.localStorage)).not.toContain('Norte')
+    rerender(list('dos'))
+    expect(container.querySelector('thead')?.textContent).toContain('Importe')
+    rerender(list('uno', false))
+    expect(screen.queryByRole('checkbox', { name: 'Importe' })).toBeNull()
+    expect(container.textContent).not.toContain('120 €')
+    unmount()
+
+    const reloaded = render(list('uno'))
+    await waitFor(() =>
+      expect(reloaded.container.querySelector('thead')?.textContent).toBe('Proveedor'),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Columnas' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer columnas' }))
+    expect(reloaded.container.querySelector('thead')?.textContent).toContain('Importe')
+    expect(reloaded.container.querySelector('tfoot tr')?.children.length).toBe(4)
+  })
+
+  it('does not prefetch every row crossed by the pointer', () => {
+    vi.useFakeTimers()
+    try {
+      navigation.prefetch.mockReset()
+      const { container } = render(
+        <ListPage
+          title="Gastos"
+          columns={[{ key: 'vendor', label: 'Proveedor' }]}
+          rows={[
+            { id: 'one', href: '/expenses/one', cells: { vendor: { content: 'Proveedor uno' } } },
+          ]}
+          empty="Sin gastos"
+        />,
+      )
+      const row = container.querySelector('tbody tr')!
+      fireEvent.mouseEnter(row)
+      fireEvent.mouseLeave(row)
+      vi.advanceTimersByTime(200)
+      expect(navigation.prefetch).not.toHaveBeenCalled()
+      fireEvent.mouseEnter(row)
+      vi.advanceTimersByTime(200)
+      expect(navigation.prefetch).toHaveBeenCalledWith('/expenses/one')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 
   it('does not navigate the row when an inner link is clicked', () => {
     render(

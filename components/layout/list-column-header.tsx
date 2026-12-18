@@ -40,10 +40,10 @@ export function ListColumnHeader({
     <button
       type="button"
       onClick={() => onSort(sortKey, ascending ? 'desc' : 'asc')}
-      className="inline-flex min-h-7 items-center gap-1 rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+      className="inline-flex min-h-10 items-center gap-1.5 rounded-sm text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:min-h-7"
     >
       {column.label}
-      <Icon aria-hidden className={direction ? 'size-3 text-primary' : 'size-3 opacity-40'} />
+      <Icon aria-hidden className={direction ? 'size-3.5 text-primary' : 'size-3 opacity-60'} />
     </button>
   )
 }

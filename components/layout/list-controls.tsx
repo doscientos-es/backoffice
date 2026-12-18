@@ -1,9 +1,9 @@
 'use client'
 
-import { Button as PopoverButton, PopoverContent, PopoverTrigger } from '@doscientos/ui'
+import { IconButton } from '@doscientos/ui/icon-button'
 import { ChevronLeft, ChevronRight, Download, Search, SlidersHorizontal, X } from 'lucide-react'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState, useTransition } from 'react'
 
 import { startNavProgress } from '@/components/layout/nav-progress'
 import { Button } from '@/components/ui/button'
@@ -14,6 +14,7 @@ import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
 import { SavedViewsControl } from './saved-views-control'
+import { TablePopover } from './table-settings'
 
 type FilterOption = { value: string; label: string; avatar?: AvatarMember }
 
@@ -26,597 +27,474 @@ export type FilterConfig = {
   toolbar?: boolean
   display?: 'select' | 'avatars'
 }
-
-export type SavedViewsConfig = {
-  /** Browser-only storage key. Views are local to the current device and browser. */
-  storageKey: string
-  /** URL parameters that define the saved filter state. */
-  filterKeys: string[]
-}
+export type SavedViewsConfig = { storageKey: string; filterKeys: string[] }
+type Pagination = { page: number; pageSize: number; total: number }
 
 export type ListControlsProps = {
   searchKey?: string
   searchPlaceholder?: string
   filters?: FilterConfig[]
-  pagination?: {
-    page: number
-    pageSize: number
-    total: number
-  }
-  /** Override classes on the root container (e.g. to remove border-b). */
+  pagination?: Pagination
   className?: string
-  /** Presentación visual del bloque de búsqueda y filtros. */
   presentation?: 'default' | 'panel'
-  /** Keeps the search field beside the filters button on narrow screens. */
   mobileInline?: boolean
-  /** Si se provee, muestra un botón "Exportar CSV" que llama este callback. */
   onExport?: () => void
-  /** Optional browser-local saved filter views. */
   savedViews?: SavedViewsConfig
+  settings?: ReactNode
+  sortHint?: ReactNode
 }
 
-function updateParams(
-  current: URLSearchParams,
-  updates: Record<string, string | null>,
-): URLSearchParams {
-  const next = new URLSearchParams(current.toString())
-  for (const [key, value] of Object.entries(updates)) {
-    if (value == null || value === '') next.delete(key)
-    else next.set(key, value)
-  }
-  return next
+function FilterField({
+  filter,
+  value,
+  onChange,
+  inline,
+}: {
+  filter: FilterConfig
+  value: string
+  onChange: (value: string) => void
+  inline: boolean
+}) {
+  const size = cn('h-10 min-w-0 text-sm md:h-9', inline ? 'w-full sm:w-48' : 'w-full')
+  if (filter.searchable)
+    return (
+      <EntityCombobox
+        items={filter.options.map((option) => ({ id: option.value, label: option.label }))}
+        value={value}
+        onChange={onChange}
+        placeholder={`${filter.label}: ${filter.emptyLabel ?? 'todos'}`}
+        aria-label={filter.label}
+        className={size}
+      />
+    )
+  return (
+    <Select
+      aria-label={filter.label}
+      className={size}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      <option value="">
+        {inline ? `${filter.label}: ` : ''}
+        {filter.emptyLabel ?? (inline ? 'todos' : 'Todos')}
+      </option>
+      {filter.options.map((option) => (
+        <option key={option.value} value={option.value}>
+          {option.label}
+        </option>
+      ))}
+    </Select>
+  )
 }
 
-export function ListControls({
-  searchKey = 'q',
-  searchPlaceholder = 'Buscar…',
+/** Shared by URL-driven pages and by fully loaded, embedded tables. */
+export function TableToolbar({
+  query,
+  onQuery,
+  onCommit,
   filters = [],
-  pagination,
+  getValue,
+  onFilter,
+  onClear,
+  hasActiveFilters,
+  searchPlaceholder = 'Buscar…',
   className,
-  presentation = 'default',
-  mobileInline = false,
+  presentation = 'panel',
+  mobileInline,
+  settings,
+  sortHint,
   onExport,
-  savedViews: savedViewsConfig,
-}: ListControlsProps) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const params = useSearchParams()
-
-  const urlQ = params.get(searchKey) ?? ''
-  const [q, setQ] = useState(urlQ)
-  const managedFilterKeys = useMemo(
-    () => [
-      ...new Set([
-        searchKey,
-        ...filters.map((filter) => filter.key),
-        ...(savedViewsConfig?.filterKeys ?? []),
-      ]),
-    ],
-    [filters, savedViewsConfig?.filterKeys, searchKey],
-  )
-
-  const navigate = useCallback(
-    (next: URLSearchParams) => {
-      const query = next.toString()
-      startNavProgress()
-      router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false })
-    },
-    [pathname, router],
-  )
-
-  // Keep the latest router-related callbacks in a ref so the debounce effect
-  // can depend only on `q` without re-creating the timeout on every render.
-  const commitRef = useRef<(value: string) => void>(() => undefined)
-  commitRef.current = (value: string) => {
-    navigate(updateParams(params, { [searchKey]: value, page: null }))
-  }
-
-  const handleSearchKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      event.preventDefault()
-      if (q !== urlQ) commitRef.current(q)
-    } else if (event.key === 'Escape' && q) {
-      event.preventDefault()
-      event.stopPropagation()
-      setQ('')
-    }
-  }
-
-  // Sync local input when the URL changes externally (back/forward, links).
-  useEffect(() => {
-    setQ(urlQ)
-  }, [urlQ])
-
-  // Debounce input → URL.
-  useEffect(() => {
-    if (q === urlQ) return
-    const handle = setTimeout(() => commitRef.current(q), 250)
-    return () => clearTimeout(handle)
-  }, [q, urlQ])
-
-  const setFilter = useCallback(
-    (key: string, value: string) => {
-      navigate(updateParams(params, { [key]: value || null, page: null }))
-    },
-    [navigate, params],
-  )
-
-  const setPage = useCallback(
-    (page: number) => {
-      navigate(updateParams(params, { page: page <= 1 ? null : String(page) }))
-    },
-    [navigate, params],
-  )
-
-  const clearFilters = useCallback(() => {
-    const next = new URLSearchParams(params.toString())
-    for (const key of [...managedFilterKeys, 'page']) next.delete(key)
-    setQ('')
-    navigate(next)
-  }, [managedFilterKeys, navigate, params])
-
-  const hasActiveFilters = managedFilterKeys.some((key) => Boolean(params.get(key)))
+  views,
+  pending,
+}: Omit<ListControlsProps, 'searchKey' | 'pagination' | 'savedViews'> & {
+  query?: string
+  onQuery: (value: string) => void
+  onCommit?: () => void
+  getValue: (key: string) => string
+  onFilter: (key: string, value: string) => void
+  onClear: () => void
+  hasActiveFilters: boolean
+  views?: ReactNode
+  pending?: boolean
+}) {
   const isPanel = presentation === 'panel'
-  const avatarFilters = filters.filter((filter) => filter.display === 'avatars')
-  const toolbarFilters = filters.filter(
-    (filter) => filter.display !== 'avatars' && filter.searchable && filter.toolbar,
-  )
-  const secondaryFilters = filters.filter(
-    (filter) => filter.display !== 'avatars' && !(filter.searchable && filter.toolbar),
-  )
-  const activeSecondaryFilters = secondaryFilters.flatMap((filter) => {
-    const value = params.get(filter.key)
+  const avatars = filters.filter((f) => f.display === 'avatars')
+  const fields = filters.filter((f) => f.display !== 'avatars')
+  const inline = fields.filter((f) => !isPanel || f.toolbar)
+  const secondary = isPanel ? fields.filter((f) => !f.toolbar) : []
+  const active = secondary.flatMap((filter) => {
+    const value = getValue(filter.key)
     if (!value) return []
     const option = filter.options.find((item) => item.value === value)
-    return option ? [{ key: filter.key, label: `${filter.label}: ${option.label}` }] : []
+    return [{ key: filter.key, label: option ? `${filter.label}: ${option.label}` : filter.label }]
   })
-  const activeSecondaryFilterCount = secondaryFilters.filter((filter) =>
-    Boolean(params.get(filter.key)),
-  ).length
-
-  const hasControls = searchKey || filters.length > 0
-  const hasPagination = pagination && pagination.total > 0 && pagination.total > pagination.pageSize
-
-  if (!hasControls && !hasPagination) return null
-
-  const totalPages = pagination ? Math.max(1, Math.ceil(pagination.total / pagination.pageSize)) : 1
-  const from = pagination ? (pagination.page - 1) * pagination.pageSize + 1 : 0
-  const to = pagination ? Math.min(pagination.page * pagination.pageSize, pagination.total) : 0
-  const savedViewsMenu = savedViewsConfig ? (
-    <SavedViewsControl
-      config={savedViewsConfig}
-      searchKey={searchKey}
-      onSearchChange={setQ}
-      hasActiveFilters={hasActiveFilters}
-      navigate={navigate}
-    />
-  ) : null
-
-  if (isPanel) {
-    return (
-      <div className={cn('rounded-xl border border-border bg-card shadow-xs', className)}>
-        <div className="flex flex-wrap items-center gap-2 p-3 sm:p-4">
-          {searchKey ? (
-            <div
-              className={cn(
-                'relative min-w-0 sm:w-auto sm:max-w-sm sm:min-w-60 sm:flex-1',
-                mobileInline ? 'w-auto flex-1' : 'w-full',
-              )}
-            >
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden
-              />
-              <Input
-                type="search"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder={searchPlaceholder}
-                aria-label={searchPlaceholder}
-                className="h-9 rounded-lg border-border bg-background pr-8 pl-10! text-sm shadow-xs focus-visible:ring-primary/25"
-              />
-              {q ? (
-                <button
-                  type="button"
-                  onClick={() => setQ('')}
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                  aria-label="Limpiar búsqueda"
-                >
-                  <X className="size-3.5" />
-                </button>
-              ) : null}
-            </div>
-          ) : null}
-
-          {avatarFilters.map((filter) => {
-            const selectedValue = params.get(filter.key) ?? ''
-            return (
-              <div
-                key={filter.key}
-                className="flex h-9 max-w-full min-w-0 items-center gap-1 overflow-x-auto rounded-lg border border-border bg-background px-1.5 shadow-xs"
-              >
-                {filter.options.map((option) => {
-                  const isSelected = selectedValue === option.value
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={isSelected}
-                      aria-label={
-                        isSelected
-                          ? `Quitar filtro de ${option.label}`
-                          : `Filtrar por ${option.label}`
-                      }
-                      title={option.label}
-                      onClick={() => setFilter(filter.key, isSelected ? '' : option.value)}
-                      className="rounded-full focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                    >
-                      <MemberAvatar
-                        member={option.avatar ?? null}
-                        size="sm"
-                        className={cn(
-                          'transition-all',
-                          isSelected
-                            ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
-                            : 'opacity-60 hover:scale-105 hover:opacity-100',
-                        )}
-                      />
-                    </button>
-                  )
-                })}
-              </div>
-            )
-          })}
-
-          {toolbarFilters.map((filter) => (
-            <EntityCombobox
-              key={filter.key}
-              items={filter.options.map((option) => ({ id: option.value, label: option.label }))}
-              value={params.get(filter.key) ?? ''}
-              onChange={(value) => setFilter(filter.key, value)}
-              placeholder={`${filter.label}: todos`}
-              aria-label={filter.label}
-              className="h-9 w-full min-w-0 text-sm sm:w-52"
-            />
-          ))}
-
-          {secondaryFilters.length > 0 ? (
-            <PopoverTrigger>
-              <PopoverButton
-                type="button"
-                size="sm"
-                variant="outline"
-                className={cn(
-                  'h-9 shrink-0',
-                  activeSecondaryFilterCount > 0 && 'border-primary/30 bg-primary/5 text-primary',
-                )}
-              >
-                <SlidersHorizontal className="size-3.5" />
-                Filtros
-                {activeSecondaryFilterCount > 0 ? (
-                  <span className="rounded-full bg-primary px-1.5 py-px text-[10px] leading-4 text-primary-foreground">
-                    {activeSecondaryFilterCount}
-                  </span>
-                ) : null}
-              </PopoverButton>
-              <PopoverContent
-                placement="bottom start"
-                className="w-[min(22rem,calc(100vw-2rem))] p-3"
-              >
-                <div className="mb-3 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-semibold">Filtrar el listado</p>
-                    <p className="text-xs text-muted-foreground">
-                      Acota los resultados por sus atributos.
-                    </p>
-                  </div>
-                  {hasActiveFilters ? (
-                    <Button type="button" variant="ghost" size="xs" onClick={clearFilters}>
-                      Limpiar filtros
-                    </Button>
-                  ) : null}
-                </div>
-                <div className="space-y-2">
-                  {secondaryFilters.map((filter) => {
-                    const selectedValue = params.get(filter.key) ?? ''
-                    return filter.searchable ? (
-                      <div
-                        key={filter.key}
-                        className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2"
-                      >
-                        <span className="text-xs font-medium text-muted-foreground">
-                          {filter.label}
-                        </span>
-                        <EntityCombobox
-                          items={filter.options.map((option) => ({
-                            id: option.value,
-                            label: option.label,
-                          }))}
-                          value={selectedValue}
-                          onChange={(value) => setFilter(filter.key, value)}
-                          placeholder={`${filter.label}: todos`}
-                          aria-label={filter.label}
-                          className="h-9 text-xs"
-                        />
-                      </div>
-                    ) : (
-                      <div
-                        key={filter.key}
-                        className="grid grid-cols-[6rem_minmax(0,1fr)] items-center gap-2"
-                      >
-                        <span className="text-xs font-medium text-muted-foreground">
-                          {filter.label}
-                        </span>
-                        <Select
-                          value={selectedValue}
-                          onChange={(event) => setFilter(filter.key, event.target.value)}
-                          aria-label={filter.label}
-                          className="h-9 text-xs"
-                        >
-                          <option value="">{filter.emptyLabel ?? 'Todos'}</option>
-                          {filter.options.map((option) => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </Select>
-                      </div>
-                    )
-                  })}
-                </div>
-              </PopoverContent>
-            </PopoverTrigger>
-          ) : null}
-
-          {savedViewsMenu}
-
+  return (
+    <div
+      className={cn(
+        isPanel ? 'rounded-lg border border-border bg-card' : 'border-b border-border',
+        className,
+      )}
+      aria-busy={pending}
+    >
+      <div className="flex min-w-0 flex-wrap items-center gap-2 p-2.5 sm:p-3">
+        {query !== undefined ? (
           <div
             className={cn(
-              'ml-auto flex shrink-0 items-center gap-1',
-              mobileInline &&
-                (pagination || onExport) &&
-                'max-sm:ml-0 max-sm:basis-full max-sm:justify-end',
+              'relative min-w-0 sm:max-w-sm sm:min-w-48 sm:flex-1',
+              mobileInline ? 'flex-1' : 'w-full',
             )}
           >
-            {hasActiveFilters ? (
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                onClick={clearFilters}
-                aria-label="Limpiar todos los filtros"
-                title="Limpiar filtros"
-              >
-                <X className="size-3.5" />
-              </Button>
-            ) : null}
-            {onExport ? (
-              <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                onClick={onExport}
-                aria-label="Exportar CSV"
-                title="Exportar CSV"
-              >
-                <Download className="size-3.5" />
-              </Button>
-            ) : null}
-            {pagination ? (
-              <>
-                <span className="text-xs text-muted-foreground tabular-nums">
-                  {pagination.total === 0
-                    ? 'Sin resultados'
-                    : `${from}–${to} de ${pagination.total}`}
-                </span>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={pagination.page <= 1}
-                  onClick={() => setPage(pagination.page - 1)}
-                  aria-label="Página anterior"
-                >
-                  <ChevronLeft className="size-4" />
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="ghost"
-                  disabled={pagination.page >= totalPages}
-                  onClick={() => setPage(pagination.page + 1)}
-                  aria-label="Página siguiente"
-                >
-                  <ChevronRight className="size-4" />
-                </Button>
-              </>
-            ) : null}
-          </div>
-        </div>
-        {activeSecondaryFilters.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-border/70 px-3 py-2 sm:px-4">
-            <span className="mr-1 text-xs text-muted-foreground">Activos:</span>
-            {activeSecondaryFilters.map((filter) => (
-              <button
-                key={filter.key}
-                type="button"
-                onClick={() => setFilter(filter.key, '')}
-                aria-label={`Quitar filtro ${filter.label}`}
-                className="inline-flex items-center gap-1 rounded-full border border-primary/20 bg-primary/5 px-2 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/10 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-              >
-                {filter.label}
-                <X className="size-3" aria-hidden />
-              </button>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    )
-  }
-
-  return (
-    <div className={cn('flex flex-col', 'border-b border-border', className)}>
-      <div className={cn('flex flex-wrap items-center', 'gap-2 px-3 py-2')}>
-        {searchKey ? (
-          <div className={cn('relative w-full min-w-32 flex-1', 'sm:max-w-56')}>
             <Search
-              className={cn(
-                'pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-muted-foreground',
-              )}
               aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               type="search"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              onKeyDown={handleSearchKeyDown}
+              value={query}
+              onChange={(event) => onQuery(event.target.value)}
               placeholder={searchPlaceholder}
               aria-label={searchPlaceholder}
-              className={cn('text-sm', 'h-8 pl-10!')}
+              onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return
+                if (event.key === 'Enter') {
+                  event.preventDefault()
+                  onCommit?.()
+                }
+                if (event.key === 'Escape' && query) {
+                  event.preventDefault()
+                  event.stopPropagation()
+                  onQuery('')
+                }
+              }}
+              className="h-10 rounded-md bg-background/60 pr-10 pl-10! text-base shadow-none md:h-9 md:text-sm [&::-webkit-search-cancel-button]:hidden"
             />
-            {q ? (
-              <button
-                type="button"
-                onClick={() => setQ('')}
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                aria-label="Limpiar búsqueda"
+            {query ? (
+              <IconButton
+                label="Limpiar búsqueda"
+                variant="ghost"
+                onPress={() => onQuery('')}
+                className="absolute top-1/2 right-0 size-10 -translate-y-1/2 md:size-9"
               >
-                <X className="size-3.5" />
-              </button>
+                <X className="size-4" />
+              </IconButton>
             ) : null}
           </div>
         ) : null}
 
-        <div className={cn('flex min-w-0 flex-wrap items-center gap-2')}>
-          {filters.map((f) => {
-            const selectedValue = params.get(f.key) ?? ''
-
-            if (f.display === 'avatars') {
+        {avatars.map((filter) => (
+          <div
+            key={filter.key}
+            className="flex h-11 max-w-full min-w-0 items-center gap-0.5 overflow-x-auto rounded-md border border-border bg-card px-1 md:h-9"
+          >
+            {filter.options.map((option) => {
+              const selected = getValue(filter.key) === option.value
               return (
-                <div key={f.key} className={cn('flex items-center gap-1')}>
-                  <span className="mr-0.5 text-xs font-medium text-muted-foreground">
-                    {f.label}
-                  </span>
-                  {f.options.map((option) => {
-                    const isSelected = selectedValue === option.value
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        aria-pressed={isSelected}
-                        aria-label={
-                          isSelected
-                            ? `Quitar filtro de ${option.label}`
-                            : `Filtrar por ${option.label}`
-                        }
-                        title={option.label}
-                        onClick={() => setFilter(f.key, isSelected ? '' : option.value)}
-                        className="rounded-full focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                      >
-                        <MemberAvatar
-                          member={option.avatar ?? null}
-                          size="sm"
-                          className={cn(
-                            'transition-all',
-                            isSelected
-                              ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
-                              : 'opacity-60 hover:scale-105 hover:opacity-100',
-                          )}
-                        />
-                      </button>
-                    )
-                  })}
-                </div>
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={selected}
+                  aria-label={(selected ? 'Quitar filtro de ' : 'Filtrar por ') + option.label}
+                  title={option.label}
+                  onClick={() => onFilter(filter.key, selected ? '' : option.value)}
+                  className="grid size-10 shrink-0 place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-ring md:size-8"
+                >
+                  <MemberAvatar
+                    member={option.avatar ?? null}
+                    size="sm"
+                    className={cn(
+                      'transition-opacity',
+                      selected
+                        ? 'ring-2 ring-primary ring-offset-2 ring-offset-background'
+                        : 'opacity-75 hover:opacity-100',
+                    )}
+                  />
+                </button>
               )
+            })}
+          </div>
+        ))}
+        {inline.map((filter) => (
+          <FilterField
+            key={filter.key}
+            filter={filter}
+            value={getValue(filter.key)}
+            inline
+            onChange={(value) => onFilter(filter.key, value)}
+          />
+        ))}
+        {secondary.length ? (
+          <TablePopover
+            title="Filtrar el listado"
+            active={active.length > 0}
+            label={
+              <>
+                <SlidersHorizontal className="size-4" aria-hidden /> Filtros
+                {active.length ? (
+                  <span className="rounded-full bg-primary px-1.5 text-xs text-primary-foreground tabular-nums">
+                    {active.length}
+                  </span>
+                ) : null}
+              </>
             }
-
-            return f.searchable ? (
-              <EntityCombobox
-                key={f.key}
-                items={f.options.map((o) => ({ id: o.value, label: o.label }))}
-                value={selectedValue}
-                onChange={(value) => setFilter(f.key, value)}
-                placeholder={`${f.label}: todos`}
-                aria-label={f.label}
-                className={cn('max-w-45 min-w-30 flex-1 text-xs sm:flex-none', 'h-8')}
-              />
-            ) : (
-              <Select
-                key={f.key}
-                value={selectedValue}
-                onChange={(e) => setFilter(f.key, e.target.value)}
-                aria-label={f.label}
-                className={cn('max-w-45 min-w-30 flex-1 text-xs font-medium sm:flex-none', 'h-8')}
+          >
+            <div className="space-y-3">
+              {secondary.map((filter) => (
+                <div key={filter.key} className="grid min-w-0 gap-1">
+                  <span className="text-xs font-medium text-muted-foreground">{filter.label}</span>
+                  <FilterField
+                    filter={filter}
+                    value={getValue(filter.key)}
+                    inline={false}
+                    onChange={(value) => onFilter(filter.key, value)}
+                  />
+                </div>
+              ))}
+              {hasActiveFilters ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-10 w-full md:h-9"
+                  onClick={onClear}
+                >
+                  Limpiar filtros
+                </Button>
+              ) : null}
+            </div>
+          </TablePopover>
+        ) : null}
+        {views}
+        {settings || onExport ? (
+          <div className="ml-auto flex max-w-full items-center gap-1.5">
+            {settings}
+            {onExport ? (
+              <IconButton
+                label="Exportar CSV"
+                variant="outline"
+                className="size-10 rounded-md shadow-none md:size-9"
+                onPress={onExport}
               >
-                <option value="">
-                  {f.label}: {f.emptyLabel ?? 'todos'}
-                </option>
-                {f.options.map((o) => (
-                  <option key={o.value} value={o.value}>
-                    {o.label}
-                  </option>
-                ))}
-              </Select>
-            )
-          })}
-          {savedViewsMenu}
-        </div>
-
-        <div className={cn('ml-auto flex shrink-0 items-center gap-1')}>
+                <Download className="size-4" />
+              </IconButton>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+      {active.length || sortHint || (hasActiveFilters && !query && !avatars.length) ? (
+        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
+          {sortHint}
+          {active.map((filter) => (
+            <button
+              type="button"
+              key={filter.key}
+              aria-label={`Quitar filtro ${filter.label}`}
+              onClick={() => onFilter(filter.key, '')}
+              className="inline-flex min-h-10 max-w-full items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-2 text-xs font-medium text-primary hover:bg-primary/10 md:min-h-7"
+            >
+              <span className="truncate">{filter.label}</span>
+              <X className="size-3.5 shrink-0" aria-hidden />
+            </button>
+          ))}
           {hasActiveFilters ? (
             <Button
               type="button"
               size="sm"
               variant="ghost"
-              className={cn('text-xs text-muted-foreground', 'h-8')}
-              onClick={clearFilters}
+              className="h-10 text-xs text-muted-foreground md:h-7"
+              aria-label="Limpiar todos los filtros"
+              onClick={onClear}
             >
-              <X className="size-3.5" />
-              Limpiar
+              Limpiar todo
             </Button>
-          ) : null}
-          {onExport ? (
-            <Button
-              type="button"
-              size="icon-sm"
-              variant="ghost"
-              onClick={onExport}
-              aria-label="Exportar CSV"
-              title="Exportar CSV"
-            >
-              <Download className="size-3.5" />
-            </Button>
-          ) : null}
-          {pagination ? (
-            <>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {pagination.total === 0 ? 'Sin resultados' : `${from}–${to} de ${pagination.total}`}
-              </span>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={pagination.page <= 1}
-                onClick={() => setPage(pagination.page - 1)}
-                aria-label="Página anterior"
-              >
-                <ChevronLeft className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                disabled={pagination.page >= totalPages}
-                onClick={() => setPage(pagination.page + 1)}
-                aria-label="Página siguiente"
-              >
-                <ChevronRight className="size-4" />
-              </Button>
-            </>
           ) : null}
         </div>
-      </div>
+      ) : null}
     </div>
+  )
+}
+
+export function ListControls({
+  searchKey = 'q',
+  filters = [],
+  pagination,
+  savedViews,
+  ...props
+}: ListControlsProps) {
+  const router = useRouter()
+  const pathname = usePathname()
+  const params = useSearchParams()
+  const [pending, start] = useTransition()
+  const urlQuery = params.get(searchKey) ?? ''
+  const [q, setQ] = useState(urlQuery)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const current = useRef(new URLSearchParams(params.toString()))
+  const url = params.toString()
+  useEffect(() => {
+    current.current = new URLSearchParams(url)
+  }, [url])
+  useEffect(() => {
+    if (!timer.current) setQ(urlQuery)
+  }, [urlQuery])
+  useEffect(
+    () => () => {
+      if (timer.current) clearTimeout(timer.current)
+    },
+    [],
+  )
+
+  const getValue = (key: string) => params.get(key) ?? ''
+  const managed = [
+    searchKey,
+    ...filters.map((f) => f.key),
+    ...(savedViews?.filterKeys ?? []),
+  ].filter(Boolean)
+  const hasActiveFilters = managed.some((key) => Boolean(getValue(key)))
+
+  function navigate(next: URLSearchParams) {
+    if (timer.current) clearTimeout(timer.current)
+    timer.current = null
+    if (next.toString() === current.current.toString()) return
+    current.current = next
+    const href = next.size ? `${pathname}?${next}` : pathname
+    startNavProgress(href)
+    start(() => router.replace(href, { scroll: false }))
+  }
+
+  function commit(value: string, key?: string, filterValue?: string) {
+    const next = new URLSearchParams(current.current)
+    if (searchKey) {
+      if (value) next.set(searchKey, value)
+      else next.delete(searchKey)
+    }
+    if (key) {
+      if (filterValue) next.set(key, filterValue)
+      else next.delete(key)
+    }
+    next.delete('page')
+    navigate(next)
+  }
+
+  function changeSearch(value: string) {
+    setQ(value)
+    if (timer.current) clearTimeout(timer.current)
+    if (!value) {
+      commit(value)
+      return
+    }
+    timer.current = setTimeout(() => commit(value), 250)
+  }
+
+  function clear() {
+    const next = new URLSearchParams(current.current)
+    for (const key of [...managed, 'page']) next.delete(key)
+    setQ('')
+    navigate(next)
+  }
+
+  return (
+    <>
+      <TableToolbar
+        {...props}
+        presentation={props.presentation ?? 'default'}
+        filters={filters}
+        query={searchKey ? q : undefined}
+        onQuery={changeSearch}
+        onCommit={() => {
+          if (q !== urlQuery) commit(q)
+        }}
+        getValue={getValue}
+        onFilter={(key, value) => commit(q, key, value)}
+        onClear={clear}
+        hasActiveFilters={hasActiveFilters}
+        pending={pending}
+        views={
+          savedViews ? (
+            <SavedViewsControl
+              config={savedViews}
+              searchKey={searchKey}
+              onSearchChange={setQ}
+              hasActiveFilters={hasActiveFilters}
+              navigate={navigate}
+            />
+          ) : null
+        }
+      />
+      {pagination ? <ListPagination pagination={pagination} /> : null}
+    </>
+  )
+}
+
+export function ListPagination({
+  pagination: { page, pageSize, total },
+}: {
+  pagination: Pagination
+}) {
+  const params = useSearchParams()
+  const router = useRouter()
+  const pathname = usePathname()
+  const [pending, start] = useTransition()
+  function go(target: number) {
+    const next = new URLSearchParams(params.toString())
+    if (target <= 1) next.delete('page')
+    else next.set('page', String(target))
+    const href = next.size ? `${pathname}?${next}` : pathname
+    startNavProgress(href)
+    start(() => router.replace(href, { scroll: false }))
+  }
+  return <TablePagination page={page} pageSize={pageSize} total={total} pending={pending} go={go} />
+}
+
+export function TablePagination({
+  page,
+  pageSize,
+  total,
+  pending,
+  go,
+}: Pagination & {
+  pending?: boolean
+  go: (page: number) => void
+}) {
+  const pages = Math.max(1, Math.ceil(total / pageSize))
+  return (
+    <nav
+      aria-label="Paginación"
+      aria-busy={pending}
+      className="flex flex-wrap items-center justify-between gap-2 border-t border-border/70 px-3 py-2 text-xs text-muted-foreground tabular-nums sm:px-4"
+    >
+      <span role="status">
+        {total === 0
+          ? 'Sin resultados'
+          : page > pages
+            ? 'Página sin registros'
+            : pages === 1
+              ? total + (total === 1 ? ' registro' : ' registros')
+              : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} de ${total}`}
+      </span>
+      {pages > 1 ? (
+        <div className="flex items-center gap-1.5">
+          <IconButton
+            label="Página anterior"
+            variant="outline"
+            className="size-10 rounded-md md:size-8"
+            isDisabled={pending || page <= 1}
+            onPress={() => go(page - 1)}
+          >
+            <ChevronLeft className="size-4" />
+          </IconButton>
+          <span className="px-1">
+            {page} / {pages}
+          </span>
+          <IconButton
+            label="Página siguiente"
+            variant="outline"
+            className="size-10 rounded-md md:size-8"
+            isDisabled={pending || page >= pages}
+            onPress={() => go(page + 1)}
+          >
+            <ChevronRight className="size-4" />
+          </IconButton>
+        </div>
+      ) : null}
+    </nav>
   )
 }
