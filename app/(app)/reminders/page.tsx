@@ -4,6 +4,13 @@ import { ListPage } from '@/components/layout/list-page'
 import { requireUser } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/server'
 import { formatDateTime } from '@/lib/utils'
+import {
+  escapeIlike,
+  parseEnumParam,
+  parsePage,
+  parseSortParam,
+  parseStringParam,
+} from '@/lib/utils/search-params'
 
 import { ReminderRowActions } from './reminder-row-actions'
 
@@ -17,20 +24,23 @@ const STATUS_OPTIONS = [
   { value: 'completed', label: 'Completados' },
 ]
 
-function escapeIlike(value: string): string {
-  return value.replace(/[%_\\]/g, (m) => `\\${m}`)
-}
+const SORT_COLUMNS = ['title', 'start_at', 'completed_at']
 
 export default async function RemindersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; status?: string; page?: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   await requireUser()
   const sp = await searchParams
-  const q = (sp.q ?? '').trim()
-  const status = (sp.status ?? '').trim()
-  const page = Math.max(1, Number.parseInt(sp.page ?? '1', 10) || 1)
+  const q = parseStringParam(sp, 'q')
+  const status = parseEnumParam(
+    sp,
+    'status',
+    STATUS_OPTIONS.map((s) => s.value),
+  )
+  const page = parsePage(sp)
+  const { sort, dir } = parseSortParam(sp, SORT_COLUMNS, 'start_at')
   const from = (page - 1) * PAGE_SIZE
   const to = from + PAGE_SIZE - 1
 
@@ -44,7 +54,10 @@ export default async function RemindersPage({
   if (status === 'pending') query = query.is('completed_at', null)
   else if (status === 'completed') query = query.not('completed_at', 'is', null)
 
-  const { data, error, count } = await query.order('start_at', { ascending: true }).range(from, to)
+  const { data, error, count } = await query
+    .order(sort, { ascending: dir === 'asc', nullsFirst: false })
+    .order('id')
+    .range(from, to)
 
   return (
     <ListPage
@@ -54,11 +67,12 @@ export default async function RemindersPage({
       searchKey="q"
       searchPlaceholder="Buscar por título…"
       filters={[{ key: 'status', label: 'Estado', options: STATUS_OPTIONS }]}
+      sortState={{ sort, dir }}
       pagination={{ page, pageSize: PAGE_SIZE, total: count ?? 0 }}
       columns={[
-        { key: 'titulo', label: 'Título' },
-        { key: 'recordar_el', label: 'Recordar el' },
-        { key: 'completado', label: 'Completado' },
+        { key: 'titulo', label: 'Título', sortKey: 'title' },
+        { key: 'recordar_el', label: 'Recordar el', sortKey: 'start_at' },
+        { key: 'completado', label: 'Completado', sortKey: 'completed_at' },
         { key: 'actions', label: '', align: 'right' },
       ]}
 

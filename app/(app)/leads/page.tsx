@@ -197,6 +197,7 @@ export default async function LeadsPage({
           },
           { key: 'attention', label: 'Atención', options: ATTENTION_FILTER_OPTIONS },
         ]}
+        sortState={{ sort, dir }}
         pagination={{ page, pageSize: LEAD_LIST_PAGE_SIZE, total: count }}
         columns={[
           { key: 'nombre', label: 'Nombre', sortKey: 'name' },
