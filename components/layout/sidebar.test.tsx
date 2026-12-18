@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { CurrentUser } from '@/lib/auth'
@@ -50,6 +50,21 @@ const user: CurrentUser = {
 }
 
 describe('Sidebar actions', () => {
+  it('remembers the rail independently for each signed-in user', () => {
+    localStorage.clear()
+    const { rerender, unmount } = render(<Sidebar user={user} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Plegar navegación' }))
+    expect(
+      screen.getByRole('button', { name: 'Ampliar navegación' }).getAttribute('aria-expanded'),
+    ).toBe('false')
+    rerender(<Sidebar user={{ ...user, id: 'member-2' }} />)
+    expect(screen.getByRole('button', { name: 'Plegar navegación' })).toBeDefined()
+    unmount()
+    render(<Sidebar user={user} />)
+    expect(screen.getByRole('button', { name: 'Ampliar navegación' })).toBeDefined()
+    localStorage.clear()
+  })
+
   it('uses the app sidebar visibility rule for desktop navigation', () => {
     const { container } = render(<Sidebar user={user} />)
 

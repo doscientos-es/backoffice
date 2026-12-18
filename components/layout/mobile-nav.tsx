@@ -38,7 +38,7 @@ export function MobileNav({ user }: { user: CurrentUser }) {
         isOpen={open}
         onOpenChange={setOpen}
         side="left"
-        className="w-64! max-w-[80vw]! bg-card"
+        className="w-72! max-w-[90vw]! bg-card"
         showCloseButton={false}
       >
         <div className="flex h-full flex-col">
@@ -59,11 +59,12 @@ export function MobileNav({ user }: { user: CurrentUser }) {
 
           {/* Nav links */}
           <nav
-            className="no-scrollbar flex flex-1 scroll-fade flex-col overflow-y-auto px-2 py-3"
+            className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 py-3"
             aria-label="Navegación principal"
           >
             <NavigationTree
               groups={visibleGroups}
+              userId={user.id}
               pathname={pathname}
               onNavigate={() => setOpen(false)}
             />

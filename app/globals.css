@@ -183,6 +183,14 @@ html[data-startup-splash-seen] #startup-splash {
 
 /* Keep status tints subtle, with a separate readable ink on internal surfaces. */
 .app-shell {
+  --background: #f7f8f6;
+  --foreground: #1b201d;
+  --border: #dfe3dd;
+  --muted: #f0f3ef;
+  --muted-foreground: #606962;
+  --secondary: #eef1ed;
+  --ring: #367053;
+  color: var(--foreground);
   --status-success-ink: #166534;
   --status-warning-ink: #854d0e;
   --status-info-ink: #1e40af;
@@ -190,10 +198,38 @@ html[data-startup-splash-seen] #startup-splash {
 }
 
 .dark .app-shell {
+  --background: #141615;
+  --foreground: #eff2ee;
+  --card: #1c1f1d;
+  --muted: #272c28;
+  --secondary: #2a302c;
+  --muted-foreground: #abb5ad;
+  --border: #363d38;
+  --ring: #a4d49b;
   --status-success-ink: #86efac;
   --status-warning-ink: #fde047;
   --status-info-ink: #bfdbfe;
   --status-danger-ink: #fecaca;
+}
+
+.app-navigation {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.app-navigation:hover,
+.app-navigation:focus-within {
+  scrollbar-color: var(--border) transparent;
+}
+
+#app-main {
+  scroll-padding-block: 1.25rem;
+}
+
+@media (min-width: 64rem) {
+  #app-main {
+    scrollbar-gutter: stable;
+  }
 }
 
 .app-shell [data-slot='badge'][data-variant='success'] {
@@ -503,8 +539,8 @@ table,
   .app-shell > div > main {
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
-    padding-right: max(1rem, env(safe-area-inset-right));
-    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(clamp(0.75rem, 4vw, 1rem), env(safe-area-inset-right));
+    padding-left: max(clamp(0.75rem, 4vw, 1rem), env(safe-area-inset-left));
   }
 
   .app-mobile-tabbar {
@@ -515,7 +551,7 @@ table,
       max(0.25rem, env(safe-area-inset-left));
     border-top: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
     background: color-mix(in oklab, var(--background) 92%, transparent);
-    box-shadow: 0 -8px 24px rgb(23 23 23 / 7%);
+    box-shadow: 0 -3px 12px rgb(23 23 23 / 3%);
     -webkit-backdrop-filter: blur(16px);
     backdrop-filter: blur(16px);
   }
