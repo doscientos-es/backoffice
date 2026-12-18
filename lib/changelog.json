@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.265",
+      "date": "2026-12-18",
+      "title": "v0.1.265",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Conectar un asistente desde Ajustes → Perfil (#24)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "8e9917c147039c0d1514ac16d7c555ee568a4784",
+          "type": "feat",
+          "scope": "DEV-253",
+          "breaking": false,
+          "description": "Conectar un asistente desde Ajustes → Perfil (#24)"
+        }
+      ]
+    },
+    {
       "version": "0.1.263",
       "date": "2026-12-17",
       "title": "v0.1.263",
