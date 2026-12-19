@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 
 import { describe, expect, it } from 'vitest'
 
-import { can, ROLE_PERMISSIONS } from './permissions'
+import { can, canCreateProject, ROLE_PERMISSIONS } from './permissions'
 
 const migration = readFileSync(
   'supabase/migrations/20261004120100_role_permissions_and_scoped_rls.sql',
@@ -24,6 +24,17 @@ describe('role permissions', () => {
     expect(can('delivery', 'tasks.write')).toBe(true)
     expect(can('delivery', 'proposals.prices')).toBe(false)
     expect(can('delivery', 'finance.read')).toBe(false)
+  })
+
+  it('distinguishes editing assigned projects from creating projects', () => {
+    expect(can('delivery', 'projects.write')).toBe(true)
+    expect(canCreateProject('delivery')).toBe(false)
+    expect(canCreateProject('sales')).toBe(false)
+    expect(canCreateProject('viewer')).toBe(false)
+    expect(canCreateProject('accountant')).toBe(false)
+    expect(canCreateProject('member')).toBe(true)
+    expect(canCreateProject('admin')).toBe(true)
+    expect(canCreateProject('owner')).toBe(true)
   })
 
   it('keeps proposal totals and maintenance prices behind the permission-checked view', () => {

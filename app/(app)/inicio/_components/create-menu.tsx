@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import type { MemberRole } from '@/lib/auth'
-import { can } from '@/lib/permissions'
+import { can, canCreateProject } from '@/lib/permissions'
 
 const destinations = [
   { href: '/tasks/new', label: 'Tarea', icon: ListTodo, permission: 'tasks.write' },
@@ -30,7 +30,9 @@ const destinations = [
 ] as const
 
 export function CreateMenu({ role }: { role: MemberRole }) {
-  const actions = destinations.filter((action) => can(role, action.permission))
+  const actions = destinations.filter((action) =>
+    action.href === '/projects/new' ? canCreateProject(role) : can(role, action.permission),
+  )
   if (!actions.length) return null
   return (
     <DropdownMenu>
