@@ -30,7 +30,8 @@ describe('CommercialPerformancePanel', () => {
     expect(screen.getByRole('region', { name: 'Rendimiento comercial' })).toBeDefined()
     expect(screen.getByText('Entrega de propuesta')).toBeDefined()
     expect(screen.getByText('Muestras válidas')).toBeDefined()
-    expect(screen.getByText('Sin fechas / inválidas')).toBeDefined()
+    expect(screen.getByRole('columnheader', { name: 'Sin fechas' })).toBeDefined()
+    expect(screen.getByRole('columnheader', { name: 'Inválidas' })).toBeDefined()
     expect(screen.getAllByText('Sin datos').length).toBeGreaterThan(0)
     expect(screen.queryByText('Valor aceptado · con IVA')).toBeNull()
     expect(
