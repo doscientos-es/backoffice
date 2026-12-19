@@ -78,4 +78,45 @@ describe('RecordTable', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
     expect(visible()).toEqual(['Álamo', 'Sur'])
   })
+
+  it('searches, filters and sorts recipient rows beyond the first 50', () => {
+    const { container } = render(
+      <RecordTable
+        title="Actividad de destinatarios"
+        view="test-newsletter-recipients"
+        columns={[
+          { key: 'name', label: 'Contacto' },
+          { key: 'status', label: 'Envío', filter: true },
+        ]}
+        rows={Array.from({ length: 52 }, (_, index) => ({
+          id: String(index),
+          cells: {
+            name:
+              index === 51
+                ? { value: 'Álvaro', content: 'Álvaro', search: 'equipo@example.test Girona' }
+                : `Persona ${index}`,
+            status: index === 51 ? 'Error' : 'Entregado',
+          },
+        }))}
+      />,
+    )
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(50)
+    expect(screen.queryByText('Álvaro')).toBeNull()
+
+    const search = screen.getByPlaceholderText('Buscar en la tabla…')
+    fireEvent.change(search, { target: { value: 'girona' } })
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1)
+    expect(screen.getByText('Álvaro')).toBeDefined()
+    fireEvent.change(search, { target: { value: '' } })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    const status = screen.getByRole('combobox', { name: 'Envío' })
+    fireEvent.change(status, { target: { value: 'Error' } })
+    expect(container.querySelectorAll('tbody tr')).toHaveLength(1)
+    expect(screen.getByText('Álvaro')).toBeDefined()
+
+    fireEvent.change(status, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Contacto' }))
+    expect(container.querySelector('tbody td')?.textContent).toBe('Álvaro')
+  })
 })

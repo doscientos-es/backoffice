@@ -285,12 +285,9 @@ export type RecipientFilter = 'all' | 'opened' | 'clicked' | 'not_opened' | 'iss
 
 export async function getEmailMarketingStepDetails(
   stepId: string,
-  page: number,
   filter: RecipientFilter = 'all',
 ) {
   const supabase = await createServerClient()
-  const pageSize = 50
-  const offset = Math.max(0, page - 1) * pageSize
   const { data: step, error: stepError } = await supabase
     .from('email_marketing_sequence_steps')
     .select(
@@ -378,9 +375,6 @@ export async function getEmailMarketingStepDetails(
       sent_at: string | null
       sequence: { id: string; list_id: string; name: string; list: { name: string } | null } | null
     },
-    page,
-    pageSize,
-    total: filtered.length,
     totalRecipients: recipients.length,
     metrics: {
       sent: recipients.filter((row) => row.sent_at).length,
@@ -392,7 +386,8 @@ export async function getEmailMarketingStepDetails(
       complained: recipients.filter((row) => row.complained_at).length,
       converted: recipients.filter((row) => row.converted_lead_id).length,
     },
-    recipients: filtered.slice(offset, offset + pageSize),
+    // RecordTable filters and sorts this authorized set before it paginates.
+    recipients: filtered,
   }
 }
 

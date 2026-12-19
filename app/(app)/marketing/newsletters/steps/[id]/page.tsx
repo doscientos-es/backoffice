@@ -53,19 +53,16 @@ export default async function EmailMarketingStepActivityPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ page?: string; filter?: string }>
+  searchParams: Promise<{ filter?: string }>
 }) {
   await requireUser()
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const parsedPage = Number(query.page)
-  const page =
-    Number.isSafeInteger(parsedPage) && parsedPage > 0 && parsedPage <= 100000 ? parsedPage : 1
   const filter: RecipientFilter = ['opened', 'clicked', 'not_opened', 'issues'].includes(
     query.filter ?? '',
   )
     ? (query.filter as RecipientFilter)
     : 'all'
-  const details = await getEmailMarketingStepDetails(id, page, filter)
+  const details = await getEmailMarketingStepDetails(id, filter)
 
   if (!details) {
     return (
@@ -82,7 +79,6 @@ export default async function EmailMarketingStepActivityPage({
     )
   }
 
-  const totalPages = Math.max(1, Math.ceil(details.total / details.pageSize))
   const sequenceName = details.step.sequence?.name ?? 'Secuencia'
 
   return (
@@ -173,6 +169,7 @@ export default async function EmailMarketingStepActivityPage({
             ))}
           </nav>
           <RecordTable
+            key={`${id}:${filter}`}
             view="newsletter-recipients"
             title="Actividad de destinatarios"
             placeholder="Nombre, correo o empresa…"
@@ -304,31 +301,6 @@ export default async function EmailMarketingStepActivityPage({
               }
             })}
           />
-          <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">
-              Página {page} de {totalPages}
-            </span>
-            <div className="flex gap-2">
-              {page > 1 ? (
-                <Button asChild size="sm" variant="outline">
-                  <Link
-                    href={`/marketing/newsletters/steps/${id}?filter=${filter}&page=${Math.min(page - 1, totalPages)}`}
-                  >
-                    Anterior
-                  </Link>
-                </Button>
-              ) : null}
-              {page < totalPages ? (
-                <Button asChild size="sm" variant="outline">
-                  <Link
-                    href={`/marketing/newsletters/steps/${id}?filter=${filter}&page=${page + 1}`}
-                  >
-                    Siguiente
-                  </Link>
-                </Button>
-              ) : null}
-            </div>
-          </div>
         </CardContent>
       </Card>
     </div>

@@ -56,10 +56,10 @@ beforeEach(() => {
 })
 
 describe('actividad de destinatarios', () => {
-  it('combina historial autorizado, métricas y filtros antes de paginar', async () => {
-    const clicked = await getEmailMarketingStepDetails('step-1', 1, 'clicked')
+  it('combina el historial autorizado con las métricas y el filtro de actividad', async () => {
+    const clicked = await getEmailMarketingStepDetails('step-1', 'clicked')
     expect(clicked?.metrics).toMatchObject({ sent: 52, delivered: 52, opened: 1, clicked: 1 })
-    expect(clicked?.total).toBe(1)
+    expect(clicked?.recipients).toHaveLength(1)
     expect(clicked?.recipients[0]).toMatchObject({
       email: 'person-0@example.test',
       links: ['https://example.test/page'],
@@ -68,9 +68,12 @@ describe('actividad de destinatarios', () => {
       { authorizedHistory: true },
       expect.arrayContaining(['mail-0', 'mail-51']),
     )
-    const notOpened = await getEmailMarketingStepDetails('step-1', 2, 'not_opened')
-    expect(notOpened?.total).toBe(51)
-    expect(notOpened?.recipients).toHaveLength(1)
-    expect(notOpened?.recipients[0]?.email).toBe('person-51@example.test')
+  })
+
+  it('devuelve toda la selección autorizada para poder buscar y ordenar antes de paginar', async () => {
+    const notOpened = await getEmailMarketingStepDetails('step-1', 'not_opened')
+    expect(notOpened?.totalRecipients).toBe(52)
+    expect(notOpened?.recipients).toHaveLength(51)
+    expect(notOpened?.recipients.at(-1)?.email).toBe('person-51@example.test')
   })
 })
