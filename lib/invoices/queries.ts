@@ -1,5 +1,7 @@
+import { sumMoney } from '@/lib/finance/list-totals'
 import { scopedLogger } from '@/lib/logger'
 import { notDeleted } from '@/lib/supabase/filters'
+import { matchingRows } from '@/lib/supabase/read-list'
 import { createServerClient } from '@/lib/supabase/server'
 import { escapeIlike } from '@/lib/utils/search-params'
 
@@ -70,31 +72,28 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
 
   const now = new Date()
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
-  const [listRes, pendingRes, overdueRes, paidMonthRes, verifactuKoRes] = await Promise.all([
-    (async () => {
-      let query = notDeleted(
-        supabase
-          .from('invoices')
-          .select(
-            'id, client_id, lead_id, billing_source, full_number, idfact, status, verifactu_status, total, issue_date, due_date, client_name, proposal_id, proposals(id, number, title), invoice_items(description, position)',
-            { count: 'exact' },
-          ),
+  function filtered<T extends string>(fields: T) {
+    let query = notDeleted(supabase.from('invoices').select(fields, { count: 'exact' }))
+    if (params.q && params.q.length > 0) {
+      const pattern = `%${escapeIlike(params.q)}%`
+      query = query.or(
+        `full_number.ilike.${pattern},idfact.ilike.${pattern},client_name.ilike.${pattern}`,
       )
-      if (params.q && params.q.length > 0) {
-        const pattern = `%${escapeIlike(params.q)}%`
-        query = query.or(
-          `full_number.ilike.${pattern},idfact.ilike.${pattern},client_name.ilike.${pattern}`,
-        )
-      }
-      if (params.status) query = query.eq('status', params.status)
-      if (params.verifactu) query = query.eq('verifactu_status', params.verifactu)
-      if (params.billingSource) query = query.eq('billing_source', params.billingSource)
-      if (params.leadId) query = query.eq('lead_id', params.leadId)
-      if (params.clientId) query = query.eq('client_id', params.clientId)
-      const sortCol = params.sort ?? 'issue_date'
-      const ascending = params.dir === 'asc'
-      return query.order(sortCol, { ascending, nullsFirst: false }).range(from, to)
-    })(),
+    }
+    if (params.status) query = query.eq('status', params.status)
+    if (params.verifactu) query = query.eq('verifactu_status', params.verifactu)
+    if (params.billingSource) query = query.eq('billing_source', params.billingSource)
+    if (params.leadId) query = query.eq('lead_id', params.leadId)
+    if (params.clientId) query = query.eq('client_id', params.clientId)
+    return query
+  }
+  const [listRes, pendingRes, overdueRes, paidMonthRes, verifactuKoRes] = await Promise.all([
+    filtered(
+      'id, client_id, lead_id, billing_source, full_number, idfact, status, verifactu_status, total, issue_date, due_date, client_name, proposal_id, proposals(id, number, title), invoice_items(description, position)',
+    )
+      .order(params.sort ?? 'issue_date', { ascending: params.dir === 'asc', nullsFirst: false })
+      .order('id')
+      .range(from, to),
     notDeleted(supabase.from('invoices').select('total', { count: 'exact' })).eq(
       'status',
       'issued',
@@ -113,6 +112,12 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
   ])
 
   if (listRes.error) log.error({ err: listRes.error.message }, 'list_invoices_failed')
+
+  const amounts = listRes.data?.length
+    ? await matchingRows<{ total: number | null }>(listRes, (start, end) =>
+        filtered('total').order('id').range(start, end),
+      )
+    : null
 
   const pendingTotal = (pendingRes.data ?? []).reduce((acc, r) => acc + Number(r.total ?? 0), 0)
   const overdueTotal = (overdueRes.data ?? []).reduce((acc, r) => acc + Number(r.total ?? 0), 0)
@@ -147,6 +152,7 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
       proposal_url: i.proposal_id ? `/proposals/${i.proposal_id}` : null,
     })),
     count: listRes.count ?? 0,
+    filteredTotal: sumMoney(amounts, (row) => row.total),
     stats: {
       pendingTotal,
       pendingCount: pendingRes.count ?? 0,

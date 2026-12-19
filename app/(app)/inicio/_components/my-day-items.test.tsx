@@ -18,6 +18,11 @@ const task: MyTaskRow = {
 }
 
 describe('MyDayTaskItem', () => {
+  it('hides completion for a read-only task', () => {
+    render(<MyDayTaskItem task={task} showAssignee={false} />)
+    expect(screen.queryByRole('button', { name: /Marcar como completada/ })).toBeNull()
+  })
+
   it('allows completing the task from its icon button', () => {
     const onCompleteAction = vi.fn()
     render(<MyDayTaskItem task={task} showAssignee={false} onCompleteAction={onCompleteAction} />)

@@ -8,7 +8,7 @@ const MY_DAY_ROW_KEYS = ['row-a', 'row-b', 'row-c'] as const
 
 export function MyDayWidgetSkeleton() {
   return (
-    <div className="grid gap-4 lg:grid-cols-3">
+    <div className="grid gap-3 xl:grid-cols-3">
       {MY_DAY_SKELETON_KEYS.map((key) => (
         <Card key={key} className="flex flex-col">
           <CardHeader className="flex-row items-center justify-between gap-2 space-y-0">
@@ -34,7 +34,7 @@ export function MyDayWidgetSkeleton() {
 
 export function KpiGridSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {KPI_SKELETON_KEYS.map((key) => (
         <Card key={key}>
           <CardContent className="flex items-start justify-between gap-3 pt-5">

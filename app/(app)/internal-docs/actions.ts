@@ -13,6 +13,7 @@ import { isGoogleEnabled, publicEnv, serverEnv } from '@/lib/env'
 import { resolveSubject } from '@/lib/google/client'
 import { uploadBackup } from '@/lib/google/drive'
 import { indexInternalDocument } from '@/lib/internal-documents'
+import { getInternalDocPreviewUrl } from '@/lib/internal-documents/preview'
 import { scopedLogger } from '@/lib/logger'
 import {
   InternalDocDriveBackupInput,
@@ -36,6 +37,16 @@ type InternalDocFile = {
   version: number
   visibility: string
   deleted_at: string | null
+}
+
+/** Obtain a fresh signed URL only when the user requests this file. */
+export async function previewInternalDoc(id: string): Promise<string | null> {
+  const user = await requireUser()
+  const parsed = InternalDocIdInput.safeParse({ id })
+  if (!parsed.success) return null
+  const file = await getInternalDocFile(parsed.data.id, user).catch(() => null)
+  if (!file) return null
+  return getInternalDocPreviewUrl(file.doc.id, file.doc.storage_path)
 }
 
 async function getInternalDocFile(id: string, user: Awaited<ReturnType<typeof requireUser>>) {

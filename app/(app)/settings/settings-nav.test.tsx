@@ -11,6 +11,7 @@ vi.mock('next/link', () => ({
   default: ({
     href,
     children,
+    prefetch: _prefetch,
     ...rest
   }: {
     href: string
@@ -36,7 +37,7 @@ function renderNav(canManageTeam: boolean) {
 }
 
 function desktopNav(container: HTMLElement) {
-  const nav = container.querySelector<HTMLElement>('nav[aria-label="Secciones de ajustes"].sticky')
+  const nav = container.querySelector<HTMLElement>('nav[aria-label="Secciones de ajustes"]')
   if (!nav) throw new Error('Expected the desktop settings navigation')
   return within(nav)
 }
@@ -157,12 +158,13 @@ describe('SettingsNav – active state', () => {
 describe('SettingsNav – responsive layout', () => {
   it('uses a grouped, vertical sub-sidebar instead of horizontal tabs', () => {
     const { container } = renderNav(true)
-    const nav = container.querySelector('nav[aria-label="Secciones de ajustes"].sticky')
+    const nav = container.querySelector('nav[aria-label="Secciones de ajustes"]')
 
     expect(nav?.className).toContain('flex-col')
     expect(nav?.className).toContain('flex')
     expect(nav?.className).not.toContain('overflow-x-auto')
-    expect(nav?.parentElement?.className).toContain('sm:block')
+    expect(nav?.parentElement?.className).toContain('xl:block')
+    expect(nav?.closest('aside')?.className).toContain('xl:sticky')
   })
 
   it('keeps the sub-sidebar and mobile picker in one layout item', () => {

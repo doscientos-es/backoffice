@@ -1,5 +1,6 @@
 import { CalendarDays } from 'lucide-react'
 import type { Metadata } from 'next'
+import Link from 'next/link'
 
 import {
   AccountsReceivableSkeleton,
@@ -10,13 +11,15 @@ import {
   MonthExpensesWidget,
 } from '@/components/finance/month-expenses-card'
 import { PasskeyStatusCard } from '@/components/security/passkey-status-card'
+import { Button } from '@/components/ui/button'
 import { SectionBoundary } from '@/components/ui/error-boundary'
-import { canViewFinance, requireUser } from '@/lib/auth'
+import { type CurrentUser, canViewFinance, requireUser } from '@/lib/auth'
 import { can } from '@/lib/permissions'
 import { hasRegisteredPasskey } from '@/lib/security/webauthn'
 import { getGreeting, parseDashboardRange } from '@/lib/utils/date'
 
 import { AvisosWidget } from './_components/avisos-widget'
+import { CreateMenu } from './_components/create-menu'
 import { EnablePushBanner } from './_components/enable-push-banner'
 import { GoalsWidget } from './_components/goals-widget'
 import { KpiGrid } from './_components/kpi-grid'
@@ -41,64 +44,82 @@ type PageProps = {
   searchParams: Promise<{ range?: string | string[]; member?: string | string[] }>
 }
 
+async function PasskeyNotice({ userId }: { userId: string }) {
+  if (await hasRegisteredPasskey(userId)) return null
+  return <PasskeyStatusCard configured={false} setupHref="/settings/security" />
+}
+
+async function Priorities({ user, member }: { user: CurrentUser; member?: string | string[] }) {
+  const scope = await getMyDayScope({ user, member })
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-lg font-semibold tracking-tight">Prioridades</h2>
+        {scope.canViewTeam ? <MyDayScopeSelector scope={scope} /> : null}
+      </div>
+      <SectionBoundary
+        pending={<MyDayWidgetSkeleton />}
+        label="No se pudieron cargar las prioridades"
+      >
+        <MyDayWidget
+          userId={user.id}
+          scope={scope}
+          showLeads={can(user.role, 'leads.read')}
+          canClaim={can(user.role, 'leads.write')}
+          canComplete={can(user.role, 'tasks.write')}
+        />
+      </SectionBoundary>
+    </>
+  )
+}
+
 export default async function InicioPage({ searchParams }: PageProps) {
   const [user, params] = await Promise.all([requireUser(), searchParams])
-  const [passkeyConfigured, myDayScope] = await Promise.all([
-    hasRegisteredPasskey(user.id),
-    getMyDayScope({ user, member: params.member }),
-  ])
   const range = parseDashboardRange(params.range)
   const greeting = getGreeting()
   const firstName = user.name.split(' ')[0]
   const showFinance = canViewFinance(user.role)
-  const showProposalPrices = can(user.role, 'proposals.prices')
+  const showLeads = can(user.role, 'leads.read')
   const today = new Intl.DateTimeFormat('es-ES', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    timeZone: 'Europe/Madrid',
   }).format(new Date())
 
   return (
-    <div className="flex flex-col gap-10 pb-4">
-      <header className="relative overflow-hidden">
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="mt-2 text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
-              {greeting}, {firstName}
-            </h1>
-            <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground">
-              Empieza por lo urgente y mantén el pulso del negocio en una sola vista.
-            </p>
-          </div>
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-border/70 bg-background/70 px-3 py-1.5 text-xs font-medium text-muted-foreground shadow-sm backdrop-blur-sm">
-            <CalendarDays aria-hidden="true" className="size-3.5 text-primary" />
-            <span className="capitalize">{today}</span>
-          </div>
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6 pb-4">
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl leading-tight font-semibold tracking-tight text-balance lg:text-[1.75rem]">
+            {greeting}, {firstName}
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground first-letter:uppercase">{today}</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="outline" asChild className="min-h-11 gap-2 bg-card sm:min-h-9">
+            <Link href="/calendar" prefetch={false}>
+              <CalendarDays className="size-4" aria-hidden /> Agenda
+            </Link>
+          </Button>
+          <CreateMenu role={user.role} />
         </div>
       </header>
 
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-3 empty:hidden">
         <EnablePushBanner />
-        {!passkeyConfigured ? (
-          <PasskeyStatusCard configured={false} setupHref="/settings/security" />
-        ) : null}
+        <SectionBoundary pending={null} label="No se pudo consultar la llave de acceso">
+          <PasskeyNotice userId={user.id} />
+        </SectionBoundary>
       </div>
 
-      <section className="flex flex-col gap-5" aria-labelledby="inicio-prioridades">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 id="inicio-prioridades" className="mt-1 text-xl font-semibold tracking-tight">
-              Prioridades para avanzar
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Tareas, conversaciones y avisos que no conviene dejar pasar.
-            </p>
-          </div>
-          {myDayScope.canViewTeam ? <MyDayScopeSelector scope={myDayScope} /> : null}
-        </div>
-
+      <section
+        id="inicio-prioridades"
+        className="flex min-w-0 flex-col gap-3"
+        aria-label="Prioridades"
+      >
         <SectionBoundary pending={<MyDayWidgetSkeleton />} label="No se pudo cargar tu día">
-          <MyDayWidget userId={user.id} scope={myDayScope} />
+          <Priorities user={user} member={params.member} />
         </SectionBoundary>
         <SectionBoundary
           pending={<AvisosWidgetSkeleton />}
@@ -111,17 +132,12 @@ export default async function InicioPage({ searchParams }: PageProps) {
         </SectionBoundary>
       </section>
 
-      <section className="flex flex-col gap-5" aria-labelledby="inicio-negocio">
-        <div className="relative flex flex-col gap-5">
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <header>
-              <h2 id="inicio-negocio" className="mt-1 text-xl font-semibold tracking-tight">
-                La salud del negocio
-              </h2>
-              <p className="mt-1 text-sm text-muted-foreground">
-                Una lectura clara de la actividad comercial y financiera.
-              </p>
-            </header>
+      <section className="flex min-w-0 flex-col gap-4" aria-labelledby="inicio-negocio">
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 id="inicio-negocio" className="text-lg font-semibold tracking-tight">
+              Actividad
+            </h2>
             <SectionBoundary
               pending={<RangeSelectorSkeleton />}
               label="No se pudo cargar el selector"
@@ -135,15 +151,15 @@ export default async function InicioPage({ searchParams }: PageProps) {
             pending={<KpiGridSkeleton />}
             label="No se pudieron cargar los KPIs"
           >
-            <KpiGrid
-              range={range}
-              showFinance={showFinance}
-              showProposalPrices={showProposalPrices}
-            />
+            <KpiGrid range={range} showFinance={showFinance} showLeads={showLeads} />
           </SectionBoundary>
 
           <SectionBoundary pending={null} label="No se pudieron cargar las metas">
-            <GoalsWidget showFinance={showFinance} />
+            <GoalsWidget
+              showFinance={showFinance}
+              showLeads={showLeads}
+              canManage={can(user.role, 'team.manage')}
+            />
           </SectionBoundary>
 
           {showFinance ? (

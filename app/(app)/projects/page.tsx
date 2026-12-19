@@ -3,10 +3,18 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { Button } from '@/components/ui/button'
+import { StatusBadge } from '@/components/ui/status-badge'
 import { requireUser } from '@/lib/auth'
 import { listAccessibleProjects, listProjects } from '@/lib/projects/queries'
 import { PROJECT_LIST_PAGE_SIZE, PROJECT_SORT_COLUMNS } from '@/lib/projects/types'
-import { parsePage, parseSortParam, parseStringParam } from '@/lib/utils/search-params'
+import { PROJECT_STATUS } from '@/lib/status'
+import { formatDate } from '@/lib/utils'
+import {
+  parseEnumParam,
+  parsePage,
+  parseSortParam,
+  parseStringParam,
+} from '@/lib/utils/search-params'
 
 import { GitHubModeBadge } from './github-mode-badge'
 import type { GitHubSyncMode } from './github-sync-section'
@@ -15,13 +23,32 @@ import { ProjectsList } from './projects-list'
 export const metadata: Metadata = { title: 'Proyectos · doscientos' }
 export const dynamic = 'force-dynamic'
 
-const STATUS_OPTIONS = [
-  { value: 'planned', label: 'Planificado' },
-  { value: 'active', label: 'Activo' },
-  { value: 'on_hold', label: 'En pausa' },
-  { value: 'completed', label: 'Completado' },
-  { value: 'cancelled', label: 'Cancelado' },
+const STATUS_OPTIONS = Object.entries(PROJECT_STATUS).map(([value, { label }]) => ({
+  value,
+  label,
+}))
+const PROJECT_COLUMNS = [
+  { key: 'nombre', label: 'Nombre', sortKey: 'name' },
+  { key: 'cliente', label: 'Cliente' },
+  { key: 'estado', label: 'Estado', sortKey: 'status' },
+  { key: 'actualizado', label: 'Actualizado', sortKey: 'updated_at' },
 ]
+function projectCells(project: {
+  name: string
+  client_name: string | null
+  status: string | null
+  updated_at: string | null
+}) {
+  return {
+    nombre: { content: project.name, value: project.name },
+    cliente: { content: project.client_name ?? '—', value: project.client_name ?? '' },
+    estado: {
+      content: <StatusBadge meta={PROJECT_STATUS} value={project.status} />,
+      value: project.status ?? '',
+    },
+    actualizado: { content: formatDate(project.updated_at), value: project.updated_at ?? '' },
+  }
+}
 
 export default async function ProjectsPage({
   searchParams,
@@ -32,15 +59,24 @@ export default async function ProjectsPage({
   const canEdit = user.role !== 'viewer'
   const sp = await searchParams
   const q = parseStringParam(sp, 'q')
-  const status = parseStringParam(sp, 'status')
+  const status = parseEnumParam(sp, 'status', Object.keys(PROJECT_STATUS)) ?? ''
   const leadId = parseStringParam(sp, 'lead')
   const page = parsePage(sp)
-  const { sort, dir } = parseSortParam(sp, PROJECT_SORT_COLUMNS, 'updated_at', 'desc')
+  const assigned = user.role === 'delivery'
+  const { sort, dir } = parseSortParam(
+    sp,
+    PROJECT_SORT_COLUMNS,
+    assigned ? 'name' : 'updated_at',
+    assigned ? 'asc' : 'desc',
+  )
 
-  if (user.role === 'delivery') {
+  if (assigned) {
     const { data: assignedProjects, count: assignedCount } = await listAccessibleProjects({
       q,
+      status,
       page,
+      sort,
+      dir,
     })
     return (
       <ProjectsList
@@ -50,11 +86,12 @@ export default async function ProjectsPage({
         error={undefined}
         searchKey="q"
         searchPlaceholder="Buscar por nombre…"
-        filters={[]}
+        filters={[{ key: 'status', label: 'Estado', options: STATUS_OPTIONS }]}
+        sortState={{ sort, dir }}
         pagination={{ page, pageSize: PROJECT_LIST_PAGE_SIZE, total: assignedCount }}
         addHref=""
         addLabel=""
-        columns={[{ key: 'nombre', label: 'Nombre' }]}
+        columns={PROJECT_COLUMNS}
         exportFilename="proyectos-asignados"
         rows={assignedProjects.map((project) => ({
           id: project.id,
@@ -69,7 +106,7 @@ export default async function ProjectsPage({
             github_sync_mode: project.github_sync_mode as GitHubSyncMode | null,
             github_repo: project.github_repo,
           },
-          cells: { nombre: { content: project.name, value: project.name } },
+          cells: projectCells(project),
         }))}
       />
     )
@@ -86,6 +123,7 @@ export default async function ProjectsPage({
       searchKey="q"
       searchPlaceholder="Buscar por nombre…"
       filters={[{ key: 'status', label: 'Estado', options: STATUS_OPTIONS }]}
+      sortState={{ sort, dir }}
       pagination={{ page, pageSize: PROJECT_LIST_PAGE_SIZE, total: count }}
       addHref="/projects/new"
       addLabel="Nuevo proyecto"
@@ -105,12 +143,7 @@ export default async function ProjectsPage({
           </Link>
         </Button>
       }
-      columns={[
-        { key: 'nombre', label: 'Nombre', sortKey: 'name' },
-        { key: 'cliente', label: 'Cliente' },
-        { key: 'estado', label: 'Estado', sortKey: 'status' },
-        { key: 'github', label: 'GitHub' },
-      ]}
+      columns={[...PROJECT_COLUMNS, { key: 'github', label: 'GitHub' }]}
       exportFilename="proyectos"
       rows={data.map((p) => {
         const mode = (p.github_sync_mode as GitHubSyncMode | null) ?? 'none'
@@ -128,9 +161,7 @@ export default async function ProjectsPage({
             github_repo: p.github_repo,
           },
           cells: {
-            nombre: { content: p.name, value: p.name },
-            cliente: { content: p.client_name ?? '—', value: p.client_name ?? '' },
-            estado: { content: p.status as string, value: p.status ?? '' },
+            ...projectCells(p),
             github: { content: <GitHubModeBadge key="gh" mode={mode} />, value: mode },
           },
         }

@@ -11,6 +11,7 @@ import {
 } from '@/components/finance/invoice-items-summary'
 import { DetailGrid, DetailRow } from '@/components/layout/detail-grid'
 import { PageHeader } from '@/components/layout/page-header'
+import { RecordTable } from '@/components/layout/record-table'
 import { CopyPortalLink } from '@/components/portal/copy-portal-link'
 import { PortalAccessControls } from '@/components/portal/portal-access-controls'
 import {
@@ -666,52 +667,34 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
                 </div>
               </AccordionTrigger>
               <AccordionContent className="px-0 pb-0">
-                <div className="overflow-x-auto border-t border-border">
-                  <table className="w-full text-sm">
-                    <thead className="bg-muted/40 text-left text-xs tracking-wide text-muted-foreground uppercase">
-                      <tr>
-                        <th className="px-5 py-2 font-medium">Fecha</th>
-                        <th className="px-5 py-2 font-medium">Horario</th>
-                        <th className="px-5 py-2 text-right font-medium">Horas</th>
-                        <th className="px-5 py-2 font-medium">Descripción</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {workLogs.map((log) => (
-                        <tr key={log.id as string} className="border-t border-border">
-                          <td className="px-5 py-2.5 whitespace-nowrap tabular-nums">
-                            {formatDate(log.work_date as string)}
-                          </td>
-                          <td className="px-5 py-2.5 whitespace-nowrap text-muted-foreground tabular-nums">
-                            {log.start_time && log.end_time
-                              ? `${(log.start_time as string).slice(0, 5)} – ${(log.end_time as string).slice(0, 5)}`
-                              : '—'}
-                          </td>
-                          <td className="px-5 py-2.5 text-right tabular-nums">
-                            {Number(log.hours).toFixed(2)} h
-                          </td>
-                          <td className="px-5 py-2.5 text-muted-foreground">
-                            {(log.note as string | null) ?? '—'}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                    <tfoot className="border-t-2 border-border">
-                      <tr className="font-semibold">
-                        <td
-                          colSpan={2}
-                          className="px-5 py-2.5 text-right text-xs text-muted-foreground"
-                        >
-                          Total horas
-                        </td>
-                        <td className="px-5 py-2.5 text-right tabular-nums">
-                          {workLogs.reduce((s, l) => s + Number(l.hours), 0).toFixed(2)} h
-                        </td>
-                        <td />
-                      </tr>
-                    </tfoot>
-                  </table>
-                </div>
+                <RecordTable
+                  title="Desglose de actividad"
+                  view="invoice-hours"
+                  placeholder="Buscar por fecha o descripción…"
+                  className="rounded-none border-x-0 border-b-0"
+                  columns={[
+                    { key: 'date', label: 'Fecha', filter: true },
+                    { key: 'time', label: 'Horario' },
+                    { key: 'hours', label: 'Horas', format: 'hours', total: 'sum' },
+                    { key: 'note', label: 'Descripción', minWidth: '14rem' },
+                  ]}
+                  rows={workLogs.map((log) => ({
+                    id: log.id as string,
+                    cells: {
+                      date: {
+                        value: log.work_date as string,
+                        content: formatDate(log.work_date as string),
+                        search: formatDate(log.work_date as string),
+                      },
+                      time:
+                        log.start_time && log.end_time
+                          ? `${(log.start_time as string).slice(0, 5)} – ${(log.end_time as string).slice(0, 5)}`
+                          : null,
+                      hours: Number(log.hours),
+                      note: log.note as string | null,
+                    },
+                  }))}
+                />
               </AccordionContent>
             </AccordionItem>
           </Accordion>

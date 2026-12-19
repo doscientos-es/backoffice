@@ -10,12 +10,14 @@ export const EXPENSE_LIST_PAGE_SIZE = 25
 export type MemberContribution = {
   memberId: string
   memberName: string
+  currency: string
   total: number
 }
 
 export type FinanceKpis = {
   revenueMonth: number
   expenseMonth: number
+  otherExpenses: Array<{ key: string; total: number | null }>
   netMonth: number
   margin: number | null
   // Real cash collected via the payment gateway within the range.
@@ -26,7 +28,10 @@ export type FinanceKpis = {
 
 export type FinanceDetails = {
   topCategories: [ExpenseCategory, number][]
-  recentExpenses: ExpenseListItem[]
+  recentExpenses: Pick<
+    ExpenseListItem,
+    'id' | 'vendor' | 'category' | 'total' | 'expense_date' | 'currency'
+  >[]
   recentInvoices: InvoiceRow[]
   memberContributions: MemberContribution[]
 }
@@ -49,8 +54,7 @@ export type ExpenseListItem = {
   total: number
   expense_date: string
   recurrence: ExpenseRecurrence
-  // Editable payload so the list can open the edit dialog and duplicate
-  // without an extra round-trip per row.
+  // Only requested in full for edit or duplicate operations.
   description: string | null
   due_date: string | null
   paid_at: string | null
@@ -76,7 +80,19 @@ export type VendorSuggestion = {
   payment_source: ExpensePaymentSource
 }
 
+export const EXPENSE_SORT_COLUMNS = [
+  'vendor',
+  'expense_date',
+  'category',
+  'status',
+  'subtotal',
+  'tax_amount',
+  'total',
+] as const
+
 export type ExpenseListParams = {
+  sort: string
+  dir: 'asc' | 'desc'
   year: string | null
   category: ExpenseCategory | null
   status: ExpenseStatus | null
@@ -85,9 +101,30 @@ export type ExpenseListParams = {
 }
 
 export type ExpenseListResult = {
-  expenses: ExpenseListItem[]
+  expenses: Array<
+    Pick<
+      ExpenseListItem,
+      | 'id'
+      | 'vendor'
+      | 'expense_date'
+      | 'currency'
+      | 'category'
+      | 'status'
+      | 'payment_source'
+      | 'paid_by_member_id'
+    > & {
+      subtotal: number | null
+      tax_amount: number | null
+      total: number | null
+    }
+  >
   count: number
-  total: number
+  totals: Array<{
+    currency: string
+    subtotal: number | null
+    tax: number | null
+    total: number | null
+  }> | null
   years: string[]
   error: string | null
 }

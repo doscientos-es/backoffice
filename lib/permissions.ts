@@ -183,6 +183,12 @@ export function can(role: MemberRole, permission: PermissionKey): boolean {
   return ROLE_PERMISSIONS[role].includes(permission)
 }
 
+export const PROJECT_CREATION_ROLES: MemberRole[] = ['owner', 'admin', 'member']
+
+export function canCreateProject(role: MemberRole): boolean {
+  return PROJECT_CREATION_ROLES.includes(role)
+}
+
 export function effectiveAccessScope(role: MemberRole, scope: AccessScope): AccessScope {
   return role === 'owner' || role === 'admin' ? 'all' : scope
 }

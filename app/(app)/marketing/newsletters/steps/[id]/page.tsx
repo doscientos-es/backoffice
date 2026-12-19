@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { PageHeader } from '@/components/layout/page-header'
+import { RecordTable } from '@/components/layout/record-table'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -52,19 +53,16 @@ export default async function EmailMarketingStepActivityPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>
-  searchParams: Promise<{ page?: string; filter?: string }>
+  searchParams: Promise<{ filter?: string }>
 }) {
   await requireUser()
   const [{ id }, query] = await Promise.all([params, searchParams])
-  const parsedPage = Number(query.page)
-  const page =
-    Number.isSafeInteger(parsedPage) && parsedPage > 0 && parsedPage <= 100000 ? parsedPage : 1
   const filter: RecipientFilter = ['opened', 'clicked', 'not_opened', 'issues'].includes(
     query.filter ?? '',
   )
     ? (query.filter as RecipientFilter)
     : 'all'
-  const details = await getEmailMarketingStepDetails(id, page, filter)
+  const details = await getEmailMarketingStepDetails(id, filter)
 
   if (!details) {
     return (
@@ -81,7 +79,6 @@ export default async function EmailMarketingStepActivityPage({
     )
   }
 
-  const totalPages = Math.max(1, Math.ceil(details.total / details.pageSize))
   const sequenceName = details.step.sequence?.name ?? 'Secuencia'
 
   return (
@@ -171,28 +168,38 @@ export default async function EmailMarketingStepActivityPage({
               </Link>
             ))}
           </nav>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead className="border-b text-left text-muted-foreground">
-                <tr>
-                  <th className="py-2 pr-4 font-medium">Contacto</th>
-                  <th className="py-2 pr-4 font-medium">Envío</th>
-                  <th className="py-2 pr-4 font-medium">Apertura</th>
-                  <th className="py-2 pr-4 font-medium">Clics</th>
-                  <th className="py-2 font-medium">Resultado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y">
-                {details.recipients.length === 0 ? (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-muted-foreground">
-                      No hay destinatarios para este filtro.
-                    </td>
-                  </tr>
-                ) : (
-                  details.recipients.map((recipient) => (
-                    <tr key={recipient.id} className="align-top">
-                      <td className="py-3 pr-4">
+          <RecordTable
+            key={`${id}:${filter}`}
+            view="newsletter-recipients"
+            title="Actividad de destinatarios"
+            placeholder="Nombre, correo o empresa…"
+            empty="No hay destinatarios para este filtro."
+            columns={[
+              { key: 'contact', label: 'Contacto', minWidth: '11rem' },
+              { key: 'delivery', label: 'Envío', filter: true },
+              { key: 'opened', label: 'Apertura' },
+              { key: 'clicks', label: 'Clics' },
+              { key: 'result', label: 'Resultado', filter: true },
+            ]}
+            rows={details.recipients.map((recipient) => {
+              const delivery = recipient.delivered_at
+                ? 'Entregado'
+                : recipient.status === 'failed'
+                  ? 'Error'
+                  : recipient.status === 'queued'
+                    ? 'En cola'
+                    : recipient.status === 'skipped'
+                      ? 'No enviado'
+                      : 'Enviado'
+              return {
+                id: recipient.id,
+                cells: {
+                  contact: {
+                    value: recipient.name ?? recipient.email,
+                    search: [recipient.email, recipient.company].join(' '),
+                    content: (
+                      <div>
+                        {' '}
                         <div className="font-medium">{recipient.name ?? recipient.email}</div>
                         {recipient.name ? (
                           <div className="text-xs text-muted-foreground">{recipient.email}</div>
@@ -200,24 +207,25 @@ export default async function EmailMarketingStepActivityPage({
                         {recipient.company ? (
                           <div className="text-xs text-muted-foreground">{recipient.company}</div>
                         ) : null}
-                      </td>
-                      <td className="py-3 pr-4">
-                        <div>
-                          {recipient.delivered_at
-                            ? 'Entregado'
-                            : recipient.status === 'failed'
-                              ? 'Error'
-                              : recipient.status === 'queued'
-                                ? 'En cola'
-                                : recipient.status === 'skipped'
-                                  ? 'No enviado'
-                                  : 'Enviado'}
-                        </div>
+                      </div>
+                    ),
+                  },
+                  delivery: {
+                    value: delivery,
+                    content: (
+                      <div>
+                        {delivery}
                         <div className="text-xs text-muted-foreground">
                           {fmtDate(recipient.sent_at)}
                         </div>
-                      </td>
-                      <td className="py-3 pr-4">
+                      </div>
+                    ),
+                  },
+                  opened: {
+                    value: recipient.opened_at,
+                    content: (
+                      <div>
+                        {' '}
                         {recipient.opened_at ? (
                           <>
                             <span>Abierto</span>
@@ -228,8 +236,14 @@ export default async function EmailMarketingStepActivityPage({
                         ) : (
                           '—'
                         )}
-                      </td>
-                      <td className="max-w-xs py-3 pr-4">
+                      </div>
+                    ),
+                  },
+                  clicks: {
+                    value: recipient.clicked_at,
+                    content: (
+                      <div className="max-w-xs">
+                        {' '}
                         {recipient.clicked_at ? (
                           <>
                             <div>Clic registrado</div>
@@ -253,62 +267,40 @@ export default async function EmailMarketingStepActivityPage({
                         ) : (
                           '—'
                         )}
-                      </td>
-                      <td className="py-3">
-                        <div className="flex max-w-sm flex-wrap gap-1">
-                          {eventBadges(recipient).map((event) => (
-                            <Badge
-                              key={event}
-                              variant={
-                                event === 'Error' || event === 'Rebotado' || event === 'Spam'
-                                  ? 'warning'
-                                  : 'outline'
-                              }
-                            >
-                              {event}
-                            </Badge>
-                          ))}
-                          {recipient.converted_lead_id ? (
-                            <Link
-                              className="text-xs font-medium underline underline-offset-2"
-                              href={`/leads/${recipient.converted_lead_id}`}
-                            >
-                              Abrir lead
-                            </Link>
-                          ) : null}
-                        </div>
-                      </td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-          <div className="mt-4 flex items-center justify-between gap-3 text-sm">
-            <span className="text-muted-foreground">
-              Página {page} de {totalPages}
-            </span>
-            <div className="flex gap-2">
-              {page > 1 ? (
-                <Button asChild size="sm" variant="outline">
-                  <Link
-                    href={`/marketing/newsletters/steps/${id}?filter=${filter}&page=${Math.min(page - 1, totalPages)}`}
-                  >
-                    Anterior
-                  </Link>
-                </Button>
-              ) : null}
-              {page < totalPages ? (
-                <Button asChild size="sm" variant="outline">
-                  <Link
-                    href={`/marketing/newsletters/steps/${id}?filter=${filter}&page=${page + 1}`}
-                  >
-                    Siguiente
-                  </Link>
-                </Button>
-              ) : null}
-            </div>
-          </div>
+                      </div>
+                    ),
+                  },
+                  result: {
+                    value: eventBadges(recipient).join(', '),
+                    content: (
+                      <div className="flex max-w-sm flex-wrap gap-1">
+                        {eventBadges(recipient).map((event) => (
+                          <Badge
+                            key={event}
+                            variant={
+                              event === 'Error' || event === 'Rebotado' || event === 'Spam'
+                                ? 'warning'
+                                : 'outline'
+                            }
+                          >
+                            {event}
+                          </Badge>
+                        ))}
+                        {recipient.converted_lead_id ? (
+                          <Link
+                            className="text-xs font-medium underline underline-offset-2"
+                            href={`/leads/${recipient.converted_lead_id}`}
+                          >
+                            Abrir lead
+                          </Link>
+                        ) : null}
+                      </div>
+                    ),
+                  },
+                },
+              }
+            })}
+          />
         </CardContent>
       </Card>
     </div>

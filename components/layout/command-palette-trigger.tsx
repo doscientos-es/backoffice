@@ -1,6 +1,7 @@
 'use client'
 
 import { Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -23,14 +24,20 @@ export function CommandPaletteTrigger({
   variant?: 'field' | 'icon'
   className?: string
 }) {
+  const [modifier, setModifier] = useState('Ctrl')
+  useEffect(() => {
+    if (/Mac|iPhone|iPad|iPod/.test(navigator.platform)) setModifier('⌘')
+  }, [])
   if (variant === 'icon') {
     return (
       <button
         type="button"
-        aria-label="Buscar (⌘K)"
+        aria-label="Buscar"
+        aria-keyshortcuts="Control+k Meta+k"
+        title={`Buscar (${modifier} K)`}
         onClick={openCommandPalette}
         className={cn(
-          'flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground',
+          'flex size-11 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-primary md:size-10',
           className,
         )}
       >
@@ -42,16 +49,17 @@ export function CommandPaletteTrigger({
   return (
     <button
       type="button"
+      aria-keyshortcuts="Control+k Meta+k"
       onClick={openCommandPalette}
       className={cn(
-        'group flex w-full items-center gap-2.5 rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-sm text-muted-foreground transition-colors hover:border-primary/30 hover:bg-muted hover:text-foreground',
+        'group flex min-h-10 w-full items-center gap-2 rounded-lg border border-border bg-card px-3 text-sm text-muted-foreground shadow-xs transition-colors hover:border-primary/40 hover:text-foreground focus-visible:outline-primary',
         className,
       )}
     >
       <Search className="h-4 w-4 shrink-0" />
-      <span className="flex-1 text-left">Buscar…</span>
-      <kbd className="rounded-md bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground">
-        ⌘K
+      <span className="flex-1 text-left">Buscar</span>
+      <kbd className="rounded border border-border/80 bg-muted/50 px-1.5 py-0.5 font-sans text-[11px] leading-4 text-muted-foreground">
+        {modifier} K
       </kbd>
     </button>
   )

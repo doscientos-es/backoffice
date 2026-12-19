@@ -1,9 +1,9 @@
 'use client'
 
 import { ChevronDown, Pin, PinOff } from 'lucide-react'
-import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
+import { IntentLink } from '@/components/layout/intent-link'
 import { startNavProgress } from '@/components/layout/nav-progress'
 import { NavigationPendingIndicator } from '@/components/layout/navigation-pending-indicator'
 import type { NavigationGroup, NavigationItem } from '@/lib/navigation/navigation'
@@ -66,112 +66,79 @@ function NavigationLink({
   item,
   active,
   pinned,
+  compact,
   onNavigate,
   onTogglePin,
 }: {
   item: NavigationItem
   active: boolean
   pinned: boolean
+  compact: boolean
   onNavigate?: () => void
   onTogglePin: () => void
 }) {
   const Icon = item.icon
-
+  const ref = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!active) return
+    const current = ref.current
+    const container = current?.closest('nav')
+    if (!current || !container) return
+    const box = current.getBoundingClientRect()
+    const frame = container.getBoundingClientRect()
+    if (box.top < frame.top || box.bottom > frame.bottom) {
+      container.scrollTop += box.top - frame.top - (frame.height - box.height) / 2
+    }
+  }, [active])
   return (
-    <div className="group relative">
-      <Link
+    <div ref={ref} className="group relative">
+      <IntentLink
         href={item.href}
         aria-current={active ? 'page' : undefined}
+        title={compact ? item.label : undefined}
         onNavigate={() => {
           startNavProgress(item.href)
+          trackRecent(item)
           onNavigate?.()
         }}
         className={cn(
-          'relative flex items-center gap-3 rounded-lg px-3 py-2 pr-8 text-sm transition-colors',
+          'relative flex min-h-11 items-center gap-2.5 rounded-lg text-sm transition-colors focus-visible:outline-primary md:min-h-9',
+          compact ? 'mx-auto size-10 justify-center' : 'py-1.5 pr-8 pl-2.5',
           active
-            ? 'bg-primary/10 font-medium text-primary'
-            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            ? 'bg-primary font-medium text-primary-foreground shadow-xs'
+            : 'text-foreground/80 hover:bg-muted hover:text-foreground',
         )}
       >
         <Icon
           className={cn(
-            'size-4 shrink-0 transition-colors',
-            active ? 'text-primary' : 'text-muted-foreground group-hover:text-foreground',
+            'size-[17px] shrink-0',
+            active
+              ? 'text-accent dark:text-primary-foreground'
+              : 'text-muted-foreground group-hover:text-foreground',
           )}
         />
-        <span className="truncate">{item.label}</span>
-        <NavigationPendingIndicator />
-      </Link>
-      <button
-        type="button"
-        onClick={onTogglePin}
-        aria-label={`${pinned ? 'Desfijar' : 'Fijar'} ${item.label}`}
-        className={cn(
-          'absolute top-1/2 right-1 -translate-y-1/2 rounded p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:opacity-100',
-          // Hidden until the row is hovered or focused. Touch devices have no hover, so keep it visible there.
-          'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100',
-        )}
-      >
-        {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
-      </button>
-    </div>
-  )
-}
-
-function NavigationSection({
-  group,
-  pathname,
-  groups,
-  pinnedHrefs,
-  onNavigate,
-  onTogglePin,
-}: {
-  group: VisibleNavigationGroup
-  pathname: string
-  groups: VisibleNavigationGroup[]
-  pinnedHrefs: string[]
-  onNavigate?: () => void
-  onTogglePin: (href: string) => void
-}) {
-  const [open, setOpen] = useState(true)
-
-  function toggle() {
-    setOpen((current) => !current)
-  }
-
-  return (
-    <div className="flex flex-col gap-0.5">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        className="group flex w-full items-center justify-between rounded-md px-2.5 py-1 text-left transition-colors hover:bg-secondary/40"
-      >
-        <span className="text-xs font-medium text-muted-foreground transition-colors select-none group-hover:text-foreground">
-          {group.label}
+        <span className={compact ? 'sr-only' : 'truncate'}>{item.label}</span>
+        <span className={cn('empty:hidden', compact ? 'absolute top-0 right-0' : 'ml-auto flex')}>
+          <NavigationPendingIndicator />
         </span>
-        <ChevronDown
+      </IntentLink>
+      {!compact ? (
+        <button
+          type="button"
+          onClick={onTogglePin}
+          aria-label={`${pinned ? 'Desfijar' : 'Fijar'} ${item.label}`}
           className={cn(
-            'size-3 text-muted-foreground/40 transition-transform group-hover:text-muted-foreground',
-            open ? 'rotate-0' : '-rotate-90',
+            'absolute top-1/2 right-0.5 grid size-8 -translate-y-1/2 place-items-center rounded-md transition-opacity focus-visible:opacity-100 md:size-7',
+            active
+              ? 'text-primary-foreground hover:bg-primary-foreground/15'
+              : 'text-muted-foreground hover:bg-secondary hover:text-foreground',
+            !pinned &&
+              'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100',
           )}
-        />
-      </button>
-      {open
-        ? group.items.map((item) => (
-            <NavigationLink
-              key={item.href}
-              item={item}
-              active={isNavigationItemActive(pathname, item.href, groups)}
-              pinned={pinnedHrefs.includes(item.href)}
-              onNavigate={() => {
-                trackRecent(item)
-                onNavigate?.()
-              }}
-              onTogglePin={() => onTogglePin(item.href)}
-            />
-          ))
-        : null}
+        >
+          {pinned ? <PinOff className="size-3.5" /> : <Pin className="size-3.5" />}
+        </button>
+      ) : null}
     </div>
   )
 }
@@ -180,77 +147,89 @@ export function NavigationTree({
   groups,
   pathname,
   onNavigate,
+  compact = false,
+  userId,
 }: {
   groups: VisibleNavigationGroup[]
   pathname: string
   onNavigate?: () => void
+  compact?: boolean
+  userId?: string
 }) {
-  const [pinnedHrefs, setPinnedHrefs] = useState<string[]>([])
-  const items = useMemo(() => groups.flatMap((group) => group.items), [groups])
-  const pinnedItems = items.filter((item) => pinnedHrefs.includes(item.href))
-
-  useEffect(() => setPinnedHrefs(readStringList(NAVIGATION_PINS_STORAGE_KEY)), [])
-
+  const pinsKey = userId ? `${NAVIGATION_PINS_STORAGE_KEY}:${userId}` : NAVIGATION_PINS_STORAGE_KEY
+  const [pins, setPins] = useState<string[]>([])
+  const [closed, setClosed] = useState<string[]>([])
+  useEffect(() => {
+    let key = pinsKey
+    try {
+      if (localStorage.getItem(key) == null) key = NAVIGATION_PINS_STORAGE_KEY
+    } catch {
+      /* Optional preference */
+    }
+    setPins(readStringList(key))
+  }, [pinsKey])
+  const routes = groups.flatMap((group) => group.items)
+  const pinnedItems = routes.filter((item) => pins.includes(item.href))
+  const sections = [
+    ...(pinnedItems.length ? [{ label: 'Fijados', items: pinnedItems }] : []),
+    ...groups.map((group) => ({
+      ...group,
+      items: group.items.filter((item) => !pins.includes(item.href)),
+    })),
+  ].filter((group) => group.items.length)
   function togglePin(href: string) {
-    setPinnedHrefs((current) => {
-      const next = current.includes(href)
-        ? current.filter((item) => item !== href)
-        : [...current, href]
-      saveStringList(NAVIGATION_PINS_STORAGE_KEY, next)
-      return next
-    })
+    const next = pins.includes(href) ? pins.filter((p) => p !== href) : [...pins, href]
+    setPins(next)
+    saveStringList(pinsKey, next)
   }
-
   return (
     <>
-      {pinnedItems.length > 0 ? (
-        <div className="mb-3 flex flex-col gap-0.5 border-b border-border pb-3">
-          <span className="px-2.5 py-1 text-xs font-medium text-muted-foreground">Fijados</span>
-          {pinnedItems.map((item) => (
-            <NavigationLink
-              key={item.href}
-              item={item}
-              active={isNavigationItemActive(pathname, item.href, groups)}
-              pinned
-              onNavigate={() => {
-                trackRecent(item)
-                onNavigate?.()
-              }}
-              onTogglePin={() => togglePin(item.href)}
-            />
-          ))}
-        </div>
-      ) : null}
-      {groups.map((group, index) =>
-        group.label ? (
-          <div key={group.label} className={cn(index > 0 && 'mt-3')}>
-            <NavigationSection
-              group={group}
-              pathname={pathname}
-              groups={groups}
-              pinnedHrefs={pinnedHrefs}
-              onNavigate={onNavigate}
-              onTogglePin={togglePin}
-            />
+      {sections.map(({ label, items }, index) => {
+        const section = label ?? ''
+        const open = compact || !label || !closed.includes(label)
+        return (
+          <div
+            key={label ?? 'root'}
+            className={cn(
+              'flex flex-col gap-0.5',
+              index > 0 && (compact ? 'mt-2 border-t border-border pt-2' : 'mt-3'),
+            )}
+          >
+            {label && !compact ? (
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() =>
+                  setClosed((old) => (open ? [...old, section] : old.filter((v) => v !== section)))
+                }
+                className="group flex min-h-9 w-full items-center justify-between rounded-md px-2.5 text-left text-xs font-medium text-muted-foreground hover:bg-muted/60 hover:text-foreground focus-visible:outline-primary md:min-h-7"
+              >
+                {label}
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    'size-3.5 opacity-65 transition-transform motion-reduce:transition-none',
+                    !open && '-rotate-90',
+                  )}
+                />
+              </button>
+            ) : null}
+            {open
+              ? items.map((item) => (
+                  <NavigationLink
+                    key={item.href}
+                    item={item}
+                    active={isNavigationItemActive(pathname, item.href, groups)}
+                    pinned={pins.includes(item.href)}
+                    compact={compact}
+                    onNavigate={onNavigate}
+                    onTogglePin={() => togglePin(item.href)}
+                  />
+                ))
+              : null}
           </div>
-        ) : (
-          <div key="root" className="flex flex-col gap-0.5">
-            {group.items.map((item) => (
-              <NavigationLink
-                key={item.href}
-                item={item}
-                active={isNavigationItemActive(pathname, item.href, groups)}
-                pinned={pinnedHrefs.includes(item.href)}
-                onNavigate={() => {
-                  trackRecent(item)
-                  onNavigate?.()
-                }}
-                onTogglePin={() => togglePin(item.href)}
-              />
-            ))}
-          </div>
-        ),
-      )}
+        )
+      })}
     </>
   )
 }

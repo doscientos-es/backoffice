@@ -13,10 +13,10 @@ import {
   User,
   Users,
 } from 'lucide-react'
-import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useState } from 'react'
 
+import { IntentLink } from '@/components/layout/intent-link'
 import { cn } from '@/lib/utils'
 
 import { version } from '../../../package.json'
@@ -97,28 +97,22 @@ function SettingsLinks({
   return (
     <>
       {groups.map((group) => (
-        <section key={group.label} aria-labelledby={`settings-group-${group.label}`}>
-          <h2
-            id={`settings-group-${group.label}`}
-            className="px-3 pb-1.5 text-[10px] font-semibold tracking-widest text-muted-foreground/70 uppercase"
-          >
-            {group.label}
-          </h2>
+        <section key={group.label} aria-label={group.label}>
+          <h2 className="px-2.5 pb-1 text-xs font-medium text-muted-foreground">{group.label}</h2>
           <div className="flex flex-col gap-0.5">
             {group.items.map(({ href, label, icon: Icon }) => {
               const active = isActive(pathname, href)
               return (
-                <Link
+                <IntentLink
                   key={href}
                   href={href}
                   aria-current={active ? 'page' : undefined}
                   onClick={onNavigate}
                   className={cn(
-                    'group relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition-colors',
-                    'before:absolute before:top-1/2 before:left-0 before:h-5 before:w-0.5 before:-translate-y-1/2 before:rounded-r-full before:bg-primary before:transition-opacity',
+                    'group relative flex min-h-11 items-center gap-2 rounded-md px-2.5 py-2 text-sm transition-colors focus-visible:outline-primary xl:min-h-9',
                     active
-                      ? 'bg-secondary font-medium text-foreground before:opacity-100'
-                      : 'text-muted-foreground before:opacity-0 hover:bg-secondary/60 hover:text-foreground',
+                      ? 'bg-primary/10 font-medium text-primary'
+                      : 'text-foreground/80 hover:bg-muted hover:text-foreground',
                   )}
                 >
                   <Icon
@@ -128,7 +122,7 @@ function SettingsLinks({
                     )}
                   />
                   <span className="truncate">{label}</span>
-                </Link>
+                </IntentLink>
               )
             })}
           </div>
@@ -147,15 +141,18 @@ export function SettingsNav({ canManageTeam }: { canManageTeam: boolean }) {
     .find((item) => isActive(pathname, item.href))
 
   return (
-    <aside className="min-w-0">
-      <div className="hidden sm:block">
-        <nav aria-label="Secciones de ajustes" className="sticky top-0 flex w-full flex-col gap-5">
+    <aside className="min-w-0 xl:sticky xl:top-0">
+      <div className="hidden xl:block">
+        <nav
+          aria-label="Secciones de ajustes"
+          className="flex max-h-[calc(100dvh-4rem)] w-full flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-card px-2.5 py-4"
+        >
           <SettingsLinks groups={groups} pathname={pathname} />
           <span className="px-3 text-xs text-muted-foreground">v{version}</span>
         </nav>
       </div>
 
-      <div className="sm:hidden">
+      <div className="xl:hidden">
         <Drawer
           trigger={
             <button

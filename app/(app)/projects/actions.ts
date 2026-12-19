@@ -13,6 +13,7 @@ import { renderEmail } from '@/lib/email/render'
 import { sendEmail } from '@/lib/email/resend'
 import { publicEnv } from '@/lib/env'
 import { parseGithubRepoUrl } from '@/lib/integrations/github-sync'
+import { PROJECT_CREATION_ROLES } from '@/lib/permissions'
 import { buildPortalAccessPatch } from '@/lib/portal/access'
 import { uuidIdInput } from '@/lib/schemas/common'
 import { UpdatePortalAccessInput } from '@/lib/schemas/portal'
@@ -73,7 +74,7 @@ async function resolveProjectRecipient(
 export const createProject = defineAction({
   name: 'projects.create',
   schema: ProjectInput,
-  roles: ['owner', 'admin', 'member'],
+  roles: PROJECT_CREATION_ROLES,
   handler: async (input) => {
     const supabase = await createServerClient()
     const recipient = await resolveProjectRecipient(supabase, input)

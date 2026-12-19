@@ -236,7 +236,7 @@ export default async function TasksPage({
       searchKey="q"
       searchPlaceholder="Buscar por título…"
       filters={[
-        { key: 'project', label: 'Proyecto', options: PROJECT_OPTIONS },
+        { key: 'project', label: 'Proyecto', options: PROJECT_OPTIONS, searchable: true },
         { key: 'status', label: 'Estado', options: STATUS_OPTIONS },
         { key: 'priority', label: 'Prioridad', options: PRIORITY_OPTIONS },
         {
@@ -246,6 +246,7 @@ export default async function TasksPage({
         },
         { key: 'assignee', label: 'Responsable', options: ASSIGNEE_OPTIONS, searchable: true },
       ]}
+      sortState={{ sort, dir }}
       pagination={{ page, pageSize: TASK_LIST_PAGE_SIZE, total: count }}
       actions={
         <div className="flex items-center gap-2">

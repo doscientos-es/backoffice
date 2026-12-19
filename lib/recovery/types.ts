@@ -83,6 +83,7 @@ export type RecoveryListParams = {
 export type RecoveryListResult = {
   leads: RecoveryLead[]
   count: number
+  estimatedTotal: number | null
   error: string | null
 }
 

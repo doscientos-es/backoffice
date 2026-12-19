@@ -6,6 +6,7 @@ import { notFound } from 'next/navigation'
 import { BackLink } from '@/components/layout/back-link'
 import { DetailGrid, DetailRow } from '@/components/layout/detail-grid'
 import { PageHeader } from '@/components/layout/page-header'
+import { RecordTable } from '@/components/layout/record-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { SectionBoundary } from '@/components/ui/error-boundary'
@@ -103,73 +104,63 @@ async function PostDetail({ id, canEdit }: { id: string; canEdit: boolean }) {
               <CardTitle className="text-sm font-medium">Resultados por red</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-border text-muted-foreground">
-                      <th className="pr-4 pb-2 font-medium">Red</th>
-                      <th className="pr-4 pb-2 font-medium">Estado</th>
-                      <th className="pr-4 pb-2 text-right font-medium">Alcance</th>
-                      <th className="pr-4 pb-2 text-right font-medium">Me gusta</th>
-                      <th className="pr-4 pb-2 text-right font-medium">Coment.</th>
-                      <th className="pr-4 pb-2 text-right font-medium">Acciones</th>
-                      <th className="pb-2 text-right font-medium">Enlace</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/50">
-                    {post.targets.map((t) => (
-                      <tr key={t.id} className="group">
-                        <td className="py-3 pr-4">
-                          <PlatformChip platform={t.platform} />
-                        </td>
-                        <td className="py-3 pr-4">
-                          <div className="flex flex-col gap-0.5">
-                            <StatusBadge
-                              meta={SOCIAL_TARGET_STATUS}
-                              value={t.status}
-                              className="text-[10px]"
-                            />
-                            {t.status === 'failed' && t.error && (
-                              <span
-                                className="max-w-50 text-[10px] leading-tight wrap-break-word text-destructive"
-                                title={t.error}
-                              >
-                                {t.error.length > 80 ? `${t.error.slice(0, 80)}…` : t.error}
-                              </span>
-                            )}
-                          </div>
-                        </td>
-                        <td className="py-3 pr-4 text-right tabular-nums">
-                          {t.insights?.reach.toLocaleString() ?? '—'}
-                        </td>
-                        <td className="py-3 pr-4 text-right tabular-nums">
-                          {t.insights?.likes.toLocaleString() ?? '—'}
-                        </td>
-                        <td className="py-3 pr-4 text-right tabular-nums">
-                          {t.insights?.comments.toLocaleString() ?? '—'}
-                        </td>
-                        <td className="py-3 pr-4 text-right tabular-nums">
-                          {t.insights?.actions.toLocaleString() ?? '—'}
-                        </td>
-                        <td className="py-3 text-right">
-                          {t.remoteUrl ? (
-                            <a
-                              href={t.remoteUrl}
-                              target="_blank"
-                              rel="noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary"
+              <RecordTable
+                view="social-results"
+                title="Resultados por red"
+                placeholder="Buscar red…"
+                columns={[
+                  { key: 'network', label: 'Red' },
+                  { key: 'status', label: 'Estado', filter: true },
+                  { key: 'reach', label: 'Alcance', format: 'number' },
+                  { key: 'likes', label: 'Me gusta', format: 'number', total: 'sum' },
+                  { key: 'comments', label: 'Comentarios', format: 'number', total: 'sum' },
+                  { key: 'actions', label: 'Acciones', format: 'number', total: 'sum' },
+                ]}
+                rows={post.targets.map((t) => ({
+                  id: t.id,
+                  cells: {
+                    network: {
+                      value: t.platform,
+                      content: <PlatformChip key={t.platform} platform={t.platform} />,
+                    },
+                    status: {
+                      value: SOCIAL_TARGET_STATUS[t.status]?.label ?? t.status,
+                      content: (
+                        <div className="flex flex-col gap-0.5">
+                          <StatusBadge
+                            meta={SOCIAL_TARGET_STATUS}
+                            value={t.status}
+                            className="text-[10px]"
+                          />
+                          {t.status === 'failed' && t.error && (
+                            <span
+                              className="max-w-50 text-[10px] leading-tight wrap-break-word text-destructive"
+                              title={t.error}
                             >
-                              Ver <ExternalLink className="size-3" />
-                            </a>
-                          ) : (
-                            '—'
+                              {t.error.length > 80 ? `${t.error.slice(0, 80)}…` : t.error}
+                            </span>
                           )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+                        </div>
+                      ),
+                    },
+                    reach: t.insights?.reach,
+                    likes: t.insights?.likes,
+                    comments: t.insights?.comments,
+                    actions: t.insights?.actions,
+                  },
+                  rowActions: t.remoteUrl ? (
+                    <a
+                      href={t.remoteUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-10 items-center gap-1 text-xs text-primary hover:underline"
+                      aria-label={`Ver en ${t.platform}`}
+                    >
+                      Ver <ExternalLink className="size-3" />
+                    </a>
+                  ) : null,
+                }))}
+              />
             </CardContent>
           </Card>
         </div>

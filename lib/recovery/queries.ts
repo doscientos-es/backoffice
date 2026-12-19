@@ -1,6 +1,8 @@
+import { sumMoney } from '@/lib/finance/list-totals'
 import type { LeadMemberRef } from '@/lib/leads/types'
 import { scopedLogger } from '@/lib/logger'
 import { notDeleted } from '@/lib/supabase/filters'
+import { matchingRows } from '@/lib/supabase/read-list'
 import { createServerClient } from '@/lib/supabase/server'
 import { escapeIlike } from '@/lib/utils/search-params'
 
@@ -144,26 +146,31 @@ async function loadEnrichment(
 export async function listLostLeads(params: RecoveryListParams): Promise<RecoveryListResult> {
   const supabase = await createServerClient()
 
-  let query = notDeleted(supabase.from('leads').select(LIST_COLUMNS, { count: 'exact' }))
-  query = params.status
-    ? query.eq('status', params.status)
-    : query.in('status', CLOSURE_STATUSES as unknown as string[])
+  function filtered<T extends string>(fields: T) {
+    let query = notDeleted(supabase.from('leads').select(fields, { count: 'exact' }))
+    query = params.status
+      ? query.eq('status', params.status)
+      : query.in('status', CLOSURE_STATUSES as unknown as string[])
 
-  if (params.q.length > 0) {
-    const pattern = `%${escapeIlike(params.q)}%`
-    query = query.or(`name.ilike.${pattern},company.ilike.${pattern},email.ilike.${pattern}`)
+    if (params.q.length > 0) {
+      const pattern = `%${escapeIlike(params.q)}%`
+      query = query.or(`name.ilike.${pattern},company.ilike.${pattern},email.ilike.${pattern}`)
+    }
+    if (params.reason) query = query.eq('lost_reason', params.reason)
+    if (params.assignee) query = query.eq('assigned_to', params.assignee)
+    return query
   }
-  if (params.reason) query = query.eq('lost_reason', params.reason)
-  if (params.assignee) query = query.eq('assigned_to', params.assignee)
 
   const from = (params.page - 1) * RECOVERY_LIST_PAGE_SIZE
   const to = from + RECOVERY_LIST_PAGE_SIZE - 1
   const sortCol = params.sort ?? 'lost_at'
   const ascending = params.sort ? params.dir !== 'desc' : false
 
-  const { data, error, count } = await query
+  const result = await filtered(LIST_COLUMNS)
     .order(sortCol, { ascending, nullsFirst: false })
+    .order('id')
     .range(from, to)
+  const { data, count, error } = result
 
   if (error) log.error({ err: error.message }, 'list_lost_leads_failed')
   const rows = (data ?? []) as Record<string, unknown>[]
@@ -171,10 +178,15 @@ export async function listLostLeads(params: RecoveryListParams): Promise<Recover
   const lostAtById = new Map<string, string | null>(
     rows.map((r) => [r.id as string, (r.lost_at as string | null) ?? null]),
   )
-  const enrichment = await loadEnrichment(
-    rows.map((r) => r.id as string),
-    lostAtById,
-  )
+  const [enrichment, amounts] = await Promise.all([
+    loadEnrichment(
+      rows.map((r) => r.id as string),
+      lostAtById,
+    ),
+    matchingRows<{ estimated_value: unknown }>(result, (a, b) =>
+      filtered('estimated_value').order('id').range(a, b),
+    ),
+  ])
 
   const leads: RecoveryLead[] = rows.map((r) => {
     const e = enrichment.get(r.id as string)
@@ -207,7 +219,12 @@ export async function listLostLeads(params: RecoveryListParams): Promise<Recover
     }
   })
 
-  return { leads, count: count ?? 0, error: error?.message ?? null }
+  return {
+    leads,
+    estimatedTotal: sumMoney(amounts, (r) => r.estimated_value),
+    count: count ?? 0,
+    error: error?.message ?? null,
+  }
 }
 
 /**

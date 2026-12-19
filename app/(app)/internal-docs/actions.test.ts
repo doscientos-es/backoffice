@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => {
       size_bytes: 4,
       version: 2,
       visibility: 'all_team',
-      deleted_at: null,
+      deleted_at: null as string | null,
     },
     update: null as Record<string, unknown> | null,
   }
@@ -18,6 +18,7 @@ const mocks = vi.hoisted(() => {
     state,
     download: vi.fn(),
     renderEmail: vi.fn(),
+    preview: vi.fn(),
     sendEmail: vi.fn(),
     uploadBackup: vi.fn(),
   }
@@ -34,7 +35,7 @@ vi.mock('@/lib/auth', () => ({
     emailAlias: null,
     contactEmail: null,
   })),
-  requireUser: vi.fn(),
+  requireUser: vi.fn(async () => ({ role: 'member' })),
 }))
 vi.mock('@/lib/env', () => ({
   isGoogleEnabled: () => true,
@@ -44,6 +45,7 @@ vi.mock('@/lib/env', () => ({
 vi.mock('@/lib/google/client', () => ({ resolveSubject: () => 'marta@doscientos.es' }))
 vi.mock('@/lib/google/drive', () => ({ uploadBackup: mocks.uploadBackup }))
 vi.mock('@/lib/internal-documents', () => ({ indexInternalDocument: vi.fn() }))
+vi.mock('@/lib/internal-documents/preview', () => ({ getInternalDocPreviewUrl: mocks.preview }))
 vi.mock('@/lib/logger', () => ({ scopedLogger: () => ({ info: vi.fn(), error: vi.fn() }) }))
 vi.mock('@/lib/email/app-url', () => ({ externalAppUrl: (url: string) => url }))
 vi.mock('@/lib/email/render', () => ({ renderEmail: mocks.renderEmail }))
@@ -63,7 +65,29 @@ vi.mock('@/lib/supabase/server', () => ({
   })),
 }))
 
-import { backupInternalDocToDrive, sendInternalDocEmail } from './actions'
+import { backupInternalDocToDrive, previewInternalDoc, sendInternalDocEmail } from './actions'
+
+describe('previewInternalDoc', () => {
+  it('resolves a storage path only from a freshly authorized document', async () => {
+    mocks.preview.mockResolvedValue('https://storage.example/preview')
+    const doc = mocks.state.doc
+    try {
+      expect(await previewInternalDoc('not-an-id')).toBeNull()
+      doc.visibility = 'admins_only'
+      expect(await previewInternalDoc(doc.id)).toBeNull()
+      doc.visibility = 'all_team'
+      doc.deleted_at = '2026-01-01'
+      expect(await previewInternalDoc(doc.id)).toBeNull()
+      expect(mocks.preview).not.toHaveBeenCalled()
+      doc.deleted_at = null
+      expect(await previewInternalDoc(doc.id)).toBe('https://storage.example/preview')
+      expect(mocks.preview).toHaveBeenCalledWith(doc.id, doc.storage_path)
+    } finally {
+      doc.visibility = 'all_team'
+      doc.deleted_at = null
+    }
+  })
+})
 
 describe('internal document delivery actions', () => {
   beforeEach(() => {

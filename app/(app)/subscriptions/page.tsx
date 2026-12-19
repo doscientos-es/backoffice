@@ -6,6 +6,7 @@ import { ListPage } from '@/components/layout/list-page'
 import { Button } from '@/components/ui/button'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { requirePagePermission } from '@/lib/auth'
+import { groupAmounts } from '@/lib/finance/list-totals'
 import { can } from '@/lib/permissions'
 import {
   SUBSCRIPTION_BILLING_CYCLE,
@@ -14,6 +15,7 @@ import {
   type SubscriptionStatus,
 } from '@/lib/status'
 import { getDefaultSubscriptionInvoiceId } from '@/lib/subscriptions/invoice-history'
+import { matchingRows } from '@/lib/supabase/read-list'
 import { createServerClient } from '@/lib/supabase/server'
 import { formatDate, formatEUR } from '@/lib/utils'
 import {
@@ -66,23 +68,28 @@ export default async function SubscriptionsPage({
 
   const supabase = await createServerClient()
 
-  let query = supabase
-    .from('subscriptions')
-    .select(
-      'id, name, status, billing_cycle, amount, vat_rate, next_invoice_date, leads(id, name), clients(id, name)',
-      {
-        count: 'exact',
-      },
-    )
-    .is('deleted_at', null)
+  function filtered<T extends string>(fields: T) {
+    let query = supabase
+      .from('subscriptions')
+      .select(fields, { count: 'exact' })
+      .is('deleted_at', null)
+    if (q) query = query.ilike('name', `%${q}%`)
+    if (status) query = query.eq('status', status)
+    if (billingCycle) query = query.eq('billing_cycle', billingCycle)
+    return query
+  }
 
-  if (q) query = query.ilike('name', `%${q}%`)
-  if (status) query = query.eq('status', status)
-  if (billingCycle) query = query.eq('billing_cycle', billingCycle)
-
-  const { data, error, count } = await query
+  const result = await filtered(
+    'id, name, status, billing_cycle, amount, vat_rate, next_invoice_date, leads(id, name), clients(id, name)',
+  )
     .order(sort, { ascending: dir === 'asc', nullsFirst: false })
+    .order('id')
     .range(from, to)
+  const { data, error, count } = result
+  const amountsPromise = matchingRows<{ amount: number; billing_cycle: string }>(
+    result,
+    (start, end) => filtered('amount, billing_cycle').order('id').range(start, end),
+  )
 
   type Row = {
     id: string
@@ -132,6 +139,7 @@ export default async function SubscriptionsPage({
     if (defaultInvoice) defaultInvoiceBySubscription.set(subscriptionId, defaultInvoice)
   }
 
+  const amounts = await amountsPromise
   const rows = subscriptions.map((s) => ({
     id: s.id,
     href: `/subscriptions/${s.id}`,
@@ -202,6 +210,19 @@ export default async function SubscriptionsPage({
       ]}
 
       rows={rows}
+      sortState={{ sort, dir }}
+      totals={
+        amounts
+          ? groupAmounts(
+              amounts,
+              (row) => row.billing_cycle,
+              (row) => row.amount,
+            ).map(({ key, total }) => ({
+              label: `Total · ${SUBSCRIPTION_BILLING_CYCLE[key as SubscriptionBillingCycle] ?? key}`,
+              values: { importe_base: total == null ? '—' : formatEUR(total) },
+            }))
+          : [{ label: 'Total filtrado', values: { importe_base: 'No disponible' } }]
+      }
       empty={q || status || billingCycle ? 'Sin coincidencias.' : 'Aún no hay suscripciones.'}
       error={error?.message ?? invoiceError?.message}
       searchKey="q"

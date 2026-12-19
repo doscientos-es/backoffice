@@ -38,6 +38,7 @@ export async function listProjects(params: ProjectListParams): Promise<ProjectLi
   const ascending = params.sort ? params.dir !== 'desc' : false
   const { data, error, count } = await query
     .order(sortCol, { ascending, nullsFirst: false })
+    .order('id')
     .range(from, to)
 
   if (error) log.error({ err: error.message }, 'list_projects_failed')
@@ -66,7 +67,9 @@ function projectRecipientName(row: unknown) {
   return leads?.name ?? clients?.name ?? null
 }
 
-export async function listAccessibleProjects(params: { q?: string; page: number }) {
+export async function listAccessibleProjects(
+  params: Pick<ProjectListParams, 'q' | 'sort' | 'dir' | 'status'> & { page: number },
+) {
   const supabase = await createServerClient()
   const from = (params.page - 1) * PROJECT_LIST_PAGE_SIZE
   let query = notDeleted(
@@ -80,8 +83,10 @@ export async function listAccessibleProjects(params: { q?: string; page: number 
       ),
   )
   if (params.q) query = query.ilike('name', `%${escapeIlike(params.q)}%`)
+  if (params.status) query = query.eq('status', params.status)
   const { data, count, error } = await query
-    .order('name')
+    .order(params.sort ?? 'name', { ascending: params.dir !== 'desc', nullsFirst: false })
+    .order('id')
     .range(from, from + PROJECT_LIST_PAGE_SIZE - 1)
   if (error) log.error({ err: error.message }, 'list_accessible_projects_failed')
   return {

@@ -25,13 +25,16 @@ export function FinanceRangeSelector({ current }: { current: FinanceRange }) {
   }
 
   return (
-    <div className={cn('flex items-center gap-2 text-xs', pending && 'opacity-70')}>
-      <span className="font-medium text-muted-foreground">Periodo</span>
+    <div
+      aria-busy={pending}
+      className={cn('flex min-w-0 items-center gap-2 text-sm', pending && 'opacity-70')}
+    >
+      <span className="hidden text-muted-foreground sm:inline">Periodo</span>
       <Select
         aria-label="Rango temporal"
         value={current}
         onChange={(e) => onSelect(e.target.value as FinanceRange)}
-        className="h-8 w-44 text-xs"
+        className="min-h-11 w-44 max-w-full bg-card text-sm sm:min-h-9"
       >
         {FINANCE_RANGE_OPTIONS.map((opt) => (
           <option key={opt.value} value={opt.value}>

@@ -7,4 +7,5 @@ export type MyDayScope = {
   members: Array<{ id: string; name: string }>
 }
 
-export type MyDayPanelProps = MyDayData & { scope: MyDayScope }
+export type DayPermissions = { showLeads: boolean; canComplete: boolean; canClaim: boolean }
+export type MyDayPanelProps = MyDayData & DayPermissions & { scope: MyDayScope }

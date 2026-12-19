@@ -28,6 +28,7 @@ export function MobileTabBar({ user }: { user: CurrentUser }) {
           <Link
             key={item.href}
             href={item.href}
+            prefetch={false}
             className="app-mobile-tab"
             aria-current={active ? 'page' : undefined}
             onNavigate={() => startNavProgress(item.href)}

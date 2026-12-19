@@ -3,6 +3,7 @@
 import { GitBranch as Github, Link as Link2, RefreshCw } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
+import { RecordTable } from '@/components/layout/record-table'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
@@ -254,28 +255,19 @@ export function GitHubSyncSection({
         <summary className="cursor-pointer px-3 py-2 font-medium text-muted-foreground select-none hover:text-foreground">
           ¿Qué ocurre en GitHub en cada modo?
         </summary>
-        <div className="overflow-x-auto border-t border-border">
-          <table className="w-full text-left text-[11px]">
-            <thead className="bg-muted/40 text-muted-foreground">
-              <tr>
-                <th className="px-3 py-1.5 font-medium">Acción en backoffice</th>
-                <th className="px-3 py-1.5 font-medium">Sin GitHub</th>
-                <th className="px-3 py-1.5 font-medium">Solo enlace</th>
-                <th className="px-3 py-1.5 font-medium">Sincronización</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {HELP_ROWS.map((row) => (
-                <tr key={row.action}>
-                  <td className="px-3 py-1.5 font-medium text-foreground">{row.action}</td>
-                  <td className="px-3 py-1.5 text-muted-foreground">{row.none}</td>
-                  <td className="px-3 py-1.5 text-muted-foreground">{row.link}</td>
-                  <td className="px-3 py-1.5 text-muted-foreground">{row.full}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <RecordTable
+          view="github-modes"
+          title="Modos de GitHub"
+          placeholder="Buscar acción…"
+          className="rounded-none border-x-0 border-b-0"
+          columns={[
+            { key: 'action', label: 'Acción en backoffice' },
+            { key: 'none', label: 'Sin GitHub' },
+            { key: 'link', label: 'Solo enlace' },
+            { key: 'full', label: 'Sincronización' },
+          ]}
+          rows={HELP_ROWS.map((row) => ({ id: row.action, cells: row }))}
+        />
       </details>
     </fieldset>
   )

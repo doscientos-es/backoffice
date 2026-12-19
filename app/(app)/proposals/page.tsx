@@ -8,10 +8,12 @@ import { Button } from '@/components/ui/button'
 import { ClientAvatar } from '@/components/ui/client-avatar'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { requirePagePermission } from '@/lib/auth'
+import { sumMoney } from '@/lib/finance/list-totals'
 import { can } from '@/lib/permissions'
 import { proposalFollowUp } from '@/lib/proposals/follow-up'
 import { getProposalViewStats, proposalHeat } from '@/lib/proposals/view-stats'
 import { PROPOSAL_STATUS, type ProposalStatus } from '@/lib/status'
+import { matchingRows } from '@/lib/supabase/read-list'
 import { createServerClient } from '@/lib/supabase/server'
 import { formatDate, formatEUR, relativeTime } from '@/lib/utils'
 import { escapeIlike, parsePage, parseSortParam, parseStringParam } from '@/lib/utils/search-params'
@@ -94,48 +96,54 @@ export default async function ProposalsPage({
     .select('id, name')
     .is('deleted_at', null)
     .order('name')
-  let query = supabase
-    .from('proposal_list')
-    .select(
-      'id, number, title, status, delivered_at, valid_until, sent_at, viewed_at, client_id, clients(name, logo_url), lead_id, leads(name, phone), project_id, projects(name)',
-      { count: 'exact' },
-    )
-    .is('deleted_at', null)
+  const now = Date.now()
+  function filtered<T extends string>(fields: T) {
+    let query = supabase
+      .from('proposal_list')
+      .select(fields, { count: 'exact' })
+      .is('deleted_at', null)
 
-  if (archive !== 'all') query = query.eq('is_archived', archive === 'archived')
+    if (archive !== 'all') query = query.eq('is_archived', archive === 'archived')
 
-  if (q.length > 0) {
-    const pattern = `%${escapeIlike(q)}%`
-    query = query.or(`number.ilike.${pattern},title.ilike.${pattern}`)
-  }
-  if (status) query = query.eq('status', status)
-  if (clientId) query = query.eq('client_id', clientId)
-  if (leadId && UUID_PATTERN.test(leadId)) query = query.eq('lead_id', leadId)
-  if (expiry === 'expired') {
-    query = query.lt('valid_until', new Date().toISOString().slice(0, 10))
-  } else if (expiry === 'expiring_7') {
-    const today = new Date().toISOString().slice(0, 10)
-    const in7 = new Date(Date.now() + 7 * 86400_000).toISOString().slice(0, 10)
-    query = query.gte('valid_until', today).lte('valid_until', in7)
-  } else if (expiry === 'expiring_30') {
-    const today = new Date().toISOString().slice(0, 10)
-    const in30 = new Date(Date.now() + 30 * 86400_000).toISOString().slice(0, 10)
-    query = query.gte('valid_until', today).lte('valid_until', in30)
-  }
-  if (FOLLOW_UP_FILTER_OPTIONS.some((option) => option.value === followUp)) {
-    query = query.in('status', ['sent', 'viewed']).is('responded_at', null)
-  }
-  if (followUp === 'viewed') query = query.eq('status', 'viewed')
-  if (followUp === 'not_viewed') query = query.eq('status', 'sent').is('viewed_at', null)
-  if (followUp === 'waiting_72') {
-    query = query
-      .in('status', ['sent', 'viewed'])
-      .lt('sent_at', new Date(Date.now() - FOLLOW_UP_CUTOFF_MS).toISOString())
+    if (q.length > 0) {
+      const pattern = `%${escapeIlike(q)}%`
+      query = query.or(`number.ilike.${pattern},title.ilike.${pattern}`)
+    }
+    if (status) query = query.eq('status', status)
+    if (clientId) query = query.eq('client_id', clientId)
+    if (leadId && UUID_PATTERN.test(leadId)) query = query.eq('lead_id', leadId)
+    if (expiry === 'expired') {
+      query = query.lt('valid_until', new Date(now).toISOString().slice(0, 10))
+    } else if (expiry === 'expiring_7') {
+      const today = new Date(now).toISOString().slice(0, 10)
+      const in7 = new Date(now + 7 * 86400_000).toISOString().slice(0, 10)
+      query = query.gte('valid_until', today).lte('valid_until', in7)
+    } else if (expiry === 'expiring_30') {
+      const today = new Date(now).toISOString().slice(0, 10)
+      const in30 = new Date(now + 30 * 86400_000).toISOString().slice(0, 10)
+      query = query.gte('valid_until', today).lte('valid_until', in30)
+    }
+    if (FOLLOW_UP_FILTER_OPTIONS.some((option) => option.value === followUp)) {
+      query = query.in('status', ['sent', 'viewed']).is('responded_at', null)
+    }
+    if (followUp === 'viewed') query = query.eq('status', 'viewed')
+    if (followUp === 'not_viewed') query = query.eq('status', 'sent').is('viewed_at', null)
+    if (followUp === 'waiting_72') {
+      query = query
+        .in('status', ['sent', 'viewed'])
+        .lt('sent_at', new Date(now - FOLLOW_UP_CUTOFF_MS).toISOString())
+    }
+    return query
   }
 
   const ascending = sort !== 'created_at' ? dir !== 'desc' : false
   const proposalsPromise = Promise.resolve(
-    query.order(sort, { ascending, nullsFirst: false }).range(from, to),
+    filtered(
+      'id, number, title, status, delivered_at, valid_until, sent_at, viewed_at, client_id, clients(name, logo_url), lead_id, leads(name, phone), project_id, projects(name)',
+    )
+      .order(sort, { ascending, nullsFirst: false })
+      .order('id')
+      .range(from, to),
   )
   const detailsPromise = (async () => {
     const { data } = await proposalsPromise
@@ -151,12 +159,25 @@ export default async function ProposalsPage({
     ])
     const pricesByProposal = new Map<string, number>()
     for (const price of pricesResult.data ?? []) {
-      pricesByProposal.set(price.proposal_id as string, Number(price.total) || 0)
+      if (price.total != null)
+        pricesByProposal.set(price.proposal_id as string, Number(price.total))
     }
     return { pricesByProposal, viewStats }
   })()
   const [{ data: recipients }, { data, error, count }, { pricesByProposal, viewStats }] =
     await Promise.all([recipientsQuery, proposalsPromise, detailsPromise])
+  const amounts =
+    canSeePrices && data?.length
+      ? await matchingRows<{ total: number | null }>(
+          {
+            count: count ?? data.length,
+            data: data.map((proposal) => ({ total: pricesByProposal.get(proposal.id) ?? null })),
+            error,
+          },
+          (start, end) => filtered('total').order('id').range(start, end),
+        )
+      : null
+  const totalAmount = sumMoney(amounts, (row) => row.total)
   const recipientOptions = (recipients ?? []).map((c) => ({
     value: c.id,
     label: c.name,
@@ -222,6 +243,16 @@ export default async function ProposalsPage({
       ]}
       sortState={{ sort, dir: ascending ? 'asc' : 'desc' }}
       pagination={{ page, pageSize: PAGE_SIZE, total: count ?? 0 }}
+      totals={
+        canSeePrices
+          ? [
+              {
+                label: 'Total filtrado',
+                values: { importe: totalAmount == null ? 'No disponible' : formatEUR(totalAmount) },
+              },
+            ]
+          : undefined
+      }
       columns={[
         { key: 'titulo', label: 'Propuesta', sortKey: 'title', minWidth: '14rem' },
         {
@@ -370,8 +401,8 @@ export default async function ProposalsPage({
               ...(canSeePrices
                 ? {
                     importe: {
-                      content: formatEUR(total ?? 0),
-                      value: total ?? 0,
+                      content: total == null ? '—' : formatEUR(total),
+                      value: total,
                     },
                   }
                 : {}),

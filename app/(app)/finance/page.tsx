@@ -1,12 +1,14 @@
+import { Plus } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { SectionBoundary } from '@/components/ui/error-boundary'
+import { Skeleton } from '@/components/ui/skeleton'
 import { requirePagePermission } from '@/lib/auth'
-import { getCommandCenterMetrics } from '@/lib/finance/command-center'
 import { financeRangeToDates, parseFinanceRange } from '@/lib/finance/range'
+import { can } from '@/lib/permissions'
 
 import { CommandCenter } from './_components/command-center'
 import { FinanceDetails } from './_components/finance-details'
@@ -23,53 +25,62 @@ export const dynamic = 'force-dynamic'
 type SearchParams = Promise<{ range?: string }>
 
 export default async function FinancePage({ searchParams }: { searchParams: SearchParams }) {
-  await requirePagePermission('finance.read')
-  const sp = await searchParams
+  const [user, sp] = await Promise.all([requirePagePermission('finance.read'), searchParams])
   const range = parseFinanceRange(sp.range)
   const { since, until, label: rangeLabel } = financeRangeToDates(range)
-  const commandMetrics = await getCommandCenterMetrics(since, until)
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-[96rem] flex-col gap-6">
       <PageHeader
         title="Finanzas"
-        description={`Ingresos (facturas) vs gastos operativos · ${rangeLabel}.`}
         actions={
-          <div className="flex items-center gap-2">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/finance/portfolio">Portfolio</Link>
+          <>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/finance/expenses">Gastos</Link>
             </Button>
-            <Button asChild variant="outline" size="sm">
-              <Link href="/finance/expenses">Ver gastos</Link>
-            </Button>
-            <Button asChild variant="outline" size="sm">
+            <Button asChild size="sm" variant="outline">
               <Link href="/finance/received-invoices">Facturas recibidas</Link>
             </Button>
-            <Button asChild size="sm">
-              <Link href="/finance/expenses/new">Nuevo gasto</Link>
-            </Button>
-          </div>
+            {can(user.role, 'finance.write') ? (
+              <Button asChild size="sm">
+                <Link href="/finance/expenses/new" prefetch={false}>
+                  <Plus aria-hidden className="size-4" />
+                  Nuevo gasto
+                </Link>
+              </Button>
+            ) : null}
+          </>
         }
       />
+
+      <section aria-labelledby="finance-summary" className="grid min-w-0 grid-cols-1 gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="finance-summary" className="text-lg font-semibold tracking-tight">
+            Resumen
+          </h2>
+          <FinanceRangeSelector current={range} />
+        </div>
+        <SectionBoundary
+          key={`kpis-${since}-${until}`}
+          pending={<KpisSkeleton />}
+          label="No se pudo cargar el resumen"
+        >
+          <FinanceKpis since={since} until={until} rangeLabel={rangeLabel} />
+        </SectionBoundary>
+        <SectionBoundary
+          key={`metrics-${since}-${until}`}
+          pending={<Skeleton className="h-44 rounded-xl" />}
+          label="No se pudo calcular la rentabilidad"
+        >
+          <CommandCenter since={since} until={until} />
+        </SectionBoundary>
+      </section>
 
       <SectionBoundary pending={null} label="No se pudo cargar el cierre trimestral">
         <QuarterlyHandoff />
       </SectionBoundary>
-
       <SectionBoundary pending={null} label="No se pudo calcular la previsión de IVA">
         <QuarterlyVatForecast />
-      </SectionBoundary>
-
-      <FinanceRangeSelector current={range} />
-
-      <CommandCenter metrics={commandMetrics} />
-
-      <SectionBoundary
-        key={`kpis-${since}-${until}`}
-        pending={<KpisSkeleton />}
-        label="No se pudieron cargar los KPIs"
-      >
-        <FinanceKpis since={since} until={until} rangeLabel={rangeLabel} />
       </SectionBoundary>
 
       <SectionBoundary pending={<ChartSkeleton />} label="No se pudo cargar el gráfico">

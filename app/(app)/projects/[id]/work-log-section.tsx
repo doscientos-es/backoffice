@@ -1,16 +1,10 @@
 'use client'
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  Clipboard as ClipboardCopy,
-  Download,
-  Pencil,
-  Trash as Trash2,
-} from 'lucide-react'
+import { Clipboard as ClipboardCopy, Download, Pencil, Trash as Trash2 } from 'lucide-react'
 import { useState, useTransition } from 'react'
 import { sileo } from 'sileo'
 
+import { RecordTable } from '@/components/layout/record-table'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -122,12 +116,6 @@ export function WorkLogSection({
   const [directHours, setDirectHours] = useState('')
   const [note, setNote] = useState('')
   const [adding, startAdd] = useTransition()
-
-  // Pagination
-  const [currentPage, setCurrentPage] = useState(1)
-  const totalPages = Math.max(1, Math.ceil(items.length / ROWS_PER_PAGE))
-  const safePage = Math.min(currentPage, totalPages)
-  const visibleItems = items.slice((safePage - 1) * ROWS_PER_PAGE, safePage * ROWS_PER_PAGE)
 
   // Inline edit state for an existing row.
   const [editingId, setEditingId] = useState<string | null>(null)
@@ -330,167 +318,144 @@ export function WorkLogSection({
         {items.length === 0 ? (
           <p className="text-sm text-muted-foreground">Sin horas registradas.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border">
-            <table className="w-full text-sm">
-              <thead className="bg-muted/40 text-left text-xs tracking-wide text-muted-foreground uppercase">
-                <tr>
-                  <th className="px-3 py-2 font-medium">Fecha</th>
-                  <th className="px-3 py-2 font-medium">Miembro</th>
-                  <th className="px-3 py-2 text-right font-medium">Horas</th>
-                  <th className="px-3 py-2 font-medium">Nota</th>
-                  {canEdit ? <th className="w-9 px-1 py-2" aria-label="acciones" /> : null}
-                </tr>
-              </thead>
-              <tbody>
-                {visibleItems.map((it) =>
-                  canEdit && editingId === it.id ? (
-                    <tr key={it.id} className="border-t border-border bg-muted/20">
-                      <td colSpan={5} className="px-3 py-2">
-                        <div className="flex flex-wrap items-end gap-2">
-                          <span className="self-center text-xs whitespace-nowrap text-muted-foreground tabular-nums">
-                            {formatDate(it.work_date)}
-                          </span>
-                          <div className="flex items-end gap-1">
-                            <Input
-                              type="time"
-                              value={editStart}
-                              max={editEnd || undefined}
-                              onChange={(e) => setEditStart(e.target.value)}
-                              className="w-28 tabular-nums"
-                              aria-label="Hora de inicio"
-                            />
-                            <span className="pb-2 text-muted-foreground">→</span>
-                            <Input
-                              type="time"
-                              value={editEnd}
-                              min={editStart || undefined}
-                              onChange={(e) => setEditEnd(e.target.value)}
-                              className="w-28 tabular-nums"
-                              aria-label="Hora de fin"
-                            />
-                          </div>
-                          <span className="pb-2 text-sm text-muted-foreground tabular-nums">
-                            {editDuration !== null ? formatHours(editDuration) : '—'}
-                          </span>
-                          <Input
-                            value={editNote}
-                            onChange={(e) => setEditNote(e.target.value)}
-                            placeholder="Nota (opcional)"
-                            maxLength={500}
-                            className="min-w-40 flex-1"
-                            aria-label="Nota"
-                          />
-                          <Button size="sm" onClick={() => onSaveEdit(it.id)} disabled={saving}>
-                            Guardar
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => setEditingId(null)}
-                            disabled={saving}
-                          >
-                            Cancelar
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  ) : (
-                    <tr key={it.id} className="border-t border-border">
-                      <td className="px-3 py-2 whitespace-nowrap tabular-nums">
-                        {formatDate(it.work_date)}
-                      </td>
-                      <td className="px-3 py-2">
-                        <MemberLabel member={it.member} size="xs" />
-                      </td>
-                      <td className="px-3 py-2 text-right tabular-nums">
+          <div className="min-w-0 space-y-3">
+            <RecordTable
+              title="Registro de horas"
+              view="project-hours"
+              placeholder="Buscar por miembro, fecha o nota…"
+              pageSize={ROWS_PER_PAGE}
+              columns={[
+                { key: 'date', label: 'Fecha' },
+                { key: 'member', label: 'Miembro', filter: true },
+                { key: 'hours', label: 'Horas', format: 'hours', total: 'sum' },
+                { key: 'note', label: 'Nota', minWidth: '11rem' },
+                ...(isHourly
+                  ? [
+                      {
+                        key: 'amount',
+                        label: 'Importe',
+                        format: 'money' as const,
+                        total: 'sum' as const,
+                      },
+                    ]
+                  : []),
+              ]}
+              rows={items.map((it) => ({
+                id: it.id,
+                cells: {
+                  date: {
+                    value: it.work_date,
+                    search: formatDate(it.work_date),
+                    content: formatDate(it.work_date),
+                  },
+                  member: {
+                    value: it.member?.name ?? 'Sin asignar',
+                    content: <MemberLabel member={it.member} size="xs" />,
+                  },
+                  hours: {
+                    value: it.hours,
+                    content: (
+                      <span>
+                        {' '}
                         {formatHours(it.hours)}
                         {it.start_time && it.end_time ? (
                           <span className="block text-xs font-normal text-muted-foreground">
                             {it.start_time}–{it.end_time}
                           </span>
                         ) : null}
-                      </td>
-                      <td className="px-3 py-2 text-muted-foreground">{it.note ?? '—'}</td>
-                      {canEdit ? (
-                        <td className="px-1 py-2">
-                          <div className="flex items-center justify-end gap-0.5">
-                            <button
-                              type="button"
-                              onClick={() => startEdit(it)}
-                              aria-label="Editar entrada"
-                              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-                            >
-                              <Pencil className="size-3.5" aria-hidden />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                remove(it.id, () =>
-                                  deleteWorkLog({ id: it.id, project_id: projectId }),
-                                )
-                              }
-                              disabled={pending}
-                              aria-label="Eliminar entrada"
-                              className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-30"
-                            >
-                              <Trash2 className="size-3.5" aria-hidden />
-                            </button>
-                          </div>
-                        </td>
-                      ) : null}
-                    </tr>
-                  ),
-                )}
-              </tbody>
-              <tfoot className="border-t border-border bg-muted/20 text-xs">
-                <tr>
-                  <td colSpan={2} className="px-3 py-2 text-right text-muted-foreground">
-                    {isHourly ? 'Total · Importe acumulado' : 'Total · €/h efectivo'}
-                  </td>
-                  <td className="px-3 py-2 text-right font-medium tabular-nums">
-                    {formatHours(totalHours)}
-                  </td>
-                  <td colSpan={canEdit ? 2 : 1} className="px-3 py-2 tabular-nums">
-                    {isHourly
-                      ? `${formatEUR(accruedAmount ?? 0)} · ${formatEUR(rate)}/h`
-                      : effectiveRate !== null
-                        ? `${formatEUR(effectiveRate)}/h`
-                        : '—'}
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between border-t border-border px-3 py-2 text-xs text-muted-foreground">
-                <span>
-                  {(safePage - 1) * ROWS_PER_PAGE + 1}–
-                  {Math.min(safePage * ROWS_PER_PAGE, items.length)} de {items.length}
-                </span>
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
-                    disabled={safePage === 1}
-                    aria-label="Página anterior"
-                    className="inline-flex size-6 items-center justify-center rounded hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
-                  >
-                    <ChevronLeft className="size-3.5" />
-                  </button>
-                  <span className="tabular-nums">
-                    {safePage} / {totalPages}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
-                    disabled={safePage === totalPages}
-                    aria-label="Página siguiente"
-                    className="inline-flex size-6 items-center justify-center rounded hover:bg-muted disabled:pointer-events-none disabled:opacity-40"
-                  >
-                    <ChevronRight className="size-3.5" />
-                  </button>
-                </div>
-              </div>
-            )}
+                      </span>
+                    ),
+                  },
+                  note: it.note,
+                  ...(isHourly ? { amount: it.hours * rate } : {}),
+                },
+                editor:
+                  canEdit && editingId === it.id ? (
+                    <div className="flex flex-wrap items-end gap-2">
+                      <span className="self-center text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                        {formatDate(it.work_date)}
+                      </span>
+                      <div className="flex items-end gap-1">
+                        <Input
+                          type="time"
+                          value={editStart}
+                          max={editEnd || undefined}
+                          onChange={(e) => setEditStart(e.target.value)}
+                          className="w-28 tabular-nums"
+                          aria-label="Hora de inicio"
+                        />
+                        <span className="pb-2 text-muted-foreground">→</span>
+                        <Input
+                          type="time"
+                          value={editEnd}
+                          min={editStart || undefined}
+                          onChange={(e) => setEditEnd(e.target.value)}
+                          className="w-28 tabular-nums"
+                          aria-label="Hora de fin"
+                        />
+                      </div>
+                      <span className="pb-2 text-sm text-muted-foreground tabular-nums">
+                        {editDuration !== null ? formatHours(editDuration) : '—'}
+                      </span>
+                      <Input
+                        value={editNote}
+                        onChange={(e) => setEditNote(e.target.value)}
+                        placeholder="Nota (opcional)"
+                        maxLength={500}
+                        className="min-w-40 flex-1"
+                        aria-label="Nota"
+                      />
+                      <Button size="sm" onClick={() => onSaveEdit(it.id)} disabled={saving}>
+                        Guardar
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => setEditingId(null)}
+                        disabled={saving}
+                      >
+                        Cancelar
+                      </Button>
+                    </div>
+                  ) : null,
+                rowActions: canEdit ? (
+                  <div className="flex items-center justify-end gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => startEdit(it)}
+                      aria-label="Editar entrada"
+                      className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground md:size-8"
+                    >
+                      <Pencil className="size-3.5" aria-hidden />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        remove(it.id, () => deleteWorkLog({ id: it.id, project_id: projectId }))
+                      }
+                      disabled={pending}
+                      aria-label="Eliminar entrada"
+                      className="inline-flex size-10 items-center justify-center rounded-md text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:pointer-events-none disabled:opacity-30 md:size-8"
+                    >
+                      <Trash2 className="size-3.5" aria-hidden />
+                    </button>
+                  </div>
+                ) : null,
+              }))}
+            />
+            <p className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+              <span>
+                {isHourly ? 'Importe acumulado del proyecto' : 'Tarifa efectiva del proyecto'} ·{' '}
+                {formatHours(totalHours)}
+              </span>
+              <span className="font-medium text-foreground tabular-nums">
+                {isHourly
+                  ? `${formatEUR(accruedAmount ?? 0)} · ${formatEUR(rate)}/h`
+                  : effectiveRate !== null
+                    ? `${formatEUR(effectiveRate)}/h`
+                    : '—'}
+              </span>
+            </p>
           </div>
         )}
       </CardContent>

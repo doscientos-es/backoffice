@@ -33,7 +33,7 @@ export function MyDayScopeSelector({ scope }: { scope: MyDayScope }) {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="relative flex min-w-0 items-center gap-2">
       <label htmlFor="my-day-scope" className="text-xs font-medium text-muted-foreground">
         Ver
       </label>
@@ -44,7 +44,7 @@ export function MyDayScopeSelector({ scope }: { scope: MyDayScope }) {
         aria-label="Mostrar acciones de"
         aria-busy={pending}
         disabled={pending}
-        className="h-9 w-auto max-w-full min-w-40 text-sm"
+        className="min-h-11 w-auto max-w-[min(60vw,16rem)] min-w-0 bg-card text-sm sm:min-h-9"
       >
         <option value="">Mis tareas</option>
         <option value="team">Equipo completo</option>
@@ -55,13 +55,13 @@ export function MyDayScopeSelector({ scope }: { scope: MyDayScope }) {
         ))}
       </Select>
       <span
-        className="inline-flex min-w-24 items-center gap-1 text-xs text-muted-foreground"
+        className="pointer-events-none absolute right-7 flex items-center gap-1 bg-card text-xs text-muted-foreground empty:hidden [&>span]:sr-only"
         aria-live="polite"
       >
         {pending ? (
           <>
             <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />
-            Actualizando…
+            <span>Actualizando…</span>
           </>
         ) : null}
       </span>

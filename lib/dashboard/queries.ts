@@ -100,7 +100,7 @@ function toMyTask(row: Record<string, unknown>): MyTaskRow {
 
 export async function getDashboardKpis(
   range: DateRange,
-  access: { showFinance: boolean; showProposalPrices: boolean } = {
+  access: { showFinance: boolean; showProposalPrices: boolean; showLeads?: boolean } = {
     showFinance: false,
     showProposalPrices: false,
   },
@@ -123,12 +123,24 @@ export async function getDashboardKpis(
     monthRevenueRes,
     prevMonthRevenueRes,
   ] = await Promise.all([
-    countLeads({ from: range.current.from, to: range.current.to, status: 'new' }),
-    countLeads({ from: range.previous.from, to: range.previous.to, status: 'new' }),
-    countLeads({ from: range.current.from, to: range.current.to }),
-    countLeads({ from: range.previous.from, to: range.previous.to }),
-    countLeads({ from: range.current.from, to: range.current.to, status: 'won' }),
-    countLeads({ from: range.previous.from, to: range.previous.to, status: 'won' }),
+    access.showLeads === false
+      ? Promise.resolve(0)
+      : countLeads({ from: range.current.from, to: range.current.to, status: 'new' }),
+    access.showLeads === false
+      ? Promise.resolve(0)
+      : countLeads({ from: range.previous.from, to: range.previous.to, status: 'new' }),
+    access.showLeads === false
+      ? Promise.resolve(0)
+      : countLeads({ from: range.current.from, to: range.current.to }),
+    access.showLeads === false
+      ? Promise.resolve(0)
+      : countLeads({ from: range.previous.from, to: range.previous.to }),
+    access.showLeads === false
+      ? Promise.resolve(0)
+      : countLeads({ from: range.current.from, to: range.current.to, status: 'won' }),
+    access.showLeads === false
+      ? Promise.resolve(0)
+      : countLeads({ from: range.previous.from, to: range.previous.to, status: 'won' }),
     countOpenProposals(range.current),
     countOpenProposals(range.previous),
     access.showProposalPrices
@@ -138,12 +150,14 @@ export async function getDashboardKpis(
           .in('status', ['sent', 'viewed'])
           .is('deleted_at', null)
       : Promise.resolve({ data: [] }),
-    supabase
-      .from('invoices')
-      .select('id', { count: 'exact', head: true })
-      .eq('status', 'sent')
-      .lt('due_date', today)
-      .is('deleted_at', null),
+    access.showFinance
+      ? supabase
+          .from('invoices')
+          .select('id', { count: 'exact', head: true })
+          .in('status', ['issued', 'overdue'])
+          .lt('due_date', today)
+          .is('deleted_at', null)
+      : Promise.resolve({ count: 0 }),
     access.showFinance
       ? supabase
           .from('invoices')
@@ -218,7 +232,7 @@ async function countOpenProposals(window: { from: Date; to: Date }): Promise<num
   return count ?? 0
 }
 
-export async function getAvisos(): Promise<AvisosData> {
+export async function getAvisos(showFinance = true): Promise<AvisosData> {
   const supabase = await createServerClient()
   const env = serverEnv()
   const now = new Date()
@@ -236,14 +250,16 @@ export async function getAvisos(): Promise<AvisosData> {
       .lte('start_at', in7Days.toISOString())
       .order('start_at', { ascending: true })
       .limit(AVISOS_LIMIT),
-    supabase
-      .from('invoices')
-      .select('id, full_number, due_date, total, clients(name)')
-      .eq('status', 'sent')
-      .lt('due_date', today)
-      .is('deleted_at', null)
-      .order('due_date', { ascending: true })
-      .limit(AVISOS_LIMIT),
+    showFinance
+      ? supabase
+          .from('invoices')
+          .select('id, full_number, due_date, total, clients(name)')
+          .eq('status', 'issued')
+          .lt('due_date', today)
+          .is('deleted_at', null)
+          .order('due_date', { ascending: true })
+          .limit(AVISOS_LIMIT)
+      : Promise.resolve({ data: [] }),
   ])
 
   const reminders: ReminderRow[] = (remindersRes.data ?? []).map((r) => ({
@@ -264,7 +280,9 @@ export async function getAvisos(): Promise<AvisosData> {
   })
 
   const certExpiresAt =
-    env.VERIFACTU_CERT_EXPIRES_AT && new Date(env.VERIFACTU_CERT_EXPIRES_AT) <= in30Days
+    showFinance &&
+    env.VERIFACTU_CERT_EXPIRES_AT &&
+    new Date(env.VERIFACTU_CERT_EXPIRES_AT) <= in30Days
       ? env.VERIFACTU_CERT_EXPIRES_AT
       : null
 
@@ -719,9 +737,11 @@ export async function getAccountsReceivable(): Promise<AccountsReceivable> {
 export async function getActionCenter({
   memberId,
   showFinance,
+  showLeads = true,
 }: {
   memberId: string
   showFinance: boolean
+  showLeads?: boolean
 }): Promise<ActionCenterData> {
   const supabase = await createServerClient()
   const now = new Date()
@@ -740,16 +760,18 @@ export async function getActionCenter({
       .is('deleted_at', null)
       .order('due_date', { ascending: true })
       .limit(6),
-    supabase
-      .from('leads')
-      .select('id, name, company, created_at')
-      .eq('assigned_to', memberId)
-      .in('status', [...ACTIVE_LEAD_STATUSES])
-      .is('first_contacted_at', null)
-      .lt('created_at', leadCutoff)
-      .is('deleted_at', null)
-      .order('created_at', { ascending: true })
-      .limit(6),
+    showLeads
+      ? supabase
+          .from('leads')
+          .select('id, name, company, created_at')
+          .eq('assigned_to', memberId)
+          .in('status', [...ACTIVE_LEAD_STATUSES])
+          .is('first_contacted_at', null)
+          .lt('created_at', leadCutoff)
+          .is('deleted_at', null)
+          .order('created_at', { ascending: true })
+          .limit(6)
+      : Promise.resolve({ data: [] }),
     supabase
       .from('proposals')
       .select('id, title, number, sent_at, clients(name), leads(name, company)')
@@ -910,11 +932,12 @@ export async function getCompanyGoals(): Promise<CompanyGoals> {
  */
 export async function getGoalMonths(
   months: number,
+  offset = 0,
 ): Promise<Array<{ month: string; rows: GoalMonthRow[] }>> {
   const supabase = await createServerClient()
   const today = madridToday()
   const current = monthKey(today.year, today.month)
-  const keys = Array.from({ length: months }, (_, i) => shiftMonth(current, -i))
+  const keys = Array.from({ length: months }, (_, i) => shiftMonth(current, -offset - i))
   const results = await Promise.all(
     keys.map((key) => supabase.rpc('goal_month_summary', { p_month: `${key}-01` })),
   )
@@ -943,7 +966,7 @@ export async function getGoalMonths(
  * admin/owner explicitly requests it. Returns open tasks (soonest due first),
  * active owned leads (stalest first), and unassigned leads.
  */
-export async function getMyDay({ assigneeId }: MyDayScope): Promise<MyDayData> {
+export async function getMyDay({ assigneeId }: MyDayScope, showLeads = true): Promise<MyDayData> {
   const supabase = await createServerClient()
   const leadFields = 'id, name, alias, company, phone, email, status'
 
@@ -954,31 +977,35 @@ export async function getMyDay({ assigneeId }: MyDayScope): Promise<MyDayData> {
     )
     .in('status', [...OPEN_TASK_STATUSES])
     .is('deleted_at', null)
-  let ownedLeadsQuery = supabase
-    .from('leads')
-    .select(`${leadFields}, updated_at, assignee:team_members!assigned_to(name)`)
-    .in('status', [...ACTIVE_LEAD_STATUSES])
-    .is('deleted_at', null)
-    .order('updated_at', { ascending: true })
+  let ownedLeadsQuery = showLeads
+    ? supabase
+        .from('leads')
+        .select(`${leadFields}, updated_at, assignee:team_members!assigned_to(name)`)
+        .in('status', [...ACTIVE_LEAD_STATUSES])
+        .is('deleted_at', null)
+        .order('updated_at', { ascending: true })
+    : null
 
   if (assigneeId) {
     tasksQuery = tasksQuery.eq('assignee_id', assigneeId)
-    ownedLeadsQuery = ownedLeadsQuery.eq('assigned_to', assigneeId)
+    if (ownedLeadsQuery) ownedLeadsQuery = ownedLeadsQuery.eq('assigned_to', assigneeId)
   } else {
-    ownedLeadsQuery = ownedLeadsQuery.not('assigned_to', 'is', null)
+    if (ownedLeadsQuery) ownedLeadsQuery = ownedLeadsQuery.not('assigned_to', 'is', null)
   }
 
   const [tasksRes, myLeadsRes, unassignedRes] = await Promise.all([
     tasksQuery.limit(MY_DAY_LIMIT * 4),
-    ownedLeadsQuery.limit(MY_DAY_LIMIT),
-    supabase
-      .from('leads')
-      .select(`${leadFields}, created_at, assignee:team_members!assigned_to(name)`)
-      .is('assigned_to', null)
-      .in('status', [...ACTIVE_LEAD_STATUSES])
-      .is('deleted_at', null)
-      .order('created_at', { ascending: false })
-      .limit(MY_DAY_LIMIT),
+    ownedLeadsQuery ? ownedLeadsQuery.limit(MY_DAY_LIMIT) : Promise.resolve({ data: [] }),
+    showLeads
+      ? supabase
+          .from('leads')
+          .select(`${leadFields}, created_at, assignee:team_members!assigned_to(name)`)
+          .is('assigned_to', null)
+          .in('status', [...ACTIVE_LEAD_STATUSES])
+          .is('deleted_at', null)
+          .order('created_at', { ascending: false })
+          .limit(MY_DAY_LIMIT)
+      : Promise.resolve({ data: [] }),
   ])
 
   return {

@@ -14,6 +14,9 @@ import {
   LifeBuoy,
   Mail,
   Megaphone,
+  FileDown,
+  ReceiptText,
+  Files,
   MousePointerClick,
   Receipt,
   Repeat,
@@ -77,9 +80,16 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
   {
     label: 'Finanzas',
     items: [
+      { href: '/finance', label: 'Resumen financiero', icon: Wallet, requires: 'finance.read' },
       { href: '/invoices', label: 'Facturas', icon: Receipt, requires: 'finance.read' },
+      { href: '/finance/expenses', label: 'Gastos', icon: ReceiptText, requires: 'finance.read' },
+      {
+        href: '/finance/received-invoices',
+        label: 'Facturas recibidas',
+        icon: FileDown,
+        requires: 'finance.read',
+      },
       { href: '/subscriptions', label: 'Suscripciones', icon: Repeat, requires: 'finance.read' },
-      { href: '/finance', label: 'Finanzas', icon: Wallet, requires: 'finance.read' },
       {
         href: '/finance/portfolio',
         label: 'Portfolio',
@@ -89,7 +99,7 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
     ],
   },
   {
-    label: 'Growth',
+    label: 'Marketing',
     items: [
       { href: '/marketing', label: 'Publicidad', icon: Megaphone, requires: 'marketing.read' },
       {
@@ -110,6 +120,7 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
   {
     label: 'Espacio de trabajo',
     items: [
+      { href: '/documents', label: 'Documentos', icon: Files },
       { href: '/internal-docs', label: 'Docs internos', icon: Archive },
       { href: '/brand', label: 'Marca', icon: Images },
       { href: '/settings/team', label: 'Equipo', icon: Users, requires: 'team.manage' },

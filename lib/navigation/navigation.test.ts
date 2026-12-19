@@ -6,6 +6,15 @@ const routes = (groups: typeof NAVIGATION_GROUPS) =>
   groups.flatMap((group) => group.items.map((item) => item.href))
 
 describe('navigation', () => {
+  it('shows expense and received invoice shortcuts only to finance roles', () => {
+    for (const href of ['/finance/expenses', '/finance/received-invoices']) {
+      expect(routes(visibleNavigationGroups('owner'))).toContain(href)
+      expect(routes(visibleNavigationGroups('accountant'))).toContain(href)
+      expect(routes(visibleNavigationGroups('member'))).not.toContain(href)
+      expect(routes(visibleNavigationGroups('delivery'))).not.toContain(href)
+    }
+  })
+
   it('keeps recovery and newsletter routes in the shared navigation', () => {
     expect(routes(NAVIGATION_GROUPS)).toEqual(
       expect.arrayContaining(['/leads/recovery', '/marketing/newsletters']),

@@ -76,7 +76,7 @@ export default async function InvoicesPage({
   const page = parsePage(sp)
   const { sort, dir } = parseSortParam(sp, INVOICE_SORT_COLUMNS, 'issue_date', 'desc')
 
-  const [{ data, count, stats, error }, aeatHealth, clients] = await Promise.all([
+  const [{ data, count, stats, filteredTotal, error }, aeatHealth, clients] = await Promise.all([
     listInvoices({ q, status, verifactu, leadId, clientId, billingSource, page, sort, dir }),
     getVerifactuOperationalHealth(),
     listInvoiceClientOptions(),
@@ -249,6 +249,12 @@ export default async function InvoicesPage({
         { key: 'origin', label: 'Origen', options: BILLING_SOURCE_OPTIONS },
       ]}
       sortState={{ sort, dir }}
+      totals={[
+        {
+          label: 'Total filtrado',
+          values: { importe: filteredTotal == null ? 'No disponible' : formatEUR(filteredTotal) },
+        },
+      ]}
       pagination={{ page, pageSize: INVOICE_LIST_PAGE_SIZE, total: count }}
       columns={[
         { key: 'n', label: 'Nº', sortKey: 'full_number', minWidth: '8rem' },
@@ -319,10 +325,10 @@ export default async function InvoicesPage({
                 key="total"
                 className="font-medium whitespace-nowrap text-foreground tabular-nums"
               >
-                {formatEUR(i.total ?? 0)}
+                {i.total == null ? '—' : formatEUR(i.total)}
               </span>
             ),
-            value: i.total ?? 0,
+            value: i.total,
           },
           emision: {
             content: (

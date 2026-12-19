@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { GoalsHistoryChartLazy } from '@/components/goals/goals-history-chart-lazy'
 import { PageHeader } from '@/components/layout/page-header'
+import { RecordTable } from '@/components/layout/record-table'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { requirePageRole } from '@/lib/auth'
 import { formatGoalValue, GOAL_LABELS, GOAL_METRICS } from '@/lib/dashboard/goals'
@@ -53,57 +54,66 @@ export default async function GoalsSettingsPage() {
         <CardHeader>
           <CardTitle>Histórico de metas</CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs text-muted-foreground">
-                <th className="py-2 pr-4 font-medium">Mes</th>
-                {GOAL_METRICS.map((m) => (
-                  <th key={m} className="py-2 pr-4 font-medium">
-                    {GOAL_LABELS[m]}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {past.map(({ month, rows }) => (
-                <tr key={month} className="border-t">
-                  <td className="py-2 pr-4 tabular-nums">{month}</td>
-                  {GOAL_METRICS.map((metric) => {
-                    const row = rows.find((r) => r.metric === metric)
-                    if (!row) {
-                      return (
-                        <td key={metric} className="py-2 pr-4 text-muted-foreground">
-                          –
-                        </td>
-                      )
-                    }
-                    if (row.target === null) {
-                      return (
-                        <td key={metric} className="py-2 pr-4 text-muted-foreground tabular-nums">
-                          {formatGoalValue(metric, row.actual)}{' '}
-                          <span className="text-xs">(sin meta)</span>
-                        </td>
-                      )
-                    }
-                    const hit = row.actual >= row.target
-                    return (
-                      <td
-                        key={metric}
-                        className={cn(
-                          'py-2 pr-4 tabular-nums',
-                          hit ? 'text-emerald-600 dark:text-emerald-400' : 'text-destructive',
-                        )}
-                      >
-                        {hit ? '✓' : '✗'} {formatGoalValue(metric, row.actual)} /{' '}
-                        {formatGoalValue(metric, row.target)}
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <CardContent>
+          <RecordTable
+            title="Histórico de metas"
+            view="goals-history"
+            placeholder="Buscar mes…"
+            totalLabel="Total realizado"
+            columns={[
+              { key: 'month', label: 'Mes', filter: true },
+              ...GOAL_METRICS.map((metric) => ({
+                key: metric,
+                label: GOAL_LABELS[metric],
+                format: metric === 'revenue' ? ('money' as const) : ('number' as const),
+                total: metric === 'conversion_rate' ? undefined : ('sum' as const),
+              })),
+            ]}
+            rows={past.map(({ month, rows }) => ({
+              id: month,
+              cells: {
+                month,
+                ...Object.fromEntries(
+                  rows.map(({ metric, actual, target }) => {
+                    const hit = target !== null && actual >= target
+                    return [
+                      metric,
+                      {
+                        value: actual,
+                        content: (
+                          <span
+                            key={metric}
+                            className={cn(
+                              'inline-flex items-baseline gap-1',
+                              target != null &&
+                                (hit
+                                  ? 'text-emerald-700 dark:text-emerald-400'
+                                  : 'text-destructive'),
+                            )}
+                          >
+                            {target !== null ? (
+                              <span
+                                role="img"
+                                aria-label={hit ? 'Meta alcanzada' : 'Meta no alcanzada'}
+                              >
+                                {hit ? '✓' : '✗'}
+                              </span>
+                            ) : null}
+                            {formatGoalValue(metric, actual)}
+                            <span className="text-xs text-muted-foreground">
+                              {target !== null
+                                ? `/ ${formatGoalValue(metric, target)}`
+                                : '(sin meta)'}
+                            </span>
+                          </span>
+                        ),
+                      },
+                    ]
+                  }),
+                ),
+              },
+            }))}
+          />
           <p className="mt-3 text-xs text-muted-foreground">
             El objetivo de cada mes es el que estaba vigente en ese momento. Los meses anteriores a
             esta función no tienen meta registrada.

@@ -1,4 +1,4 @@
-import { Building2 } from 'lucide-react'
+import { Building2, Plus } from 'lucide-react'
 import Link from 'next/link'
 
 import { ListPage } from '@/components/layout/list-page'
@@ -12,16 +12,16 @@ import {
   EXPENSE_STATUS_LABELS,
   EXPENSE_STATUSES,
 } from '@/lib/finance'
+import { formatAmount } from '@/lib/finance/list-totals'
 import {
-  getExpenseProjectOptions,
   getExpensesPage,
   getExpenseTeamMembers,
-  getExpenseVendorSuggestions,
   parseExpenseListSearchParams,
 } from '@/lib/finance/queries'
 import { EXPENSE_LIST_PAGE_SIZE } from '@/lib/finance/types'
+import { can } from '@/lib/permissions'
 import { EXPENSE_STATUS } from '@/lib/status'
-import { formatDate, formatEUR } from '@/lib/utils'
+import { formatDate } from '@/lib/utils'
 
 import { ExpenseListActions } from './_components/expense-list-actions'
 
@@ -32,56 +32,42 @@ const CATEGORY_FILTER_OPTIONS = EXPENSE_CATEGORIES.map((c) => ({
   value: c,
   label: EXPENSE_CATEGORY_LABELS[c],
 }))
-
 const STATUS_FILTER_OPTIONS = EXPENSE_STATUSES.map((s) => ({
   value: s,
   label: EXPENSE_STATUS_LABELS[s],
 }))
 
-type SearchParams = Promise<{
-  year?: string
-  category?: string
-  status?: string
-  q?: string
-  page?: string
-}>
-
-export default async function ExpensesPage({ searchParams }: { searchParams: SearchParams }) {
+export default async function ExpensesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
   const [sp, user] = await Promise.all([searchParams, requirePagePermission('finance.read')])
-  const { params } = parseExpenseListSearchParams(sp)
-
-  const [{ expenses, count, total, years, error }, projects, teamMembers, vendorSuggestions] =
-    await Promise.all([
-      getExpensesPage(params),
-      getExpenseProjectOptions(),
-      getExpenseTeamMembers(),
-      getExpenseVendorSuggestions(),
-    ])
-
-  const memberMap = new Map(teamMembers.map((m) => [m.id, m]))
-
-  const canEdit = user.role !== 'viewer'
+  const params = parseExpenseListSearchParams(sp)
+  const [{ expenses, count, totals, years, error }, teamMembers] = await Promise.all([
+    getExpensesPage(params),
+    getExpenseTeamMembers(),
+  ])
+  const members = new Map(teamMembers.map((member) => [member.id, member]))
+  const canEdit = can(user.role, 'finance.write')
   const canDelete = user.role === 'owner' || user.role === 'admin'
-  const { category, status, q, page } = params
-  const year = params.year && years.includes(params.year) ? params.year : null
-  const totalLabel = year ? `Total ${year}` : 'Total filtrado'
+  const createAction = canEdit ? (
+    <Button asChild size="sm">
+      <Link href="/finance/expenses/new">
+        <Plus className="size-4" aria-hidden /> Nuevo gasto
+      </Link>
+    </Button>
+  ) : null
 
   return (
     <ListPage
       title="Gastos"
-      description={`${totalLabel}: ${formatEUR(total)}`}
+      description="Consulta los gastos por proveedor, categoría y estado de pago."
       breadcrumbs={[{ label: 'Finanzas', href: '/finance' }, { label: 'Gastos' }]}
-      actions={
-        <Button asChild size="sm">
-          <Link href="/finance/expenses/new">Nuevo gasto</Link>
-        </Button>
-      }
-      empty={year || category || status || q ? 'Sin coincidencias.' : 'Aún no hay gastos.'}
-      emptyAction={
-        <Button asChild size="sm">
-          <Link href="/finance/expenses/new">Registrar el primero</Link>
-        </Button>
-      }
+      actions={createAction}
+      empty="Aún no hay gastos."
+      emptyDescription="Al registrar un gasto verás aquí su base, impuestos e importe final."
+      emptyAction={createAction}
       error={error ?? undefined}
       searchKey="q"
       searchPlaceholder="Buscar por proveedor…"
@@ -90,23 +76,30 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
         { key: 'category', label: 'Categoría', options: CATEGORY_FILTER_OPTIONS },
         { key: 'status', label: 'Estado', options: STATUS_FILTER_OPTIONS },
       ]}
-      pagination={{ page, pageSize: EXPENSE_LIST_PAGE_SIZE, total: count }}
+      pagination={{ page: params.page, pageSize: EXPENSE_LIST_PAGE_SIZE, total: count }}
+      sortState={{ sort: params.sort, dir: params.dir }}
       columns={[
-        { key: 'proveedor', label: 'Proveedor' },
-        { key: 'fecha', label: 'Fecha' },
-        { key: 'categoria', label: 'Categoría' },
-        { key: 'estado', label: 'Estado' },
+        { key: 'proveedor', label: 'Proveedor', sortKey: 'vendor' },
+        { key: 'fecha', label: 'Fecha', sortKey: 'expense_date' },
+        { key: 'categoria', label: 'Categoría', sortKey: 'category' },
+        { key: 'estado', label: 'Estado', sortKey: 'status' },
         { key: 'pagado_por', label: 'Pagado por' },
-        { key: 'total', label: 'Total', align: 'right' },
-        { key: 'actions', label: '', align: 'right' },
+        { key: 'base', label: 'Base', align: 'right', sortKey: 'subtotal' },
+        { key: 'impuestos', label: 'Impuestos', align: 'right', sortKey: 'tax_amount' },
+        { key: 'total', label: 'Total', align: 'right', sortKey: 'total' },
       ]}
-
+      totals={
+        totals?.map(({ currency, subtotal, tax, total }) => ({
+          label: totals.length > 1 ? `Total filtrado · ${currency}` : 'Total filtrado',
+          values: {
+            base: formatAmount(subtotal, currency),
+            impuestos: formatAmount(tax, currency),
+            total: formatAmount(total, currency),
+          },
+        })) ?? [{ label: 'Total filtrado', values: { total: 'No disponible' } }]
+      }
       rows={expenses.map((e) => {
-        const payer =
-          e.payment_source === 'member' && e.paid_by_member_id
-            ? (memberMap.get(e.paid_by_member_id) ?? null)
-            : null
-
+        const payer = e.paid_by_member_id ? members.get(e.paid_by_member_id) : null
         return {
           id: e.id,
           href: `/finance/expenses/${e.id}`,
@@ -114,38 +107,37 @@ export default async function ExpensesPage({ searchParams }: { searchParams: Sea
             proveedor: { content: e.vendor },
             fecha: { content: formatDate(e.expense_date) },
             categoria: { content: EXPENSE_CATEGORY_LABELS[e.category] ?? e.category },
-            estado: {
-              content: (
-                <StatusBadge key={`${e.id}-status`} meta={EXPENSE_STATUS} value={e.status} />
-              ),
-            },
+            estado: { content: <StatusBadge key={e.id} meta={EXPENSE_STATUS} value={e.status} /> },
             pagado_por: {
-              content: payer ? (
-                <MemberLabel key={`${e.id}-payer`} member={payer} size="sm" />
-              ) : (
-                <span
-                  key={`${e.id}-payer`}
-                  className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
-                >
-                  <Building2 className="size-3.5 shrink-0" />
-                  Empresa
+              content:
+                e.payment_source === 'member' ? (
+                  payer ? (
+                    <MemberLabel key={e.id} member={payer} size="sm" />
+                  ) : (
+                    'Miembro del equipo'
+                  )
+                ) : (
+                  <span
+                    key={e.id}
+                    className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
+                  >
+                    <Building2 className="size-3.5" aria-hidden /> Empresa
+                  </span>
+                ),
+            },
+            base: { content: formatAmount(e.subtotal, e.currency) },
+            impuestos: { content: formatAmount(e.tax_amount, e.currency) },
+            total: {
+              content: (
+                <span key={e.id} className="font-medium text-foreground">
+                  {formatAmount(e.total, e.currency)}
                 </span>
               ),
             },
-            total: { content: formatEUR(e.total) },
-            actions: {
-              content: canEdit ? (
-                <ExpenseListActions
-                  key={`${e.id}-actions`}
-                  expense={e}
-                  projects={projects}
-                  teamMembers={teamMembers}
-                  vendorSuggestions={vendorSuggestions}
-                  canDelete={canDelete}
-                />
-              ) : null,
-            },
           },
+          rowActions: canEdit ? (
+            <ExpenseListActions id={e.id} vendor={e.vendor} canDelete={canDelete} />
+          ) : null,
         }
       })}
     />

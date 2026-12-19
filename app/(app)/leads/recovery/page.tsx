@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 
 import { requireUser } from '@/lib/auth'
 import { isAIEnabled } from '@/lib/env'
+import { formatAmount } from '@/lib/finance/list-totals'
 import { listActiveMembers } from '@/lib/members/queries'
 import { getRecoveryKpis, listLostLeads } from '@/lib/recovery/queries'
 import {
@@ -65,7 +66,7 @@ export default async function RecoveryPage({
   const memberIds = new Set(members.map((m) => m.id))
   const assignee = memberIds.has(sp.assignee ?? '') ? (sp.assignee as string) : null
 
-  const [kpis, { leads, count, error }] = await Promise.all([
+  const [kpis, { leads, count, error, estimatedTotal }] = await Promise.all([
     getRecoveryKpis(),
     listLostLeads({ q, status, reason, assignee, page, sort, dir }),
   ])
@@ -90,6 +91,13 @@ export default async function RecoveryPage({
           { key: 'status', label: 'Cierre', options: STATUS_FILTER_OPTIONS },
           { key: 'reason', label: 'Motivo', options: REASON_FILTER_OPTIONS },
           { key: 'assignee', label: 'Responsable', options: ASSIGNEE_FILTER_OPTIONS },
+        ]}
+        sortState={{ sort, dir }}
+        totals={[
+          {
+            label: hasFilters ? 'Valor estimado filtrado' : 'Valor estimado',
+            values: { valor: formatAmount(estimatedTotal) },
+          },
         ]}
         pagination={{ page, pageSize: RECOVERY_LIST_PAGE_SIZE, total: count }}
         columns={[
