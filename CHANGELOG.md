@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-19 — v0.1.267
+
+### Nuevas funciones
+
+- Unificar las tablas, los totales y la navegación del backoffice (#25)
+
 ## 2026-12-18 — v0.1.265
 
 ### Nuevas funciones

@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.267",
+      "date": "2026-12-19",
+      "title": "v0.1.267",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Unificar las tablas, los totales y la navegación del backoffice (#25)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "ea832cb94f3d1e4a35517684ce9a1c96720cefa0",
+          "type": "feat",
+          "scope": "DEV-254",
+          "breaking": false,
+          "description": "Unificar las tablas, los totales y la navegación del backoffice (#25)"
+        }
+      ]
+    },
+    {
       "version": "0.1.265",
       "date": "2026-12-18",
       "title": "v0.1.265",
