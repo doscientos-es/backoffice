@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-20 — v0.1.275
+
+### Nuevas funciones
+
+- Importar facturas recibidas desde el MCP (#33)
+
 ## 2026-12-20 — v0.1.274
 
 ### Mejoras

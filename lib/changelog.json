@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.275",
+      "date": "2026-12-20",
+      "title": "v0.1.275",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Importar facturas recibidas desde el MCP (#33)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "3d6bba8f29e88615050e91788f35af3ee5839e8f",
+          "type": "feat",
+          "scope": "DEV-268",
+          "breaking": false,
+          "description": "Importar facturas recibidas desde el MCP (#33)"
+        }
+      ]
+    },
+    {
       "version": "0.1.274",
       "date": "2026-12-20",
       "title": "v0.1.274",
