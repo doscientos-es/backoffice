@@ -29,8 +29,9 @@ export async function POST(request: Request) {
   const limit = await distributedRateLimit(`mcp-meetings:${ip}`, 30, 60)
   if (!limit.success)
     return NextResponse.json({ error: 'Demasiadas solicitudes.' }, { status: 429 })
+  const memberToken = request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1]
   const token = request.headers.get('x-mcp-api-key')
-  if (!token || token.length < 48 || token.length > 512) {
+  if (!memberToken && (!token || token.length < 48 || token.length > 512)) {
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
   }
   const client = createClient(
@@ -38,12 +39,20 @@ export async function POST(request: Request) {
     publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY,
     {
       auth: { persistSession: false, autoRefreshToken: false },
-      global: { headers: { 'X-MCP-API-Key': token } },
+      global: {
+        headers: memberToken
+          ? { Authorization: `Bearer ${memberToken}` }
+          : { 'X-MCP-API-Key': token ?? '' },
+      },
     },
   )
-  const { data: authorized, error } = await client.rpc('has_valid_mcp_access_token')
+  const { data: authorized, error } = await client.rpc(
+    memberToken ? 'can_use_mcp_full_catalog' : 'has_valid_mcp_access_token',
+  )
   if (error || authorized !== true)
     return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
+  const actor = memberToken ? (await client.auth.getUser(memberToken)).data.user : undefined
+  if (memberToken && !actor) return NextResponse.json({ error: 'No autorizado.' }, { status: 401 })
   const body = await readLimitedBody(request)
   if (body === null)
     return NextResponse.json({ error: 'Solicitud demasiado grande.' }, { status: 413 })
@@ -57,7 +66,10 @@ export async function POST(request: Request) {
   if (!input.success)
     return NextResponse.json({ error: 'Datos de reunión inválidos.' }, { status: 400 })
   try {
-    return NextResponse.json({ ok: true, data: await scheduleMcpMeeting(input.data) })
+    const data = actor
+      ? await scheduleMcpMeeting(input.data, actor.id)
+      : await scheduleMcpMeeting(input.data)
+    return NextResponse.json({ ok: true, data })
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : 'No se pudo crear la reunión.' },
