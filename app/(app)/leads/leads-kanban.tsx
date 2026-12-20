@@ -68,6 +68,7 @@ import { LeadAvatar } from './lead-avatar'
 import { LeadHeatBadge } from './lead-heat-badge'
 import { LeadNextAction } from './lead-next-action'
 import { LeadNotesIndicator } from './lead-notes-indicator'
+import { useRecentLeadActivity } from './use-recent-lead-activity'
 
 // Dialogs are only needed after a card action, so they stay out of the initial
 // board bundle and download in the background after the board is interactive.
@@ -472,6 +473,7 @@ function Column({
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: status })
   const [isHovered, setIsHovered] = useState(false)
+  const [visibleCardCount, setVisibleCardCount] = useState(20)
   const total = sumLeadEstimatedValue(leads)
   const attention = countLeadsNeedingAttention(leads)
   const collapsed = compact && !isDragging && !isOver && !isHovered
@@ -548,10 +550,23 @@ function Column({
             {isDragging ? 'Soltar aquí' : 'Sin leads'}
           </p>
         ) : (
-          leads.map((l) => (
-            <Card key={l.id} lead={l} canEdit={canEdit} onOpenQuickView={onOpenQuickView} />
-          ))
+          leads
+            .slice(0, visibleCardCount)
+            .map((l) => (
+              <Card key={l.id} lead={l} canEdit={canEdit} onOpenQuickView={onOpenQuickView} />
+            ))
         )}
+        {leads.length > visibleCardCount ? (
+          <button
+            type="button"
+            className="min-h-10 rounded-md border border-border px-2 text-sm text-muted-foreground hover:bg-muted hover:text-foreground"
+            onClick={() => setVisibleCardCount((count) => count + 20)}
+          >
+            {leads.length - visibleCardCount === 1
+              ? 'Ver 1 lead más'
+              : `Ver ${Math.min(20, leads.length - visibleCardCount)} leads más`}
+          </button>
+        ) : null}
         {status === 'new' && <AddLeadCard />}
       </div>
     </section>
@@ -798,7 +813,7 @@ function MemberFilterPopover({ member }: { member: LeadMemberRef }) {
 
 function RecentActivity({ lead }: { lead: KanbanLead }) {
   const [open, setOpen] = useState(false)
-  const interactions = lead.recent_interactions
+  const activity = useRecentLeadActivity(lead, open)
   return (
     <HoverCard open={open} onOpenChange={setOpen} openDelay={120} closeDelay={80}>
       <HoverCardTrigger asChild>
@@ -823,11 +838,19 @@ function RecentActivity({ lead }: { lead: KanbanLead }) {
         onClick={(e) => e.stopPropagation()}
       >
         <p className="mb-1.5 text-xs font-semibold text-foreground">Últimas acciones</p>
-        {interactions.length === 0 ? (
+        {'loading' in activity ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            Cargando actividad…
+          </p>
+        ) : 'error' in activity ? (
+          <p role="status" className="text-xs text-muted-foreground">
+            No se pudo cargar la actividad. Puedes consultarla en la ficha.
+          </p>
+        ) : activity.interactions.length === 0 ? (
           <p className="text-[11px] text-muted-foreground/80">Sin interacciones registradas.</p>
         ) : (
           <ul className="flex flex-col gap-1.5">
-            {interactions.slice(0, 3).map((i) => (
+            {activity.interactions.slice(0, 3).map((i) => (
               <li key={i.id} className="flex flex-col gap-0.5">
                 <div className="flex items-center justify-between gap-2 text-[11px]">
                   <span className="font-medium text-foreground">

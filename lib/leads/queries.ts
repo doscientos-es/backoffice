@@ -149,7 +149,10 @@ async function loadCompanyResearch(
 export async function listLeads(params: LeadListParams): Promise<LeadListResult> {
   const supabase = await createServerClient()
 
-  let query = notDeleted(supabase.from('leads').select(LIST_COLUMNS, { count: 'exact' }))
+  const isList = params.view === 'list'
+  let query = notDeleted(
+    supabase.from('leads').select(LIST_COLUMNS, isList ? { count: 'exact' } : undefined),
+  )
 
   if (params.ids?.length) query = query.in('id', params.ids)
   for (const filter of buildLeadSearchFilters(params.q)) {
@@ -174,16 +177,22 @@ export async function listLeads(params: LeadListParams): Promise<LeadListResult>
 
   const sortCol = params.sort ?? 'created_at'
   const ascending = params.sort ? params.dir !== 'desc' : false
-  const { data, error, count } = await (params.view === 'list'
+  const { data, error, count } = await (isList
     ? query.order(sortCol, { ascending, nullsFirst: false }).range(from, to)
-    : query.order('created_at', { ascending: false }).limit(LEAD_BOARD_LIMIT))
+    : query
+        .order('created_at', { ascending: false })
+        .order('id')
+        .limit(LEAD_BOARD_LIMIT + 1))
 
-  const rows = data ?? []
+  if (error) return { leads: [], count: 0, error: error.message }
+
+  const boardCapped = !isList && (data?.length ?? 0) > LEAD_BOARD_LIMIT
+  const rows = isList ? (data ?? []) : (data ?? []).slice(0, LEAD_BOARD_LIMIT)
   const leadIds = rows.map((r) => r.id as string)
   const [interactionsByLead, remindersByLead, durationsByLead, campaignNames] = await Promise.all([
-    loadRecentInteractions(leadIds),
+    isList ? loadRecentInteractions(leadIds) : new Map<string, LeadInteraction[]>(),
     loadLeadReminders(leadIds),
-    loadScheduledMeetingDurations(leadIds),
+    isList ? loadScheduledMeetingDurations(leadIds) : new Map<string, number>(),
     loadMarketingCampaignNames(rows.map((lead) => (lead.utm_campaign as string | null) ?? null)),
   ])
 
@@ -227,12 +236,25 @@ export async function listLeads(params: LeadListParams): Promise<LeadListResult>
     lost_at: (l.lost_at as string | null) ?? null,
     assignee: mapMemberRef(l.assignee),
     recent_interactions: interactionsByLead.get(l.id as string) ?? [],
+    activityDeferred: !isList,
     next_action: remindersByLead.nextActions.get(l.id as string) ?? null,
     scheduled_meeting_at: remindersByLead.scheduledMeetings.get(l.id as string) ?? null,
     scheduled_meeting_duration_minutes: durationsByLead.get(l.id as string) ?? null,
   }))
 
-  return { leads, count: count ?? 0, error: error?.message ?? null }
+  return { leads, count: isList ? (count ?? 0) : rows.length, boardCapped, error: null }
+}
+
+/** Fetch full activity only for the lead whose history the user opened. */
+export async function getLeadRecentActivity(id: string): Promise<LeadInteraction[] | null> {
+  const supabase = await createServerClient()
+  const { data: lead, error: leadError } = await notDeleted(
+    supabase.from('leads').select('id').eq('id', id),
+  ).maybeSingle()
+  if (leadError) throw leadError
+  if (!lead) return null
+
+  return (await loadRecentInteractions([id], true)).get(id) ?? []
 }
 
 /**
@@ -308,18 +330,22 @@ async function loadScheduledMeetingDurations(leadIds: string[]): Promise<Map<str
   return durationsByLead
 }
 
-async function loadRecentInteractions(leadIds: string[]): Promise<Map<string, LeadInteraction[]>> {
+async function loadRecentInteractions(
+  leadIds: string[],
+  failOnError = false,
+): Promise<Map<string, LeadInteraction[]>> {
   const byLead = new Map<string, LeadInteraction[]>()
   if (leadIds.length === 0) return byLead
 
   const supabase = await createServerClient()
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('lead_interactions')
     .select(`id, lead_id, type, subject, body, created_at, ${PERFORMER_EMBED}`)
     .in('lead_id', leadIds)
     .order('created_at', { ascending: false })
     .limit(leadIds.length * RECENT_INTERACTIONS_PER_LEAD)
 
+  if (error && failOnError) throw error
   for (const i of data ?? []) {
     const leadId = i.lead_id as string
     const list = byLead.get(leadId) ?? []
