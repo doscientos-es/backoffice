@@ -13,11 +13,11 @@ import { can } from '@/lib/permissions'
 import { CommandCenter } from './_components/command-center'
 import { FinanceDetails } from './_components/finance-details'
 import { FinanceKpis } from './_components/finance-kpis'
+import { FinanceNav } from './_components/finance-nav'
 import { FinanceOverviewChart } from './_components/finance-overview-chart'
 import { FinanceRangeSelector } from './_components/finance-range-selector'
 import { ChartSkeleton, DetailsSkeleton, KpisSkeleton } from './_components/finance-skeletons'
-import { QuarterlyHandoff } from './_components/quarterly-handoff'
-import { QuarterlyVatForecast } from './_components/quarterly-vat-forecast'
+import { QuarterlyHandoffReminder } from './_components/quarterly-handoff'
 
 export const metadata: Metadata = { title: 'Finanzas · doscientos' }
 export const dynamic = 'force-dynamic'
@@ -53,6 +53,11 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
         }
       />
 
+      <FinanceNav current="summary" range={range} />
+      <SectionBoundary pending={null} label="No se pudo consultar el estado del cierre">
+        <QuarterlyHandoffReminder range={range} />
+      </SectionBoundary>
+
       <section aria-labelledby="finance-summary" className="grid min-w-0 grid-cols-1 gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 id="finance-summary" className="text-lg font-semibold tracking-tight">
@@ -67,24 +72,18 @@ export default async function FinancePage({ searchParams }: { searchParams: Sear
         >
           <FinanceKpis since={since} until={until} rangeLabel={rangeLabel} />
         </SectionBoundary>
-        <SectionBoundary
-          key={`metrics-${since}-${until}`}
-          pending={<Skeleton className="h-44 rounded-xl" />}
-          label="No se pudo calcular la rentabilidad"
-        >
-          <CommandCenter since={since} until={until} />
-        </SectionBoundary>
       </section>
-
-      <SectionBoundary pending={null} label="No se pudo cargar el cierre trimestral">
-        <QuarterlyHandoff />
-      </SectionBoundary>
-      <SectionBoundary pending={null} label="No se pudo calcular la previsión de IVA">
-        <QuarterlyVatForecast />
-      </SectionBoundary>
 
       <SectionBoundary pending={<ChartSkeleton />} label="No se pudo cargar el gráfico">
         <FinanceOverviewChart />
+      </SectionBoundary>
+
+      <SectionBoundary
+        key={`metrics-${since}-${until}`}
+        pending={<Skeleton className="h-44 rounded-lg" />}
+        label="No se pudo calcular la rentabilidad"
+      >
+        <CommandCenter since={since} until={until} />
       </SectionBoundary>
 
       <SectionBoundary

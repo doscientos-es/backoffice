@@ -1,18 +1,18 @@
 import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 
-const KPI_KEYS = ['kpi-a', 'kpi-b', 'kpi-c', 'kpi-d', 'kpi-e', 'kpi-f'] as const
+const KPI_KEYS = ['kpi-a', 'kpi-b', 'kpi-c'] as const
 const LIST_ROW_KEYS = ['row-a', 'row-b', 'row-c', 'row-d', 'row-e'] as const
 
 export function KpisSkeleton() {
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-2.5 sm:grid-cols-3">
       {KPI_KEYS.map((key) => (
         <Card key={key}>
           <CardContent className="flex items-start justify-between gap-3 pt-5">
             <div className="flex flex-col gap-2">
-              <Skeleton className="h-3 w-28 rounded" />
-              <Skeleton className="h-7 w-24 rounded" />
+              <Skeleton className="h-3 w-28 max-w-full rounded" />
+              <Skeleton className="h-7 w-24 max-w-full rounded" />
             </div>
             <Skeleton className="size-9 rounded-lg" />
           </CardContent>

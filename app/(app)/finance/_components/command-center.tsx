@@ -10,11 +10,6 @@ export async function CommandCenter({ since, until }: { since: string; until: st
   const lines = [
     { label: 'Margen bruto', value: gross, hint: 'Ingresos menos costes directos' },
     {
-      label: 'Resultado tras costes fijos',
-      value: gross - metrics.fixedCosts,
-      hint: 'Antes de impuestos',
-    },
-    {
       label: 'Factura media',
       value: metrics.invoiceCount ? metrics.revenue / metrics.invoiceCount : null,
       hint: `${metrics.invoiceCount} ${metrics.invoiceCount === 1 ? 'factura' : 'facturas'}`,
@@ -27,7 +22,7 @@ export async function CommandCenter({ since, until }: { since: string; until: st
   ]
   return (
     <section
-      className="min-w-0 rounded-xl border border-border bg-card shadow-xs"
+      className="min-w-0 rounded-lg border border-border bg-card"
       aria-labelledby="command-center-title"
     >
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-3">
@@ -42,9 +37,16 @@ export async function CommandCenter({ since, until }: { since: string; until: st
           Ver por proyecto <ArrowUpRight aria-hidden className="size-4" />
         </Link>
       </div>
-      <dl className="grid grid-cols-1 gap-y-4 py-4 sm:grid-cols-2 xl:grid-cols-4">
+      <dl className="grid gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="min-w-0 rounded-md bg-muted/60 p-3">
+          <dt className="text-sm text-muted-foreground">Resultado tras costes fijos</dt>
+          <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
+            {formatEUR(gross - metrics.fixedCosts)}
+          </dd>
+          <dd className="mt-1 text-xs text-muted-foreground">Antes de impuestos</dd>
+        </div>
         {lines.map(({ label, value, hint }) => (
-          <div key={label} className="min-w-0 px-4 sm:even:border-l xl:not-first:border-l">
+          <div key={label} className="min-w-0 p-3 lg:border-l lg:border-border">
             <dt className="text-sm text-muted-foreground">{label}</dt>
             <dd className="mt-1 text-xl font-semibold tracking-tight tabular-nums">
               {value == null ? '—' : formatEUR(value)}

@@ -46,7 +46,7 @@ export const sendQuarterlyAdvisorEmail = defineAction<
   name: 'finance.sendQuarterlyAdvisorEmail',
   schema: SendQuarterlyAdvisorInput,
   roles: ['owner', 'admin'],
-  revalidate: ['/finance'],
+  revalidate: ['/finance', '/finance/cierre-trimestral'],
   handler: async ({ year, quarter, to, message, attachDocuments }, { user }) => {
     const period = quarterlyPeriod(String(year), String(quarter))
     if (!period) throw new Error('Trimestre no válido')
