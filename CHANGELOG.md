@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-20 — v0.1.272
+
+### Nuevas funciones
+
+- Separar el resumen financiero del cierre trimestral
+
 ## 2026-12-20 — v0.1.271
 
 ### Correcciones

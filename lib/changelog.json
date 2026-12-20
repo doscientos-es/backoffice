@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.272",
+      "date": "2026-12-20",
+      "title": "v0.1.272",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Separar el resumen financiero del cierre trimestral"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "cb17e6babc77545fd4a93c35269848c95536f817",
+          "type": "feat",
+          "scope": "DEV-261",
+          "breaking": false,
+          "description": "Separar el resumen financiero del cierre trimestral"
+        }
+      ]
+    },
+    {
       "version": "0.1.271",
       "date": "2026-12-20",
       "title": "v0.1.271",
