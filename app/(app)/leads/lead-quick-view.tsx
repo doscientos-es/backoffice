@@ -55,6 +55,7 @@ import { assignLeadOwner, claimLead } from './actions'
 import { leadHeatTitle } from './lead-heat-badge'
 import { LeadQuickActionGroups } from './lead-quick-action-groups'
 import type { KanbanLead } from './leads-kanban'
+import { useRecentLeadActivity } from './use-recent-lead-activity'
 
 const INTERACTION_LABEL: Record<string, string> = {
   email_sent: 'Email enviado',
@@ -309,7 +310,7 @@ function Body({
             <p className="text-xs leading-relaxed text-foreground">{lead.ai_summary}</p>
           </section>
         )}
-        <Interactions interactions={lead.recent_interactions} />
+        <Interactions lead={lead} />
       </div>
 
       <div className="shrink-0 border-t border-border px-4 py-3">
@@ -442,15 +443,24 @@ function Row({ icon, href, children }: { icon: ReactNode; href?: string; childre
   )
 }
 
-function Interactions({ interactions }: { interactions: KanbanLead['recent_interactions'] }) {
+function Interactions({ lead }: { lead: KanbanLead }) {
+  const activity = useRecentLeadActivity(lead, true)
   return (
     <section className="flex flex-col gap-1.5">
       <Heading>Últimas interacciones</Heading>
-      {interactions.length === 0 ? (
+      {'loading' in activity ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          Cargando actividad…
+        </p>
+      ) : 'error' in activity ? (
+        <p role="status" className="text-xs text-muted-foreground">
+          No se pudo cargar la actividad. Puedes consultarla en la ficha.
+        </p>
+      ) : activity.interactions.length === 0 ? (
         <p className="text-xs text-muted-foreground/80">Sin interacciones registradas.</p>
       ) : (
         <ul className="flex flex-col gap-2">
-          {interactions.slice(0, 3).map((i) => (
+          {activity.interactions.slice(0, 3).map((i) => (
             <li key={i.id} className="flex flex-col gap-0.5 rounded-md bg-muted/30 p-2">
               <div className="flex items-center justify-between text-[11px]">
                 <span className="font-medium text-foreground">

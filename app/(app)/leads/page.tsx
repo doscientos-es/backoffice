@@ -136,18 +136,6 @@ export default async function LeadsPage({
     !!assignee ||
     !!attention
 
-  // Changing any filter remounts the boundary so the skeleton shows again.
-  const boardKey = JSON.stringify([
-    q,
-    status,
-    source,
-    solutionType,
-    wonProduct,
-    assignee,
-    attention,
-    leadIds,
-  ])
-
   const actions = (
     <div className="ml-auto flex min-w-0 items-center gap-2">
       <LeadsViewToggle view={view} />
@@ -244,7 +232,7 @@ export default async function LeadsPage({
         ]}
       />
 
-      <Suspense key={boardKey} fallback={<LeadsBoardSkeleton />}>
+      <Suspense fallback={<LeadsBoardSkeleton />}>
         <LeadsBoard
           leadsPromise={leadsPromise}
           hasFilters={hasFilters}

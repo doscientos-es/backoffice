@@ -95,6 +95,18 @@ describe('lead kanban responsive columns', () => {
     })
   }
 
+  it('renders the first group of cards and keeps the remaining lead reachable', () => {
+    const leads = Array.from({ length: 21 }, (_, index) => ({
+      ...DRAGGABLE_LEAD,
+      id: `lead-${index}`,
+      name: `Lead ${index}`,
+    }))
+    renderBoard(leads)
+    expect(screen.queryByText('Lead 20')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Ver 1 lead más' }))
+    expect(screen.getByText('Lead 20')).toBeTruthy()
+  })
+
   function getCompactToggle(column: HTMLElement, label: string) {
     const toggle = column.querySelector<HTMLButtonElement>(`button[aria-label="${label}"]`)
     if (!toggle) throw new Error(`No se encontró el control de columna «${label}»`)

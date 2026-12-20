@@ -34,12 +34,11 @@ export async function LeadsBoard({
   googleEnabled: boolean
   members: MemberOption[]
 }) {
-  const { leads, count, error } = await leadsPromise
-  const boardCapped = count > LEAD_BOARD_LIMIT
+  const { leads, count, error, boardCapped } = await leadsPromise
 
   return (
     <>
-      {!error && hasFilters ? (
+      {!error && hasFilters && !boardCapped ? (
         <output aria-live="polite" className="shrink-0 text-sm text-muted-foreground">
           {count === 1 ? '1 lead encontrado' : `${count} leads encontrados`}
         </output>

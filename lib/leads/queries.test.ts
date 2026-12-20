@@ -27,6 +27,8 @@ const state = vi.hoisted(() => ({
   inCalls: [] as [string, unknown[]][],
   searchFilters: [] as string[],
   leadOperations: [] as string[],
+  tables: [] as string[],
+  leadCountModes: [] as unknown[],
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -39,6 +41,7 @@ vi.mock('@/lib/supabase/server', () => ({
       })
     },
     from: (table: string) => {
+      state.tables.push(table)
       let selection = ''
       if (table === 'proposal_prices') state.proposalPriceQueries += 1
       const result = {
@@ -71,10 +74,11 @@ vi.mock('@/lib/supabase/server', () => ({
       // `then` makes the builder awaitable for chains that don't end in
       // `limit()` (the next-action query ends in `order()`).
       const builder = {
-        select(selectedColumns: string) {
+        select(selectedColumns: string, options?: { count?: string }) {
           if (table === 'leads') {
             state.leadSelect = selectedColumns
             state.leadSelections.push(selectedColumns)
+            state.leadCountModes.push(options?.count)
           }
           selection = selectedColumns
           return builder
@@ -165,6 +169,27 @@ describe('listLeads client avatar enrichment', () => {
     state.inCalls = []
     state.searchFilters = []
     state.leadOperations = []
+    state.tables = []
+    state.leadCountModes = []
+  })
+
+  it('loads the first board view without reading interaction history or counting all leads', async () => {
+    state.rows = Array.from({ length: 501 }, (_, index) => ({ id: `lead-${index}`, status: 'new' }))
+    const result = await listLeads({
+      view: 'board',
+      q: '',
+      status: null,
+      source: null,
+      solutionType: null,
+      assignee: null,
+      attention: null,
+      page: 1,
+    })
+    expect(result.leads).toHaveLength(500)
+    expect(result.boardCapped).toBe(true)
+    expect(result.leads[0]).toMatchObject({ activityDeferred: true, recent_interactions: [] })
+    expect(state.tables).toEqual(['leads', 'tasks'])
+    expect(state.leadCountModes).toEqual([undefined])
   })
 
   it.each(['board', 'list'] as const)(
@@ -214,7 +239,7 @@ describe('listLeads client avatar enrichment', () => {
         'search',
         'search',
         'order',
-        ...(view === 'list' ? ['range'] : []),
+        ...(view === 'list' ? ['range'] : ['order']),
       ])
     },
   )

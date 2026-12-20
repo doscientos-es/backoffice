@@ -179,9 +179,14 @@ describe('leads search experience', () => {
   })
 
   it.each([LEAD_BOARD_LIMIT, LEAD_BOARD_LIMIT + 1])(
-    'only warns about truncated results when the total exceeds the board limit: %s',
+    'only warns about truncated results when an extra row was found: %s',
     async (count) => {
-      listLeads.mockResolvedValue({ leads: [{ id: 'lead-1' }], count, error: null })
+      listLeads.mockResolvedValue({
+        leads: [{ id: 'lead-1' }],
+        count: Math.min(count, LEAD_BOARD_LIMIT),
+        boardCapped: count > LEAD_BOARD_LIMIT,
+        error: null,
+      })
       const page = await LeadsPage({ searchParams: Promise.resolve({ q: 'acme' }) })
       const warning = elements(await boardContent(page)).some((node) =>
         Children.toArray(node.props.children).includes('Se muestran los primeros '),

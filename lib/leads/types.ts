@@ -79,6 +79,7 @@ export type LeadListItem = {
   lost_at: string | null
   assignee: LeadMemberRef | null
   recent_interactions: LeadInteraction[]
+  activityDeferred?: boolean
   /** Soonest pending reminder; drives the "próxima acción" chip on the board. */
   next_action: LeadNextAction | null
   /** Earliest future call or meeting, independently of the soonest next action. */
@@ -118,6 +119,7 @@ export type LeadListParams = {
 export type LeadListResult = {
   leads: LeadListItem[]
   count: number
+  boardCapped?: boolean
   error: string | null
 }
 
