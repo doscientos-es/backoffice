@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.273",
+      "date": "2026-12-20",
+      "title": "v0.1.273",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Reparar la captación de leads desde previews de Doscientos"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "3e1eb249206b8bd7cddef690ef217fccdd15c192",
+          "type": "fix",
+          "scope": "DEV-262",
+          "breaking": false,
+          "description": "Reparar la captación de leads desde previews de Doscientos"
+        }
+      ]
+    },
+    {
       "version": "0.1.272",
       "date": "2026-12-20",
       "title": "v0.1.272",

@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-20 — v0.1.273
+
+### Correcciones
+
+- Reparar la captación de leads desde previews de Doscientos
+
 ## 2026-12-20 — v0.1.272
 
 ### Nuevas funciones
