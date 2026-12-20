@@ -8,11 +8,11 @@ const BRAND = '#2A4227'
 const BRAND_LIGHT = '#edf3ec'
 const FONT = "'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 const CASES_URL = 'https://doscientos.es/projects?ref=email-confirmacion'
-const CASES_URL_CA = 'https://doscientos.es/ca/projects?ref=email-confirmacion'
+const CASES_URL_CA = 'https://doscientos.es/ca/projectes?ref=email-confirmacion'
 const CALCULATOR_URL =
   'https://doscientos.es/automatizar-excel?ref=email-confirmacion#calculadora-coste'
 const CALCULATOR_URL_CA =
-  'https://doscientos.es/ca/automatizar-excel?ref=email-confirmacion#calculadora-coste'
+  'https://doscientos.es/diagnostico?ref=email-confirmacion#calculadora-coste'
 
 export type LeadConfirmationEmailProps = {
   /** Lead's first name or full name, used in the greeting. */
@@ -46,7 +46,7 @@ export function LeadConfirmationEmail({
   const copy = language === 'ca' ? CATALAN : language === 'en' ? ENGLISH : SPANISH
 
   return (
-    <EmailLayout preview={`${firstName}, ${copy.preview}`} appUrl={appUrl}>
+    <EmailLayout language={language} preview={`${firstName}, ${copy.preview}`} appUrl={appUrl}>
       {/* Hero accent band */}
       <Section
         style={{
@@ -218,11 +218,11 @@ const CATALAN = {
   cases: 'Veure casos d’èxit',
   calculatorIntro:
     'També pots calcular quant costa cada any la feina manual que es repeteix al teu equip.',
-  calculator: 'Provar la calculadora de costos',
+  calculator: 'Provar la calculadora de costos (en castellà)',
   calculatorResult: 'Resultat de la calculadora',
   hours: 'Hores estimades a l’any',
   cost: 'Cost anual estimat',
-  resource: 'Recurs recomanat',
+  resource: 'Recurs recomanat (en castellà)',
   next: 'Què passarà ara?',
   questions:
     'Si mentrestant tens cap pregunta, respon directament a aquest correu i t’atendrem encantats.',

@@ -6,7 +6,14 @@ import { EmailLogo } from './email-logo'
 const FONT_STACK = "'Geist', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 const BRAND = '#2A4227'
 
+const confidentiality = {
+  es: 'Este mensaje es confidencial y está dirigido exclusivamente al destinatario.',
+  ca: 'Aquest missatge és confidencial i s’adreça exclusivament a la persona destinatària.',
+  en: 'This message is confidential and intended solely for the recipient.',
+}
+
 export type EmailLayoutProps = {
+  language?: 'es' | 'ca' | 'en'
   /** One-line preview shown in inbox clients before opening the email. */
   preview: string
   appUrl: string
@@ -24,9 +31,9 @@ export type EmailLayoutProps = {
  *   │  footer · confidential    │
  *   └───────────────────────────┘
  */
-export function EmailLayout({ preview, appUrl, children }: EmailLayoutProps) {
+export function EmailLayout({ preview, appUrl, children, language = 'es' }: EmailLayoutProps) {
   return (
-    <Html lang="es" dir="ltr">
+    <Html lang={language} dir="ltr">
       <Head />
       <Preview>{preview}</Preview>
       <Body
@@ -81,7 +88,7 @@ export function EmailLayout({ preview, appUrl, children }: EmailLayoutProps) {
               {' · '}
               Doscientos Desarrollo Tecnológico, S.L.
               <br />
-              Este mensaje es confidencial y está dirigido exclusivamente al destinatario.
+              {confidentiality[language]}
             </Text>
           </Section>
         </Container>

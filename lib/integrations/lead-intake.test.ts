@@ -311,6 +311,15 @@ describe('ingestLead – soft-dedupe by email (cross-source)', () => {
     expect(store.insertedRow).toBeNull()
   })
 
+  it('preserves a stored language when the new submission uses another language', async () => {
+    store.existingByEmail = { id: 'existing' }
+    store.enrichSelectResult = { email: 'maria@example.com', language: 'ca' }
+    const result = await ingestLead({ ...calIntake, context: { language: 'es' } })
+    expect(result).toMatchObject({ duplicate: true })
+    expect(store.updatedRow).toMatchObject({ company: 'Acme SL' })
+    expect(store.updatedRow).not.toHaveProperty('language')
+  })
+
   it('enriches the existing lead with company from the second source', async () => {
     store.existingByEmail = { id: 'lead-from-landing' }
     store.enrichSelectResult = {
