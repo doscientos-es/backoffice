@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.271",
+      "date": "2026-12-20",
+      "title": "v0.1.271",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Confirmar la consulta en catalán con destinos verificados (#30)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "67fd30e04f16befb40259697e49fddf0af8838b7",
+          "type": "fix",
+          "scope": "DEV-259",
+          "breaking": false,
+          "description": "Confirmar la consulta en catalán con destinos verificados (#30)"
+        }
+      ]
+    },
+    {
       "version": "0.1.268",
       "date": "2026-12-20",
       "title": "v0.1.268",
