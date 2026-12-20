@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.274",
+      "date": "2026-12-20",
+      "title": "v0.1.274",
+      "sections": [
+        {
+          "title": "Mejoras",
+          "items": [
+            "Acortar la carga inicial del tablero de Leads (#32)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "5dad235a4830f87242efc1a678c3b5e8c870de3c",
+          "type": "perf",
+          "scope": "DEV-263",
+          "breaking": false,
+          "description": "Acortar la carga inicial del tablero de Leads (#32)"
+        }
+      ]
+    },
+    {
       "version": "0.1.273",
       "date": "2026-12-20",
       "title": "v0.1.273",

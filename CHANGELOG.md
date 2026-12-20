@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-20 — v0.1.274
+
+### Mejoras
+
+- Acortar la carga inicial del tablero de Leads (#32)
+
 ## 2026-12-20 — v0.1.273
 
 ### Correcciones
