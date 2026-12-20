@@ -14,7 +14,7 @@ import { Select } from '@/components/ui/select'
 import { cn } from '@/lib/utils'
 
 import { SavedViewsControl } from './saved-views-control'
-import { TablePopover } from './table-settings'
+import { TablePopover, useTablePhone } from './table-settings'
 
 type FilterOption = { value: string; label: string; avatar?: AvatarMember }
 
@@ -55,7 +55,7 @@ function FilterField({
   onChange: (value: string) => void
   inline: boolean
 }) {
-  const size = cn('h-10 min-w-0 text-sm md:h-9', inline ? 'w-full sm:w-48' : 'w-full')
+  const size = cn('h-10 min-w-0 text-sm md:h-9', inline ? 'hidden w-48 md:flex' : 'w-full')
   if (filter.searchable)
     return (
       <EntityCombobox
@@ -118,10 +118,13 @@ export function TableToolbar({
   pending?: boolean
 }) {
   const isPanel = presentation === 'panel'
-  const avatars = filters.filter((f) => f.display === 'avatars')
+  const isPhone = useTablePhone()
+  const avatars = isPhone ? [] : filters.filter((f) => f.display === 'avatars')
   const fields = filters.filter((f) => f.display !== 'avatars')
-  const inline = fields.filter((f) => !isPanel || f.toolbar)
-  const secondary = isPanel ? fields.filter((f) => !f.toolbar) : []
+  // Keep the search and filter entry point visible on phones. Desktop exposes at
+  // most two intentionally promoted fields, with the remaining filters on demand.
+  const inline = isPhone ? [] : fields.filter((f) => !isPanel || f.toolbar).slice(0, 2)
+  const secondary = filters.filter((f) => !avatars.includes(f) && !inline.includes(f))
   const active = secondary.flatMap((filter) => {
     const value = getValue(filter.key)
     if (!value) return []
@@ -136,12 +139,12 @@ export function TableToolbar({
       )}
       aria-busy={pending}
     >
-      <div className="flex min-w-0 flex-wrap items-center gap-2 p-2.5 sm:p-3">
+      <div className="flex min-w-0 flex-wrap items-center gap-1.5 p-2 sm:gap-2 sm:p-3">
         {query !== undefined ? (
           <div
             className={cn(
               'relative min-w-0 sm:max-w-sm sm:min-w-48 sm:flex-1',
-              mobileInline ? 'flex-1' : 'w-full',
+              mobileInline || isPhone ? 'min-w-28 flex-1' : 'w-full',
             )}
           >
             <Search
@@ -184,7 +187,7 @@ export function TableToolbar({
         {avatars.map((filter) => (
           <div
             key={filter.key}
-            className="flex h-11 max-w-full min-w-0 items-center gap-0.5 overflow-x-auto rounded-md border border-border bg-card px-1 md:h-9"
+            className="hidden h-11 max-w-full min-w-0 items-center gap-0.5 overflow-x-auto rounded-md border border-border bg-card px-1 md:flex md:h-9"
           >
             {filter.options.map((option) => {
               const selected = getValue(filter.key) === option.value
@@ -281,7 +284,7 @@ export function TableToolbar({
         ) : null}
       </div>
       {active.length || sortHint || (hasActiveFilters && !query && !avatars.length) ? (
-        <div className="flex flex-wrap items-center gap-1.5 px-3 pb-2.5">
+        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto px-2 pb-2 sm:flex-wrap sm:px-3">
           {sortHint}
           {active.map((filter) => (
             <button
@@ -289,7 +292,7 @@ export function TableToolbar({
               key={filter.key}
               aria-label={`Quitar filtro ${filter.label}`}
               onClick={() => onFilter(filter.key, '')}
-              className="inline-flex min-h-10 max-w-full items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-2 text-xs font-medium text-primary hover:bg-primary/10 md:min-h-7"
+              className="inline-flex min-h-9 max-w-full shrink-0 items-center gap-1 rounded-md border border-primary/20 bg-primary/5 px-2 text-xs font-medium text-primary hover:bg-primary/10 md:min-h-7"
             >
               <span className="truncate">{filter.label}</span>
               <X className="size-3.5 shrink-0" aria-hidden />
@@ -300,7 +303,7 @@ export function TableToolbar({
               type="button"
               size="sm"
               variant="ghost"
-              className="h-10 text-xs text-muted-foreground md:h-7"
+              className="h-9 shrink-0 text-xs text-muted-foreground md:h-7"
               aria-label="Limpiar todos los filtros"
               onClick={onClear}
             >

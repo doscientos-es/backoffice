@@ -52,10 +52,10 @@ export function LeadLanguageSelect({
   const [saving, setSaving] = useState(false)
 
   return (
-    <div className="inline-flex">
+    <div className="inline-flex w-full">
       <Select
         aria-label="Idioma de contacto del lead"
-        className="w-[138px]"
+        className="w-full"
         selectedKey={value}
         isDisabled={saving}
         onSelectionChange={async (key) => {
@@ -80,7 +80,7 @@ export function LeadLanguageSelect({
           router.refresh()
         }}
       >
-        <SelectTrigger className="h-8 min-w-0 rounded-md px-2.5 py-1.5 text-sm shadow-none">
+        <SelectTrigger className="h-10 min-w-0 rounded-md px-2.5 py-1.5 text-sm shadow-none">
           <SelectValue>{({ defaultChildren }) => defaultChildren}</SelectValue>
         </SelectTrigger>
         <SelectContent>

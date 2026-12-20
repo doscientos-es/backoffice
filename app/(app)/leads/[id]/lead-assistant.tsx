@@ -206,10 +206,13 @@ export function LeadAssistant({ leadId, leadName }: { leadId: string; leadName?:
         <Button
           variant="outline"
           size="sm"
-          className="gap-2 border-primary/20 bg-primary/5 text-primary"
+          aria-label="Preguntar sobre este lead"
+          title="Preguntar sobre este lead"
+          className="h-10 gap-1 border-primary/20 bg-primary/5 px-2 text-primary max-[359px]:w-9 max-[359px]:px-0 sm:h-9 sm:gap-2"
         >
           <Sparkles className="size-4" aria-hidden />
-          Preguntar sobre este lead
+          <span className="hidden min-[360px]:inline sm:hidden">IA</span>
+          <span className="hidden sm:inline">Preguntar</span>
         </Button>
       }
       className="gap-0 overflow-hidden bg-background data-[side=right]:w-full data-[side=right]:sm:max-w-xl"

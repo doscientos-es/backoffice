@@ -507,27 +507,35 @@ export default async function ProposalDetailPage({
       : { data: null }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
       <PageHeader
         title={proposal.title as string}
         titleClassName="text-pretty"
-        meta={<span className="text-xs text-muted-foreground tabular-nums">{proposalNumber}</span>}
         description={
-          client ? (
-            <Link href={`/clients/${client.id}`} className="hover:text-foreground hover:underline">
-              {recipientName}
-            </Link>
-          ) : lead ? (
-            <Link href={`/leads/${lead.id}`} className="hover:text-foreground hover:underline">
-              {recipientName}
-            </Link>
-          ) : (
-            recipientName
-          )
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {client ? (
+              <Link
+                href={`/clients/${client.id}`}
+                className="hover:text-foreground hover:underline"
+              >
+                {recipientName}
+              </Link>
+            ) : lead ? (
+              <Link href={`/leads/${lead.id}`} className="hover:text-foreground hover:underline">
+                {recipientName}
+              </Link>
+            ) : (
+              recipientName
+            )}
+            <span aria-hidden>·</span>
+            <span className="text-xs tabular-nums">{proposalNumber}</span>
+            <StatusBadge meta={PROPOSAL_STATUS} value={status} />
+            {deliveredAt ? <Badge variant="success">Terminada</Badge> : null}
+          </div>
         }
         back={<BackLink href="/proposals" label="Volver a propuestas" />}
         actions={
-          <div className="flex flex-wrap items-center gap-1.5 sm:justify-end">
+          <div className="flex w-full flex-wrap items-center gap-1.5 sm:w-auto sm:justify-end">
             <CopySummaryButton
               lines={(() => {
                 const parts: string[] = []
@@ -544,18 +552,17 @@ export default async function ProposalDetailPage({
                 return parts
               })()}
               urlPath={`/proposals/${id}`}
+              className="size-10 sm:size-9"
             />
-            <StatusBadge meta={PROPOSAL_STATUS} value={status} />
-            {deliveredAt ? <Badge variant="success">Terminada</Badge> : null}
-            {editing ? <div id="proposal-editor-actions" className="contents" /> : null}
             {!locked && canEditProposal ? (
-              <Button variant="outline" size="sm" asChild>
+              <Button variant="outline" size="sm" className="h-10 sm:h-9" asChild>
                 <Link href={editing ? `/proposals/${id}` : `/proposals/${id}?mode=edit`}>
                   <Pencil aria-hidden />
                   {editing ? 'Ver' : 'Editar'}
                 </Link>
               </Button>
             ) : null}
+            {editing ? <div id="proposal-editor-actions" className="contents" /> : null}
             {!editing ? (
               <>
                 {status === 'accepted' && canEditProposal ? (

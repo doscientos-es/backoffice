@@ -57,13 +57,8 @@ export function ProposalDetailsSection({
 }) {
   const { title, clientCapacity, validUntil, notes } = draft
   return (
-    <section className="flex flex-col gap-5 rounded-xl border border-border bg-card p-5">
-      <header>
-        <h2 className="text-base font-semibold">Empieza por lo esencial</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Define la vigencia y añade solo las notas que necesites para preparar la propuesta.
-        </p>
-      </header>
+    <section className="flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-card p-3 sm:gap-5 sm:p-5">
+      <h2 className="text-sm font-semibold">Datos de la propuesta</h2>
 
       <FormRow label="Título" htmlFor="proposal-title">
         <Input
@@ -130,7 +125,9 @@ export function ProposalDetailsSection({
         </div>
       ) : null}
 
-      <FormFeedback state={aiFeedback.state} pendingLabel="Preparando…" />
+      {aiFeedback.state.status !== 'idle' ? (
+        <FormFeedback state={aiFeedback.state} pendingLabel="Preparando…" />
+      ) : null}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,0.6fr)_minmax(0,1.4fr)]">
         <FormRow
           label="Válida hasta"
@@ -220,7 +217,9 @@ export function ProposalScopeSection({
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            <FormFeedback state={aiFeedback.state} pendingLabel="Generando…" />
+            {aiFeedback.state.status !== 'idle' ? (
+              <FormFeedback state={aiFeedback.state} pendingLabel="Generando…" />
+            ) : null}
             {!aiEnabled ? <AiNotice inline /> : null}
           </div>
         </header>

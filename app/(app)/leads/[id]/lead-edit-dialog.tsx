@@ -84,9 +84,15 @@ export function LeadEditDialog({ lead, members = [] }: { lead: Lead; members?: M
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button
+          variant="outline"
+          size="sm"
+          aria-label="Editar"
+          title="Editar lead"
+          className="h-10 max-[359px]:w-9 max-sm:w-10 max-sm:px-0 sm:h-9"
+        >
           <Pencil className="size-4" aria-hidden />
-          Editar
+          <span className="hidden sm:inline">Editar</span>
         </Button>
       </DialogTrigger>
       <DialogContent className="flex max-h-[85vh] flex-col overflow-hidden sm:max-w-2xl">

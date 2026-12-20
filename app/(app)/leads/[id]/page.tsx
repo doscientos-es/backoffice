@@ -1,9 +1,10 @@
-import { ExternalLink } from 'lucide-react'
+import { Ellipsis, ExternalLink } from 'lucide-react'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
 import { DetailGrid, DetailRow } from '@/components/layout/detail-grid'
 import { PageHeader } from '@/components/layout/page-header'
+import { TablePopover } from '@/components/layout/table-settings'
 import { ClientPortalCard } from '@/components/portal/client-portal-card'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -179,7 +180,7 @@ export default async function LeadDetailPage({
       ? query.callSessionId
       : undefined
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
       <PageHeader
         title={displayName}
         description={(lead.company as string | null) ?? undefined}
@@ -191,45 +192,25 @@ export default async function LeadDetailPage({
             researchedDomain={lead.company_research?.domain}
             logoUrl={lead.logo_url}
             size="lg"
+            className="max-sm:size-10"
           />
         }
         breadcrumbs={[{ label: 'Leads', href: '/leads' }, { label: displayName }]}
         actions={
           <>
+            {canEdit && (
+              <LeadStatusSelect
+                leadId={lead.id as string}
+                status={lead.status as string}
+                leadName={displayName}
+                wonProduct={lead.won_product}
+              />
+            )}
             {aiEnabled && can(user.role, 'leads.read') ? (
               <LeadAssistant key={id} leadId={id} leadName={displayName} />
             ) : null}
-            <CopySummaryButton
-              lines={(() => {
-                const parts: string[] = []
-                parts.push(
-                  [`🎯 ${displayName}`, lead.company && `— ${lead.company}`]
-                    .filter(Boolean)
-                    .join(' '),
-                )
-                parts.push(
-                  [
-                    `Estado: ${LEAD_STATUS[lead.status]?.label ?? lead.status}`,
-                    lead.estimated_value != null && `Valor: ${formatEUR(lead.estimated_value)}`,
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
-                )
-                const contact = [
-                  lead.email && `Email: ${lead.email}`,
-                  lead.phone && `Tel: ${lead.phone}`,
-                ].filter(Boolean)
-                if (contact.length) parts.push(contact.join(' · '))
-                if (lead.assignee?.name) parts.push(`Responsable: ${lead.assignee.name}`)
-                return parts
-              })()}
-              urlPath={`/leads/${lead.id as string}`}
-            />
             {canEdit ? (
               <div className="flex items-center gap-2">
-                <Button asChild size="sm" variant="outline">
-                  <Link href={`/leads/${lead.id as string}/nda`}>NDA</Link>
-                </Button>
                 <LeadEditDialog
                   members={members}
                   lead={{
@@ -254,20 +235,66 @@ export default async function LeadDetailPage({
                 />
               </div>
             ) : null}
-            <LeadLanguageSelect
-              leadId={lead.id as string}
-              leadName={lead.name as string}
-              version={Number(lead.version)}
-              language={(lead.language as string | null) ?? null}
-            />
-            {canEdit && (
-              <LeadStatusSelect
-                leadId={lead.id as string}
-                status={lead.status as string}
-                leadName={displayName}
-                wonProduct={lead.won_product}
-              />
-            )}
+            <TablePopover
+              title="Opciones del lead"
+              align="end"
+              className="size-10 px-0 max-[359px]:w-9 sm:size-9"
+              label={
+                <>
+                  <Ellipsis className="size-4" aria-hidden />
+                  <span className="sr-only">Opciones del lead</span>
+                </>
+              }
+            >
+              <div className="grid gap-3">
+                <CopySummaryButton
+                  lines={(() => {
+                    const parts: string[] = []
+                    parts.push(
+                      [`🎯 ${displayName}`, lead.company && `— ${lead.company}`]
+                        .filter(Boolean)
+                        .join(' '),
+                    )
+                    parts.push(
+                      [
+                        `Estado: ${LEAD_STATUS[lead.status]?.label ?? lead.status}`,
+                        lead.estimated_value != null && `Valor: ${formatEUR(lead.estimated_value)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · '),
+                    )
+                    const contact = [
+                      lead.email && `Email: ${lead.email}`,
+                      lead.phone && `Tel: ${lead.phone}`,
+                    ].filter(Boolean)
+                    if (contact.length) parts.push(contact.join(' · '))
+                    if (lead.assignee?.name) parts.push(`Responsable: ${lead.assignee.name}`)
+                    return parts
+                  })()}
+                  urlPath={`/leads/${lead.id as string}`}
+                  label="Compartir ficha"
+                  className="h-10 w-full justify-start gap-2 border border-border px-3 text-sm text-foreground"
+                />
+                <div className="grid gap-1">
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Idioma de contacto
+                  </span>
+                  <LeadLanguageSelect
+                    leadId={lead.id as string}
+                    leadName={lead.name as string}
+                    version={Number(lead.version)}
+                    language={(lead.language as string | null) ?? null}
+                  />
+                </div>
+                {canEdit ? (
+                  <Button asChild variant="outline" className="h-10 w-full justify-start">
+                    <Link href={`/leads/${lead.id as string}/nda`}>
+                      Acuerdo de confidencialidad (NDA)
+                    </Link>
+                  </Button>
+                ) : null}
+              </div>
+            </TablePopover>
           </>
         }
       />
@@ -280,8 +307,8 @@ export default async function LeadDetailPage({
         }}
       />
 
-      <section className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-        <div className="order-2 flex min-w-0 flex-col gap-6 lg:order-1">
+      <section className="grid min-w-0 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-5">
+        <div className="order-2 flex min-w-0 flex-col gap-4 lg:order-1">
           <LeadTabPanel tab="resumen">
             {canEdit || nextActions.length > 0 ? (
               <NextActionsCard
@@ -670,57 +697,61 @@ export default async function LeadDetailPage({
           </LeadTabPanel>
         </div>
 
-        <aside className="order-1 min-w-0 lg:order-2">
-          <div className="flex flex-col gap-6 lg:sticky lg:top-6">
-            <SectionBoundary label="No se pudieron cargar las acciones rápidas">
-              <LeadQuickActionsSection
-                lead={{
-                  id: lead.id,
-                  name: lead.name,
-                  alias: lead.alias,
-                  company: lead.company,
-                  email: lead.email,
-                  phone: lead.phone,
-                  language: lead.language,
-                  assigned_to: lead.assigned_to,
-                }}
-                senderName={user.name}
-                canEdit={canEdit}
-                openCallInitially={query?.feedback === 'call'}
-                openScheduleInitially={query?.feedback === 'schedule'}
-                defaultDurationMinutes={callSessionDuration ?? defaultDurationMinutes}
-                defaultCallOutcome={callSessionOutcome}
-                callSessionId={callSessionId}
-                aiEnabled={aiEnabled}
-                scheduleMembers={members}
-              />
-            </SectionBoundary>
+        <aside className="contents lg:order-2 lg:block lg:min-w-0">
+          <div className="contents lg:sticky lg:top-4 lg:flex lg:flex-col lg:gap-4">
+            <div className="order-1 min-w-0">
+              <SectionBoundary label="No se pudieron cargar las acciones rápidas">
+                <LeadQuickActionsSection
+                  lead={{
+                    id: lead.id,
+                    name: lead.name,
+                    alias: lead.alias,
+                    company: lead.company,
+                    email: lead.email,
+                    phone: lead.phone,
+                    language: lead.language,
+                    assigned_to: lead.assigned_to,
+                  }}
+                  senderName={user.name}
+                  canEdit={canEdit}
+                  openCallInitially={query?.feedback === 'call'}
+                  openScheduleInitially={query?.feedback === 'schedule'}
+                  defaultDurationMinutes={callSessionDuration ?? defaultDurationMinutes}
+                  defaultCallOutcome={callSessionOutcome}
+                  callSessionId={callSessionId}
+                  aiEnabled={aiEnabled}
+                  scheduleMembers={members}
+                />
+              </SectionBoundary>
+            </div>
 
-            <SectionBoundary label="No se pudo actualizar la calificación">
-              <Card>
-                <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3">
-                  <CardTitle className="shrink-0 text-base">Calificación</CardTitle>
-                  <div id="mom-test-score" className="max-w-full min-w-0" />
-                </CardHeader>
-                <CardContent className="pt-0">
-                  <MomTestChecklist
-                    leadId={lead.id as string}
-                    canEdit={canEdit}
-                    scoreSlotId="mom-test-score"
-                    initialValues={{
-                      real_problem: (lead.mom_test_real_problem as boolean | null) ?? null,
-                      aware_problem: (lead.mom_test_aware_problem as boolean | null) ?? null,
-                      tried_solutions: (lead.mom_test_tried_solutions as boolean | null) ?? null,
-                      decision_power_or_budget:
-                        (lead.mom_test_decision_power_or_budget as boolean | null) ?? null,
-                      accessible: (lead.mom_test_accessible as boolean | null) ?? null,
-                      comparing_other_companies:
-                        (lead.mom_test_comparing_other_companies as boolean | null) ?? null,
-                    }}
-                  />
-                </CardContent>
-              </Card>
-            </SectionBoundary>
+            <div className="order-3 min-w-0">
+              <SectionBoundary label="No se pudo actualizar la calificación">
+                <Card>
+                  <CardHeader className="flex flex-wrap items-center justify-between gap-2 pb-3">
+                    <CardTitle className="shrink-0 text-base">Calificación</CardTitle>
+                    <div id="mom-test-score" className="max-w-full min-w-0" />
+                  </CardHeader>
+                  <CardContent className="pt-0">
+                    <MomTestChecklist
+                      leadId={lead.id as string}
+                      canEdit={canEdit}
+                      scoreSlotId="mom-test-score"
+                      initialValues={{
+                        real_problem: (lead.mom_test_real_problem as boolean | null) ?? null,
+                        aware_problem: (lead.mom_test_aware_problem as boolean | null) ?? null,
+                        tried_solutions: (lead.mom_test_tried_solutions as boolean | null) ?? null,
+                        decision_power_or_budget:
+                          (lead.mom_test_decision_power_or_budget as boolean | null) ?? null,
+                        accessible: (lead.mom_test_accessible as boolean | null) ?? null,
+                        comparing_other_companies:
+                          (lead.mom_test_comparing_other_companies as boolean | null) ?? null,
+                      }}
+                    />
+                  </CardContent>
+                </Card>
+              </SectionBoundary>
+            </div>
           </div>
         </aside>
       </section>

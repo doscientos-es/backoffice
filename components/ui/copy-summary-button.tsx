@@ -14,7 +14,7 @@ interface CopySummaryButtonProps {
   lines: string[]
   /** App-relative path, e.g. "/clients/abc". Resolved to a full URL on click. */
   urlPath: string
-  /** Optional compact label, shown on narrow screens. */
+  /** Optional visible label for action panels and other labelled layouts. */
   label?: string
   className?: string
 }
@@ -67,7 +67,7 @@ export function CopySummaryButton({ lines, urlPath, label, className }: CopySumm
       ) : (
         <Share2 className="size-3.5" />
       )}
-      {label ? <span className="sm:hidden">{label}</span> : null}
+      {label ? <span>{label}</span> : null}
     </button>
   )
 }

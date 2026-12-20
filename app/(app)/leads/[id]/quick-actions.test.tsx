@@ -24,8 +24,8 @@ vi.mock('../lead-quick-action-dialogs', () => ({
       {openInitially && <div role="dialog" aria-label="Registrar llamada" />}
     </>
   ),
-  QWhatsAppDialog: () => <button type="button">Preparar</button>,
-  QSendEmailDialog: () => <button type="button">Enviar</button>,
+  QWhatsAppDialog: () => <button type="button">WhatsApp</button>,
+  QSendEmailDialog: () => <button type="button">Email</button>,
   QEmailDialog: () => <button type="button">Registrar</button>,
   QNoteDialog: () => <button type="button">Nota</button>,
   QMeetNowDialog: () => <button type="button">Ahora</button>,
@@ -60,7 +60,7 @@ describe('LeadQuickActions', () => {
     )
 
     expect(screen.getByRole('link', { name: 'Llamar' })).not.toBeNull()
-    for (const name of ['Preparar', 'Enviar', 'Programar']) {
+    for (const name of ['WhatsApp', 'Email', 'Programar']) {
       expect(screen.getByRole('button', { name })).not.toBeNull()
     }
     const toggle = screen.getByRole('button', { name: 'Más acciones' })
