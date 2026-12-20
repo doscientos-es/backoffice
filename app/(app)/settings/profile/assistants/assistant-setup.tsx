@@ -70,7 +70,7 @@ export function AssistantSetup() {
             <code className="min-w-0 rounded-md bg-muted px-3 py-2.5 text-xs break-all select-all">
               {endpoint}
             </code>
-            <Button className="min-h-10" variant="outline" onClick={copyUrl}>
+            <Button className="min-h-10" variant="outline" onClick={() => void copyUrl()}>
               {copy === 'done' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
               <span aria-live="polite">{copy === 'done' ? 'URL copiada' : 'Copiar URL'}</span>
             </Button>
@@ -95,6 +95,18 @@ export function AssistantSetup() {
             Usa la cuenta de Google con la que entras al backoffice. Al volver a {selected}, prueba
             a preguntar «¿Cuántos leads tenemos en cada etapa?».
           </p>
+          <p className="max-w-prose leading-relaxed">
+            Para registrar o editar gastos, marca el permiso de gastos y completa la verificación en
+            dos pasos. Marca también el permiso de Gmail si quieres buscar justificantes en tu
+            correo de Doscientos. Si ya tenías una conexión, vuelve a autorizarla para añadir estos
+            permisos.
+          </p>
+          {selected === 'ChatGPT' && (
+            <p className="max-w-prose leading-relaxed">
+              Adjunta una factura en PDF, JPEG o PNG al chat y pide que registre el gasto. ChatGPT
+              te preguntará por los datos obligatorios que falten.
+            </p>
+          )}
           <p className="text-xs text-muted-foreground">
             Si caduca la autorización, vuelve a conectar desde {selected}. El acceso dura hasta 30
             días.

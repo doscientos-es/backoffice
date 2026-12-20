@@ -1,0 +1,401 @@
+import { createHash, randomUUID } from 'node:crypto'
+
+import { createClient } from '@supabase/supabase-js'
+import { revalidatePath } from 'next/cache'
+import { z } from 'zod'
+
+import type { MemberRole } from '@/lib/auth'
+import { isGoogleEnabled, publicEnv, serverEnv } from '@/lib/env'
+import { computeExpenseTotals } from '@/lib/finance'
+import { extractExpenseInvoice } from '@/lib/finance/invoice-extraction'
+import {
+  ChatInvoiceFile,
+  GmailInvoiceFile,
+  InvoiceDocumentError,
+  InvoiceSource,
+  readInvoiceDocument,
+  searchGmailInvoiceFiles,
+} from '@/lib/finance/mcp-expense-document'
+import {
+  cents,
+  CompleteInvoiceFields,
+  ExpenseFields,
+  ImportExpenseFields,
+  requiredInvoiceFields,
+} from '@/lib/finance/mcp-expense-input'
+import { scopedLogger } from '@/lib/logger'
+import { can } from '@/lib/permissions'
+import { distributedRateLimit } from '@/lib/ratelimit'
+import { getStorage } from '@/lib/storage'
+import { createAdminClient } from '@/lib/supabase/admin'
+
+export const runtime = 'nodejs'
+export const maxDuration = 120
+
+const log = scopedLogger('mcp.expenses')
+const sourceFields = { file: ChatInvoiceFile.optional(), gmail: GmailInvoiceFile.optional() }
+const actionSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('search'),
+    vendor: z.string().trim().min(1).max(160).optional(),
+    invoice_reference: z.string().trim().min(1).max(80).optional(),
+    status: ExpenseFields.shape.status.optional(),
+    project_id: z.string().uuid().optional(),
+    from: z.string().date().optional(),
+    to: z.string().date().optional(),
+    limit: z.number().int().min(1).max(50).default(15),
+  }),
+  z.object({ action: z.literal('get'), expenseId: z.string().uuid() }),
+  z.object({
+    action: z.literal('update'),
+    expenseId: z.string().uuid(),
+    expectedVersion: z.number().int().positive(),
+    fields: ExpenseFields.partial(),
+    confirm: z.literal(true),
+  }),
+  z.object({
+    action: z.literal('inbox'),
+    query: z.string().trim().min(1).max(300),
+    limit: z.number().int().min(1).max(10).default(5),
+  }),
+  z.object({
+    action: z.literal('prepare'),
+    ...sourceFields,
+    confirmLarge: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal('import'),
+    ...sourceFields,
+    documentHash: z.string().regex(/^[a-f0-9]{64}$/),
+    fields: ImportExpenseFields,
+    invoiceTotal: cents.optional(),
+    confirm: z.literal(true),
+  }),
+])
+
+const expenseColumns =
+  'id,version,vendor,vendor_nif,description,invoice_reference,category,status,recurrence,expense_date,due_date,paid_at,subtotal,tax_rate,tax_amount,total,currency,project_id,payment_source,paid_by_member_id,notes'
+const urlFor = (id: string) => `https://app.doscientos.es/finance/expenses/${id}`
+const respond = (data: unknown, status = 200) =>
+  Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
+const failed = (error: string, status: number) => respond({ status: 'error', error }, status)
+
+function authenticateClient(token: string) {
+  return createClient(publicEnv.NEXT_PUBLIC_SUPABASE_URL, publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  })
+}
+
+type UserClient = ReturnType<typeof authenticateClient>
+type ExpensePatch = z.infer<ReturnType<typeof ExpenseFields.partial>>
+
+function validatePayer(fields: ExpensePatch) {
+  return fields.payment_source !== 'member' || Boolean(fields.paid_by_member_id)
+}
+
+async function validateLinks(db: UserClient, fields: ExpensePatch) {
+  if (fields.project_id) {
+    const { data } = await db
+      .from('projects')
+      .select('id')
+      .eq('id', fields.project_id)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (!data)
+      return failed('El proyecto no está disponible. Busca el proyecto y confirma su nombre.', 422)
+  }
+  if (fields.paid_by_member_id) {
+    const { data } = await db
+      .from('team_members')
+      .select('id')
+      .eq('id', fields.paid_by_member_id)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (!data) return failed('El pagador indicado no es un miembro activo.', 422)
+  }
+}
+
+async function missingPayer(db: UserClient) {
+  const { data } = await db
+    .from('team_members')
+    .select('id,name')
+    .is('deleted_at', null)
+    .order('name')
+    .limit(50)
+  return respond({
+    status: 'needs_input',
+    missingFields: ['paid_by_member_id'],
+    payerOptions: data ?? [],
+  })
+}
+
+function refreshExpenses(id: string) {
+  for (const path of [
+    '/finance',
+    '/finance/expenses',
+    `/finance/expenses/${id}`,
+    '/finance/received-invoices',
+  ]) {
+    revalidatePath(path)
+  }
+}
+
+export async function POST(request: Request) {
+  const token = request.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1]
+  if (!token) return failed('Conecta el asistente con el backoffice.', 401)
+  const db = authenticateClient(token)
+  const {
+    data: { user },
+  } = await db.auth.getUser(token)
+  if (!user) return failed('Vuelve a conectar el asistente con el backoffice.', 401)
+  const { data: jwt } = await db.auth.getClaims(token)
+  if (jwt?.claims.aal !== 'aal2') {
+    return failed('Vuelve a conectar el asistente y completa la verificación en dos pasos.', 403)
+  }
+  const { data: member } = await db
+    .from('team_members')
+    .select('role,email,onboarded_at')
+    .eq('id', user.id)
+    .is('deleted_at', null)
+    .maybeSingle()
+  if (!member?.onboarded_at || !can(member.role as MemberRole, 'finance.read')) {
+    return failed('Tu cuenta no tiene acceso a Finanzas.', 403)
+  }
+  const parsed = actionSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    const fields = [...new Set(parsed.error.issues.map((issue) => issue.path.join('.')))]
+    return respond({ status: 'invalid_fields', fields }, 400)
+  }
+  const input = parsed.data
+
+  try {
+    if (input.action === 'search') {
+      let query = db
+        .from('expenses')
+        .select(
+          'id,version,vendor,invoice_reference,description,expense_date,status,total,currency,project_id',
+        )
+        .is('deleted_at', null)
+        .order('expense_date', { ascending: false })
+        .order('id')
+        .limit(input.limit)
+      if (input.vendor)
+        query = query.ilike('vendor', `%${input.vendor.replace(/[\\%_]/g, '\\$&')}%`)
+      if (input.invoice_reference) query = query.eq('invoice_reference', input.invoice_reference)
+      if (input.status) query = query.eq('status', input.status)
+      if (input.project_id) query = query.eq('project_id', input.project_id)
+      if (input.from) query = query.gte('expense_date', input.from)
+      if (input.to) query = query.lte('expense_date', input.to)
+      const { data, error } = await query
+      if (error) throw error
+      return respond({ items: data.map((item) => ({ ...item, url: urlFor(item.id) })) })
+    }
+
+    if (input.action === 'get') {
+      const { data, error } = await db
+        .from('expenses')
+        .select(expenseColumns)
+        .eq('id', input.expenseId)
+        .is('deleted_at', null)
+        .maybeSingle()
+      if (error) throw error
+      if (!data) return failed('No se encontró el gasto.', 404)
+      const { data: attachments, error: attachmentError } = await db
+        .from('attachments')
+        .select('id,name,mime_type')
+        .eq('expense_id', data.id)
+        .is('deleted_at', null)
+        .limit(30)
+      if (attachmentError) throw attachmentError
+      return respond({ expense: { ...data, url: urlFor(data.id) }, attachments })
+    }
+
+    if (!can(member.role as MemberRole, 'finance.write')) {
+      return failed('Tu cuenta no tiene permiso para gestionar gastos.', 403)
+    }
+
+    if (input.action === 'update') {
+      if (!Object.keys(input.fields).length)
+        return failed('Indica qué campos quieres cambiar.', 400)
+      const current = await db
+        .from('expenses')
+        .select('subtotal,tax_rate,payment_source,paid_by_member_id')
+        .eq('id', input.expenseId)
+        .eq('version', input.expectedVersion)
+        .is('deleted_at', null)
+        .maybeSingle()
+      if (current.error) throw current.error
+      if (!current.data)
+        return failed('Vuelve a consultar el gasto para obtener su versión actual.', 409)
+      const patch = input.fields
+      const merged = { ...current.data, ...patch }
+      if (!validatePayer(merged)) return missingPayer(db)
+      if (patch.payment_source === 'company') patch.paid_by_member_id = null
+      const badLink = await validateLinks(db, patch)
+      if (badLink) return badLink
+      const totals = computeExpenseTotals(merged.subtotal, merged.tax_rate)
+      if (patch.subtotal !== undefined || patch.tax_rate !== undefined) {
+        if (totals.total > 9_999_999_999.99)
+          return failed('El importe supera el límite del backoffice.', 422)
+        Object.assign(patch, {
+          subtotal: totals.subtotal,
+          tax_amount: totals.taxAmount,
+          total: totals.total,
+        })
+      }
+      const { data, error } = await db
+        .from('expenses')
+        .update(patch)
+        .eq('id', input.expenseId)
+        .eq('version', input.expectedVersion)
+        .is('deleted_at', null)
+        .select(expenseColumns)
+        .maybeSingle()
+      if (error) throw error
+      if (!data) return failed('El gasto cambió. Vuelve a consultarlo antes de editarlo.', 409)
+      log.info({ expenseId: data.id, actorId: user.id }, 'mcp_expense_updated')
+      refreshExpenses(data.id)
+      return respond({ status: 'updated', expense: { ...data, url: urlFor(data.id) } })
+    }
+
+    const limit = await distributedRateLimit(`mcp-expense-document:${user.id}`, 15)
+    if (!limit.success) return failed('Espera unos segundos antes de volver a leer adjuntos.', 429)
+    const mailbox = user.email?.toLowerCase() ?? ''
+    if (input.action === 'inbox' || input.gmail) {
+      const domain = serverEnv().GOOGLE_WORKSPACE_DOMAIN?.trim().toLowerCase()
+      if (
+        !isGoogleEnabled() ||
+        !domain ||
+        !mailbox.endsWith(`@${domain}`) ||
+        mailbox !== member.email?.toLowerCase() ||
+        !user.email_confirmed_at
+      ) {
+        return failed('Gmail solo está disponible para tu buzón verificado de Doscientos.', 403)
+      }
+      if (input.action === 'inbox')
+        return respond(await searchGmailInvoiceFiles(mailbox, input.query, input.limit))
+    }
+
+    if (input.action === 'import') {
+      const missingFields = requiredInvoiceFields.filter(
+        (field) => input.fields[field] === undefined,
+      )
+      if (missingFields.length) return respond({ status: 'needs_input', missingFields })
+      if (!validatePayer(input.fields)) return missingPayer(db)
+      const badLink = await validateLinks(db, input.fields)
+      if (badLink) return badLink
+    }
+    const source = InvoiceSource.safeParse(input)
+    if (!source.success) return failed('Indica un solo justificante por gasto.', 400)
+    const file = await readInvoiceDocument(source.data, mailbox)
+    const documentHash = createHash('sha256').update(new Uint8Array(file.bytes)).digest('hex')
+    if (input.action === 'import' && input.documentHash !== documentHash) {
+      return failed('El archivo cambió. Vuelve a extraer sus datos antes de guardar.', 409)
+    }
+    const existing = await db
+      .from('expenses')
+      .select('id')
+      .eq('mcp_invoice_sha256', documentHash)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (existing.error) throw existing.error
+    if (existing.data)
+      return respond({ status: 'duplicate', id: existing.data.id, url: urlFor(existing.data.id) })
+
+    if (input.action === 'prepare') {
+      const result = await extractExpenseInvoice(file.bytes, file.mimeType, {
+        confirmLarge: input.confirmLarge,
+      })
+      if (result.requiresConfirmation)
+        return respond({ status: 'confirm_large_document', ...result })
+      const { suggestion } = result
+      const calculated =
+        suggestion.subtotal !== null && suggestion.tax_rate !== null
+          ? computeExpenseTotals(suggestion.subtotal, suggestion.tax_rate).total
+          : null
+      const totalMatches =
+        calculated === null || suggestion.total === null || calculated === suggestion.total
+      const fields = Object.fromEntries(
+        Object.entries(ImportExpenseFields.shape).flatMap(([key, schema]) => {
+          const valid = schema.safeParse(suggestion[key as keyof typeof suggestion])
+          return valid.success && valid.data != null ? [[key, valid.data]] : []
+        }),
+      )
+      if (!totalMatches) {
+        delete fields.subtotal
+        delete fields.tax_rate
+      }
+      const missingFields = requiredInvoiceFields.filter((field) => fields[field] === undefined)
+      return respond({
+        status: missingFields.length ? 'needs_input' : 'ready_to_import',
+        fields,
+        missingFields,
+        documentHash,
+        filename: file.filename,
+        invoiceTotal: suggestion.total,
+        confidence: suggestion.confidence,
+        warning: totalMatches
+          ? result.warning
+          : 'La base y el IVA extraídos no cuadran con el total de la factura.',
+      })
+    }
+
+    const complete = CompleteInvoiceFields.safeParse(input.fields)
+    if (!complete.success) return failed('Completa los datos obligatorios del gasto.', 422)
+    const fields = complete.data
+    const totals = computeExpenseTotals(fields.subtotal, fields.tax_rate)
+    if (totals.total > 9_999_999_999.99)
+      return failed('El importe supera el límite del backoffice.', 422)
+    if (input.invoiceTotal !== undefined && totals.total !== input.invoiceTotal) {
+      return respond({
+        status: 'needs_input',
+        missingFields: ['subtotal', 'tax_rate'],
+        warning: 'La base más el IVA no coincide con el total indicado.',
+        calculatedTotal: totals.total,
+      })
+    }
+    const attachmentId = randomUUID()
+    const path = `expense/mcp/${user.id}/${attachmentId}`
+    const storage = getStorage()
+    const uploaded = await storage.upload('documents', path, file.bytes, {
+      contentType: file.mimeType,
+    })
+    if (uploaded.error) throw new Error('Invoice upload failed')
+
+    const imported = await createAdminClient().rpc('mcp_import_expense_invoice', {
+      p_actor: user.id,
+      p_sha256: documentHash,
+      p_expense: {
+        ...fields,
+        subtotal: totals.subtotal,
+        tax_amount: totals.taxAmount,
+        total: totals.total,
+        category: fields.category ?? 'other',
+        payment_source: fields.payment_source ?? 'company',
+        paid_by_member_id: fields.payment_source === 'member' ? fields.paid_by_member_id : null,
+      },
+      p_attachment: {
+        id: attachmentId,
+        storage_path: path,
+        name: file.filename,
+        mime_type: file.mimeType,
+        size_bytes: file.bytes.byteLength,
+      },
+    })
+    if (imported.error) {
+      // Only remove on a definite database rejection. After an ambiguous network
+      // failure the SQL transaction may already have linked the original.
+      if (/^(22|23|42|PGRST202)/.test(imported.error.code))
+        await storage.remove('documents', [path])
+      throw new Error('Invoice import failed')
+    }
+    if (imported.data.status === 'duplicate') await storage.remove('documents', [path])
+    else refreshExpenses(imported.data.id)
+    return respond({ ...imported.data, url: urlFor(imported.data.id) })
+  } catch (error) {
+    if (error instanceof InvoiceDocumentError) return failed(error.message, 422)
+    log.warn({ action: input.action, actorId: user.id }, 'mcp_expense_request_failed')
+    return failed('No se pudo completar la operación. Puedes volver a intentarlo.', 502)
+  }
+}

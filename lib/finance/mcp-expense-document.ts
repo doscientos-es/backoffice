@@ -20,9 +20,10 @@ export const GmailInvoiceFile = z.object({
   partId: z.string().regex(/^[\d.]{0,80}$/),
 })
 
-export const InvoiceSource = z
-  .object({ file: ChatInvoiceFile.optional(), gmail: GmailInvoiceFile.optional() })
-  .refine((value) => Boolean(value.file) !== Boolean(value.gmail), 'Indica un solo justificante')
+export const InvoiceSource = z.union([
+  z.object({ file: ChatInvoiceFile, gmail: z.never().optional() }),
+  z.object({ file: z.never().optional(), gmail: GmailInvoiceFile }),
+])
 
 type GmailPart = {
   partId?: string
@@ -141,7 +142,7 @@ async function downloadGmailFile(mailbox: string, reference: z.infer<typeof Gmai
 export async function readInvoiceDocument(source: z.infer<typeof InvoiceSource>, mailbox: string) {
   const download = source.file
     ? await downloadChatFile(source.file)
-    : await downloadGmailFile(mailbox, source.gmail!)
+    : await downloadGmailFile(mailbox, source.gmail)
   const { bytes } = download
   const mimeType =
     bytes.subarray(0, 5).toString() === '%PDF-'

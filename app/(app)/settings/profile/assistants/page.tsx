@@ -15,7 +15,7 @@ export default async function AssistantsPage() {
           { label: 'Conectar asistente' },
         ]}
         title="Conectar asistente"
-        description="Consulta leads, clientes y proyectos desde tu asistente. El acceso es de solo lectura y puede incluir datos de contacto."
+        description="Consulta leads, clientes y proyectos, y autoriza el acceso a gastos si quieres gestionarlos desde tu asistente."
       />
       <AssistantSetup />
     </div>
