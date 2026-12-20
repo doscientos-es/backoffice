@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-20 — v0.1.268
+
+### Nuevas funciones
+
+- Adapt project and task lists to mobile (#27)
+
 ## 2026-12-19 — v0.1.267
 
 ### Nuevas funciones

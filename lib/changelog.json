@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.268",
+      "date": "2026-12-20",
+      "title": "v0.1.268",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Adapt project and task lists to mobile (#27)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "5dbf7f8f6681d45f01712af478c398ed83863222",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Adapt project and task lists to mobile (#27)"
+        }
+      ]
+    },
+    {
       "version": "0.1.267",
       "date": "2026-12-19",
       "title": "v0.1.267",
