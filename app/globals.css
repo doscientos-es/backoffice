@@ -523,7 +523,7 @@ table,
 @media (max-width: 47.999rem) {
   .app-mobile-header {
     box-sizing: border-box;
-    height: calc(3.5rem + env(safe-area-inset-top));
+    height: calc(3rem + env(safe-area-inset-top));
     padding-top: env(safe-area-inset-top);
     padding-right: max(0.75rem, env(safe-area-inset-right));
     padding-left: max(0.75rem, env(safe-area-inset-left));
@@ -547,7 +547,7 @@ table,
     z-index: 30;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0.25rem;
-    padding: 0.25rem max(0.25rem, env(safe-area-inset-right)) env(safe-area-inset-bottom)
+    padding: 0.125rem max(0.25rem, env(safe-area-inset-right)) env(safe-area-inset-bottom)
       max(0.25rem, env(safe-area-inset-left));
     border-top: 1px solid color-mix(in oklab, var(--border) 80%, transparent);
     background: color-mix(in oklab, var(--background) 92%, transparent);
@@ -559,12 +559,12 @@ table,
   .app-mobile-tab {
     display: flex;
     min-width: 0;
-    min-height: 3.5rem;
+    min-height: 3rem;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 0.2rem;
-    border-radius: 0.875rem;
+    border-radius: 0.625rem;
     color: var(--muted-foreground);
     font-size: 0.6875rem;
     font-weight: 550;

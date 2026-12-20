@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { FormFeedback, useFormFeedback } from '@/components/ui/form-feedback'
+import { useFormFeedback } from '@/components/ui/form-feedback'
 import { VersionConflictDialog } from '@/components/ui/version-conflict-dialog'
 import { computeProposalTotals, type LineItem } from '@/lib/finance'
 import { createEmptyPair, type EditablePair } from '@/lib/proposals/key-points'
@@ -386,17 +386,20 @@ export function ProposalEditor(props: ProposalEditorProps) {
 
   return (
     <>
-      <div className="flex flex-col gap-5">
+      <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
         {/* El CTA de guardar vive en la cabecera de la página (slot en page.tsx). */}
         {!locked && actionsSlot
           ? createPortal(
-              <div className="flex items-center gap-2">
-                <FormFeedback state={saveFeedback.state} pendingLabel="Guardando propuesta…" />
-                <Button size="sm" onClick={() => void handleSave()} disabled={saveFeedback.pending}>
-                  <Save aria-hidden />
-                  {saveFeedback.pending ? 'Guardando…' : 'Guardar y ver propuesta'}
-                </Button>
-              </div>,
+              <Button
+                size="sm"
+                className="ml-auto h-10 sm:ml-0 sm:h-9"
+                aria-busy={saveFeedback.pending}
+                onClick={() => void handleSave()}
+                disabled={saveFeedback.pending}
+              >
+                <Save aria-hidden />
+                {saveFeedback.pending ? 'Guardando…' : 'Guardar'}
+              </Button>,
               actionsSlot,
             )
           : null}
@@ -442,7 +445,7 @@ export function ProposalEditor(props: ProposalEditorProps) {
           <div
             role="tablist"
             aria-label="Secciones de la propuesta"
-            className="flex gap-1 overflow-x-auto rounded-xl border border-border bg-card p-1 shadow-sm"
+            className="grid min-w-0 grid-cols-4 gap-1 rounded-lg border border-border bg-card p-1"
           >
             {EDITOR_STEPS.map((step, index) => {
               const active = activeStep === index
@@ -461,15 +464,15 @@ export function ProposalEditor(props: ProposalEditorProps) {
                   aria-selected={active}
                   aria-label={`Paso ${index + 1}: ${step.label}`}
                   tabIndex={active ? 0 : -1}
-                  className={`flex min-w-36 flex-1 items-center gap-2.5 rounded-lg px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:min-w-0 ${active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'}`}
+                  className={`flex min-h-11 min-w-0 items-center justify-center gap-1 rounded-md px-1 py-2 text-center transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:justify-start sm:gap-2 sm:px-2 sm:text-left ${active ? 'bg-primary text-primary-foreground shadow-sm' : 'text-muted-foreground hover:bg-muted/70 hover:text-foreground'}`}
                 >
                   <span
-                    className={`flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${active ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}
+                    className={`hidden size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold sm:flex ${active ? 'bg-primary-foreground/20 text-primary-foreground' : 'bg-muted text-muted-foreground'}`}
                   >
                     {index + 1}
                   </span>
                   <span className="min-w-0">
-                    <span className="block text-sm font-semibold">{step.label}</span>
+                    <span className="block text-xs font-semibold sm:text-sm">{step.label}</span>
                     <span
                       className={`hidden truncate text-[11px] sm:block ${active ? 'text-primary-foreground/75' : 'text-muted-foreground'}`}
                     >
@@ -482,8 +485,8 @@ export function ProposalEditor(props: ProposalEditorProps) {
           </div>
         </nav>
 
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
-          <main
+        <div className="grid min-w-0 items-start gap-3 sm:gap-5 xl:grid-cols-[minmax(0,1fr)_18rem]">
+          <section
             id="proposal-editor-panel"
             role="tabpanel"
             aria-labelledby={`proposal-step-tab-${activeStep}`}
@@ -540,17 +543,68 @@ export function ProposalEditor(props: ProposalEditorProps) {
                 proposalTotals={proposalTotals}
               />
             ) : null}
-          </main>
+          </section>
+
+          <footer className="flex min-w-0 items-center justify-between gap-2 border-t border-border py-3 xl:col-start-1">
+            <p className="hidden min-w-0 text-sm text-muted-foreground sm:block">
+              Paso {activeStep + 1} de {EDITOR_STEPS.length} ·{' '}
+              <span className="font-medium text-foreground">{currentStep.label}</span>
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={activeStep === 0}
+              onClick={() => {
+                setActiveStep((step) => Math.max(0, step - 1))
+                stepTabRefs.current[0]?.parentElement?.scrollIntoView?.({ block: 'start' })
+              }}
+              className="h-10 shrink-0 sm:ml-auto"
+            >
+              <ChevronLeft className="size-4" aria-hidden />
+              Anterior
+            </Button>
+            <Button
+              type="button"
+              disabled={activeStep === EDITOR_STEPS.length - 1 && (locked || saveFeedback.pending)}
+              aria-label={
+                activeStep === EDITOR_STEPS.length - 1
+                  ? saveFeedback.pending
+                    ? 'Guardando…'
+                    : 'Guardar y ver propuesta'
+                  : `Continuar a ${nextStep.label}`
+              }
+              onClick={() => {
+                if (activeStep === EDITOR_STEPS.length - 1) {
+                  void handleSave()
+                  return
+                }
+                setActiveStep((step) => Math.min(EDITOR_STEPS.length - 1, step + 1))
+                stepTabRefs.current[0]?.parentElement?.scrollIntoView?.({ block: 'start' })
+              }}
+              className="h-10 min-w-0 flex-1 sm:flex-none"
+            >
+              {activeStep === EDITOR_STEPS.length - 1 ? (
+                <>
+                  <Save className="size-4" aria-hidden />
+                  {saveFeedback.pending ? 'Guardando…' : 'Guardar y ver'}
+                </>
+              ) : (
+                <>
+                  Continuar a {nextStep.label}
+                  <ChevronRight className="size-4" aria-hidden />
+                </>
+              )}
+            </Button>
+          </footer>
 
           <aside
             aria-label="Resumen comercial"
-            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 xl:sticky xl:top-24"
+            className="flex flex-col gap-4 rounded-xl border border-border bg-card p-4 xl:sticky xl:top-6 xl:col-start-2 xl:row-span-2 xl:row-start-1"
           >
             <div>
               <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
                 Resumen comercial
               </p>
-              <p className="mt-1 text-sm text-muted-foreground">Se actualiza mientras editas.</p>
             </div>
             <div className="rounded-lg bg-muted/40 p-3">
               <p className="text-xs text-muted-foreground">Inversión inicial · IVA incluido</p>
@@ -581,52 +635,10 @@ export function ProposalEditor(props: ProposalEditorProps) {
               ) : null}
             </div>
             <p className="border-t border-border pt-3 text-xs text-muted-foreground">
-              Los cambios se guardan al pulsar «Guardar y ver propuesta». Podrás revisarla antes de
-              enviarla.
+              Los cambios se guardan al pulsar «Guardar». Podrás revisarla antes de enviarla.
             </p>
           </aside>
         </div>
-
-        <footer className="sticky bottom-3 z-20 flex items-center justify-between gap-3 rounded-xl border border-border bg-background/95 p-3 shadow-sm backdrop-blur">
-          <p className="hidden min-w-0 text-sm text-muted-foreground sm:block">
-            Paso {activeStep + 1} de {EDITOR_STEPS.length} ·{' '}
-            <span className="font-medium text-foreground">{currentStep.label}</span>
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            disabled={activeStep === 0}
-            onClick={() => setActiveStep((step) => Math.max(0, step - 1))}
-            className="flex-1 sm:ml-auto sm:flex-none"
-          >
-            <ChevronLeft className="size-4" aria-hidden />
-            Anterior
-          </Button>
-          <Button
-            type="button"
-            disabled={activeStep === EDITOR_STEPS.length - 1 && (locked || saveFeedback.pending)}
-            onClick={() => {
-              if (activeStep === EDITOR_STEPS.length - 1) {
-                void handleSave()
-                return
-              }
-              setActiveStep((step) => Math.min(EDITOR_STEPS.length - 1, step + 1))
-            }}
-            className="flex-1 sm:flex-none"
-          >
-            {activeStep === EDITOR_STEPS.length - 1 ? (
-              <>
-                <Save className="size-4" aria-hidden />
-                {saveFeedback.pending ? 'Guardando…' : 'Guardar y ver propuesta'}
-              </>
-            ) : (
-              <>
-                Continuar a {nextStep.label}
-                <ChevronRight className="size-4" aria-hidden />
-              </>
-            )}
-          </Button>
-        </footer>
       </div>
       <VersionConflictDialog
         open={conflictOpen}

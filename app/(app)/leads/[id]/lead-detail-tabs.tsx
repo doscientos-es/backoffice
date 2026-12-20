@@ -81,7 +81,7 @@ export function LeadDetailTabs({
   return (
     <TabList
       aria-label="Secciones del lead"
-      className="grid w-full grid-cols-3 gap-1 border-0 p-0 sm:flex sm:w-auto"
+      className="grid w-full min-w-0 grid-cols-5 gap-0 border-b border-border p-0 sm:flex sm:w-auto sm:gap-1"
     >
       {LEAD_TABS.map((tab) => {
         const count = counts?.[tab]
@@ -92,8 +92,8 @@ export function LeadDetailTabs({
             asChild
             active={tab === current}
             className={cn(
-              'group/tab mb-0 min-h-11 justify-center gap-1.5 rounded-md border-0 px-2 text-[11px] sm:min-h-9 sm:gap-2 sm:px-3 sm:text-sm',
-              'hover:bg-muted/60 data-[active]:bg-primary/10 data-[active]:text-primary',
+              'group/tab mb-0 min-h-10 min-w-0 justify-center gap-0.5 rounded-md border-0 px-0 text-[11px] sm:min-h-9 sm:shrink-0 sm:gap-2 sm:px-3 sm:text-sm',
+              'hover:bg-muted/60 data-[active]:bg-primary/10 data-[active]:font-semibold data-[active]:text-primary',
             )}
           >
             <LeadTabLink
@@ -101,9 +101,13 @@ export function LeadDetailTabs({
               tab={tab}
               aria-current={tab === current ? 'page' : undefined}
             >
-              <Icon className="size-3.5 shrink-0 sm:hidden" aria-hidden />
-              <span className="truncate">{LABEL[tab].title}</span>
-              {count ? <TabCount>{count}</TabCount> : null}
+              <Icon className="hidden size-3.5 shrink-0 lg:inline-block" aria-hidden />
+              <span className="whitespace-nowrap">{LABEL[tab].title}</span>
+              {count ? (
+                <TabCount className="max-[359px]:sr-only max-sm:px-0.5 max-sm:text-[10px]">
+                  {count}
+                </TabCount>
+              ) : null}
             </LeadTabLink>
           </TabTrigger>
         )

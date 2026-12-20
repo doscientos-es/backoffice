@@ -157,6 +157,56 @@ describe('ListControls avatar filter', () => {
     expect(controls.className).not.toContain('shadow-xs')
   })
 
+  it('collapses every filter on phones, including promoted fields and member filters', async () => {
+    const originalMatchMedia = window.matchMedia.bind(window)
+    const media = vi.spyOn(window, 'matchMedia').mockImplementation((query) => {
+      const match = originalMatchMedia(query)
+      if (query === '(max-width: 47.999rem)') {
+        Object.defineProperty(match, 'matches', { value: true })
+      }
+      return match
+    })
+    try {
+      navigation.params = new URLSearchParams('status=new&assignee=ana&page=2')
+      render(
+        <ListControls
+          filters={[{ ...STATUS_FILTER, toolbar: true }, FILTER]}
+          searchPlaceholder="Buscar leads"
+          presentation="panel"
+        />,
+      )
+      expect(screen.queryByRole('combobox', { name: 'Estado' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Quitar filtro de Ana Pérez' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Filtros 2' }))
+      expect(await screen.findByRole('combobox', { name: 'Estado' })).toBeDefined()
+      expect(screen.getByRole('combobox', { name: 'Responsable' })).toBeDefined()
+      fireEvent.change(screen.getByRole('combobox', { name: 'Responsable' }), {
+        target: { value: '' },
+      })
+      expect(navigation.replace).toHaveBeenLastCalledWith('/leads?status=new', { scroll: false })
+    } finally {
+      media.mockRestore()
+    }
+  })
+
+  it('limits promoted desktop filters to two and keeps all others accessible', () => {
+    render(
+      <ListControls
+        presentation="panel"
+        filters={[
+          { ...STATUS_FILTER, toolbar: true },
+          { ...ASSIGNEE_SELECT_FILTER, toolbar: true },
+          { ...STATUS_FILTER, key: 'other', label: 'Otro', toolbar: true },
+        ]}
+      />,
+    )
+    expect(screen.getByRole('combobox', { name: 'Estado' })).toBeDefined()
+    expect(screen.getByRole('combobox', { name: 'Responsable' })).toBeDefined()
+    expect(screen.queryByRole('combobox', { name: 'Otro' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Filtros' }))
+    expect(screen.getByRole('combobox', { name: 'Otro' })).toBeDefined()
+  })
+
   it('moves secondary filters into a popover in panel mode', () => {
     navigation.params = new URLSearchParams('status=new')
     render(<ListControls filters={[ASSIGNEE_SELECT_FILTER, STATUS_FILTER]} presentation="panel" />)

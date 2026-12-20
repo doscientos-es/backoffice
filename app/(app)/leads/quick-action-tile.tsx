@@ -10,6 +10,7 @@ export function QuickActionTile({
   icon,
   label,
   tone = 'default',
+  className,
   ...props
 }: {
   icon: ReactNode
@@ -26,6 +27,7 @@ export function QuickActionTile({
         'transition-colors hover:border-foreground/25 hover:bg-muted/60',
         tone === 'whatsapp' &&
           'border-emerald-500/25 hover:border-emerald-500/50 hover:bg-emerald-500/10',
+        className,
       )}
       {...props}
     >

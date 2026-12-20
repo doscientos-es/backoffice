@@ -449,7 +449,7 @@ export function QWhatsAppDialog({
       <DialogTrigger asChild>
         <QuickActionTile
           icon={<WhatsAppIcon className="size-3.5 text-success" />}
-          label="Preparar"
+          label="WhatsApp"
           tone="whatsapp"
         />
       </DialogTrigger>
@@ -641,10 +641,7 @@ export function QSendEmailDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <QuickActionTile
-          icon={<Mail className="size-3.5 text-muted-foreground" />}
-          label="Enviar"
-        />
+        <QuickActionTile icon={<Mail className="size-3.5 text-muted-foreground" />} label="Email" />
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

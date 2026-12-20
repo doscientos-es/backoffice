@@ -36,6 +36,15 @@ function subscribeViewport(notify: () => void) {
   return () => match.removeEventListener('change', notify)
 }
 
+/** Match the application shell breakpoint without duplicating interactive filters. */
+export function useTablePhone() {
+  return useSyncExternalStore(
+    subscribeViewport,
+    () => window.matchMedia(phone).matches,
+    () => false,
+  )
+}
+
 export function TablePopover({
   title,
   label,
@@ -51,11 +60,7 @@ export function TablePopover({
   align?: 'start' | 'end'
   className?: string
 }) {
-  const isPhone = useSyncExternalStore(
-    subscribeViewport,
-    () => window.matchMedia(phone).matches,
-    () => false,
-  )
+  const isPhone = useTablePhone()
   const trigger = (
     <TriggerButton
       type="button"

@@ -41,8 +41,8 @@ describe('authenticated app mobile layout', () => {
     const tree = await AppLayout({ children: null, modal: null })
     const main = findElement(tree, 'main')
 
-    expect(main?.props.className).toContain('pb-4')
+    expect(main?.props.className).toContain('py-3')
     expect(main?.props.className).not.toContain('pb-24')
-    expect(main?.props.className).toContain('md:py-8')
+    expect(main?.props.className).toContain('md:py-6')
   })
 })

@@ -202,7 +202,7 @@ describe('ProposalEditor', () => {
   it('guides the user through the proposal steps', () => {
     render(<ProposalEditor {...props} />)
 
-    expect(screen.getByRole('heading', { name: 'Empieza por lo esencial' })).toBeDefined()
+    expect(screen.getByRole('heading', { name: 'Datos de la propuesta' })).toBeDefined()
     expect(screen.getByLabelText('Título')).toBeDefined()
     expect(screen.getByText('Adjuntos (1)')).toBeDefined()
     fireEvent.click(screen.getByRole('button', { name: 'Continuar a Alcance' }))

@@ -71,8 +71,16 @@ export function LeadStatusSelect({
       <Select
         value={currentStatus}
         aria-label="Estado del lead"
-        className="h-8 w-40"
+        className={
+          currentStatus === 'contacted' || currentStatus === 'qualifying'
+            ? 'h-10 w-52 max-w-full sm:h-9'
+            : 'h-10 w-40 sm:h-9'
+        }
         onChange={(e) => {
+          if (e.target.value === 'convert_menos_lios') {
+            setWinDialog({ product: MENOS_LIOS_SALE_PRODUCT })
+            return
+          }
           const next = e.target.value as LeadStatusType
           if (next === 'won') {
             setWinDialog({ product: value.wonProduct })
@@ -91,6 +99,11 @@ export function LeadStatusSelect({
             {o.label}
           </option>
         ))}
+        {currentStatus !== 'won' && currentStatus !== 'archived' ? (
+          <optgroup label="Conversión">
+            <option value="convert_menos_lios">Marcar conversión a Menos Líos</option>
+          </optgroup>
+        ) : null}
       </Select>
 
       {currentStatus === 'won' ? (
@@ -101,15 +114,6 @@ export function LeadStatusSelect({
           onClick={() => setWinDialog({ product: value.wonProduct })}
         >
           {leadSaleProductLabel(value.wonProduct) ?? 'Asignar producto'}
-        </Button>
-      ) : currentStatus !== 'archived' ? (
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => setWinDialog({ product: MENOS_LIOS_SALE_PRODUCT })}
-        >
-          Marcar conversión a Menos Líos
         </Button>
       ) : null}
       {winDialog && (

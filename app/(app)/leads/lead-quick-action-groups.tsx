@@ -4,6 +4,7 @@ import { ChevronDown, ListTodo, Phone } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { GoogleCalendarIcon } from '@/components/icons/google-calendar-icon'
+import { cn } from '@/lib/utils'
 
 import { type ScheduleMember, ScheduleReminderDialog } from '../reminders/schedule-reminder-dialog'
 import { ExtractTasksDialog, type ExtractTasksDialogProps } from './[id]/extract-tasks-dialog'
@@ -142,7 +143,16 @@ export function LeadQuickActionGroups({
   )
 
   return (
-    <section aria-label="Acciones rápidas" className="grid grid-cols-2 gap-2">
+    <section
+      aria-label="Acciones rápidas"
+      className={cn(
+        'grid grid-cols-2 gap-2',
+        collapsible && [
+          leadPhone ? 'max-lg:grid-cols-4' : 'max-lg:grid-cols-3',
+          'max-lg:gap-1.5 max-lg:[&>a]:h-14 max-lg:[&>a]:flex-col max-lg:[&>a]:justify-center max-lg:[&>a]:gap-1 max-lg:[&>a]:px-1 max-lg:[&>a>span]:text-xs max-lg:[&>button]:h-14 max-lg:[&>button]:flex-col max-lg:[&>button]:justify-center max-lg:[&>button]:gap-1 max-lg:[&>button]:px-1 max-lg:[&>button>span]:text-xs',
+        ],
+      )}
+    >
       {leadPhone && (
         <LeadCallLink
           leadId={leadId}
@@ -185,13 +195,13 @@ export function LeadQuickActionGroups({
         }
       />
       {collapsible ? (
-        <div className="col-span-2">
+        <div className="col-span-full">
           <button
             type="button"
             aria-expanded={expanded}
             aria-controls={secondaryId}
             onClick={() => setExpanded((value) => !value)}
-            className="flex w-full items-center justify-between rounded-md px-2 py-2 text-left text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
+            className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-xs font-medium text-muted-foreground hover:bg-muted hover:text-foreground"
           >
             Más acciones
             <ChevronDown className={expanded ? 'size-4 rotate-180' : 'size-4'} aria-hidden />

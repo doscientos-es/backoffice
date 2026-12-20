@@ -54,7 +54,7 @@ export default async function AppLayout({
           <main
             id="app-main"
             tabIndex={-1}
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-background px-4 pt-4 pb-4 md:px-6 md:py-8 lg:px-8"
+            className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-background px-3 py-3 md:px-6 md:py-6 lg:px-8"
           >
             <TablePreferences userId={user.id}>{children}</TablePreferences>
           </main>
