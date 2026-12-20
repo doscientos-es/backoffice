@@ -48,9 +48,13 @@ describe('LeadConfirmationEmail', () => {
         language: 'ca',
       }),
     )
+    expect(html).toContain('lang="ca"')
+    expect(html).toContain('Aquest missatge és confidencial')
     expect(html).toContain('Sol·licitud rebuda')
     expect(html).toContain('Hem rebut les teves dades')
-    expect(html).toContain('/ca/projects?ref=email-confirmacion')
+    expect(html).toContain('/ca/projectes?ref=email-confirmacion')
+    expect(html).toContain('/diagnostico?ref=email-confirmacion#calculadora-coste')
+    expect(html).toContain('Provar la calculadora de costos (en castellà)')
     expect(html).toContain('Què passarà ara?')
   })
 })
