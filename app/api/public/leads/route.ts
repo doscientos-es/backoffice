@@ -1,7 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
-import { serverEnv } from '@/lib/env'
 import { LandingLeadInput, mapLandingToIntake } from '@/lib/integrations/landing'
+import { isAllowedLandingOrigin, landingCorsHeaders } from '@/lib/integrations/landing-cors'
 import { ingestLead } from '@/lib/integrations/lead-intake'
 import { scopedLogger } from '@/lib/logger'
 import { distributedRateLimit } from '@/lib/ratelimit'
@@ -13,61 +13,6 @@ const log = scopedLogger('public-leads')
 
 /** Max submissions per IP per minute. */
 const RATE_LIMIT = 5
-
-/**
- * Normalize an origin for comparison. Tolerates the common misconfigurations
- * that silently break CORS in production: surrounding quotes (Vercel values
- * pasted as `"https://..."`), stray whitespace, a trailing slash, and casing.
- */
-function normalizeOrigin(value: string): string {
-  return value
-    .trim()
-    .replace(/^['"]+|['"]+$/g, '')
-    .replace(/\/+$/, '')
-    .toLowerCase()
-}
-
-function allowedOrigins(): string[] {
-  // Keep the public landing domains accepted even if a stale Vercel value
-  // overrides the documented default. Without this, the browser preflight
-  // succeeds with 204 but omits Access-Control-Allow-Origin and the landing
-  // reports the misleading "Verifica tu internet" message.
-  return [
-    ...serverEnv().LANDING_ALLOWED_ORIGINS.split(','),
-    'https://doscientos.es',
-    'https://www.doscientos.es',
-    // Landing de Google Ads alojada en GoHighLevel (internal/google-form).
-    'https://funnel.doscientos.es',
-  ]
-    .map(normalizeOrigin)
-    .filter(Boolean)
-}
-
-function isAllowedOrigin(origin: string | null): boolean {
-  const allowed = allowedOrigins()
-  return (
-    allowed.includes('*') ||
-    (Boolean(origin) && allowed.includes(normalizeOrigin(origin as string)))
-  )
-}
-
-/** CORS headers reflecting the request origin only when it is allowlisted. */
-function corsHeaders(origin: string | null): Record<string, string> {
-  const headers: Record<string, string> = {
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  }
-  const allowed = allowedOrigins()
-  if (allowed.includes('*')) {
-    headers['Access-Control-Allow-Origin'] = '*'
-  } else if (origin && allowed.includes(normalizeOrigin(origin))) {
-    // Echo the request's original Origin header (browsers require an exact match).
-    headers['Access-Control-Allow-Origin'] = origin
-  }
-  return headers
-}
 
 function clientIp(request: NextRequest): string {
   return (
@@ -81,7 +26,7 @@ function clientIp(request: NextRequest): string {
 export function OPTIONS(request: NextRequest) {
   return new NextResponse(null, {
     status: 204,
-    headers: corsHeaders(request.headers.get('origin')),
+    headers: landingCorsHeaders(request.headers.get('origin')),
   })
 }
 
@@ -95,10 +40,10 @@ export function OPTIONS(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin')
-  const cors = corsHeaders(origin)
+  const cors = landingCorsHeaders(origin)
 
   // Reject cross-origin browser calls from non-allowlisted sites.
-  if (origin && !isAllowedOrigin(origin)) {
+  if (origin && !isAllowedLandingOrigin(origin)) {
     log.warn({ origin }, 'blocked submission from disallowed origin')
     return NextResponse.json({ error: 'forbidden_origin' }, { status: 403, headers: cors })
   }
