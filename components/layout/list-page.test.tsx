@@ -107,6 +107,37 @@ describe('ListPage', () => {
     expect(reloaded.container.querySelector('tfoot tr')?.children.length).toBe(4)
   })
 
+  it('lets card users explicitly switch to the table and back without changing columns', () => {
+    const { container } = render(
+      <TablePreferences userId="uno">
+        <ListPage
+          title="Proyectos"
+          columns={[
+            { key: 'name', label: 'Nombre' },
+            { key: 'status', label: 'Estado' },
+          ]}
+          rows={[
+            {
+              id: 'one',
+              cells: { name: { content: 'Norte' }, status: { content: 'Activo' } },
+            },
+          ]}
+          mobileRow={() => <article>Ficha del proyecto</article>}
+          empty="Sin proyectos"
+        />
+      </TablePreferences>,
+    )
+    expect(container.querySelector('article')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Vista' }))
+    const toggle = screen.getByRole('checkbox', { name: 'Mostrar tabla en móvil' })
+    fireEvent.click(toggle)
+    expect(container.querySelector('article')).toBeNull()
+    expect(container.querySelector('thead')?.textContent).toContain('Estado')
+    fireEvent.click(toggle)
+    expect(container.querySelector('article')).not.toBeNull()
+    expect(container.querySelector('thead')?.textContent).toContain('Estado')
+  })
+
   it('does not prefetch every row crossed by the pointer', () => {
     vi.useFakeTimers()
     try {

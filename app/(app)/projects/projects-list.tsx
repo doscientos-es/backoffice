@@ -1,5 +1,6 @@
 'use client'
 
+import { ChevronRight } from 'lucide-react'
 import { lazy, useState } from 'react'
 
 import { ListPage, type ListPageProps } from '@/components/layout/list-page'
@@ -31,7 +32,33 @@ export function ProjectsList({
 
   return (
     <>
-      <ListPage {...props} rows={rows} onRowClick={(row) => setSelectedProject(row.data ?? null)} />
+      <ListPage
+        {...props}
+        rows={rows}
+        mobileRow={(row) => (
+          <button
+            type="button"
+            onClick={() => setSelectedProject(row.data ?? null)}
+            className="flex min-h-16 w-full items-center gap-3 rounded-lg border border-border bg-card p-3 text-left focus-visible:ring-2 focus-visible:ring-ring"
+            disabled={!row.data}
+          >
+            <span className="min-w-0 flex-1 space-y-1">
+              <span className="block break-words text-sm font-semibold">
+                {row.cells.nombre?.content}
+              </span>
+              <span className="block break-words text-xs text-muted-foreground">
+                {row.cells.cliente?.content}
+              </span>
+              <span className="flex flex-wrap items-center gap-2 text-xs">
+                {row.cells.estado?.content}
+                {row.cells.actualizado?.content}
+              </span>
+            </span>
+            <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+          </button>
+        )}
+        onRowClick={(row) => setSelectedProject(row.data ?? null)}
+      />
       <DeferredContent active={selectedProject !== null}>
         <ProjectQuickView
           project={selectedProject}

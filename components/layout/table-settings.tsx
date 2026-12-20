@@ -147,21 +147,34 @@ export function useTableSettings<C extends Column>(view: string, columns: C[], h
   }
 
   const control =
-    optional.length > 0 ? (
+    optional.length > 0 || hasCards ? (
       <TablePopover
-        title="Configurar tabla"
+        title={hasCards ? 'Configurar vista' : 'Configurar tabla'}
         active={changed}
         align="end"
         label={
           <>
             <Columns3 className="size-4" aria-hidden />
-            Columnas
+            {hasCards ? 'Vista' : 'Columnas'}
             {changed ? <span className="size-1.5 rounded-full bg-primary" aria-hidden /> : null}
           </>
         }
       >
         <div className="divide-y divide-border">
-          <fieldset className="pb-2">
+          {hasCards ? (
+            <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-muted sm:hidden">
+              <input
+                type="checkbox"
+                className="size-4 accent-primary"
+                checked={preferences.mobileTable}
+                onChange={(e) => update({ mobileTable: e.target.checked })}
+              />
+              Mostrar tabla en móvil
+            </label>
+          ) : null}
+          <fieldset
+            className={cn('pb-2', hasCards && !preferences.mobileTable && 'hidden sm:block')}
+          >
             <legend className="mb-1 text-xs text-muted-foreground">Columnas visibles</legend>
             {optional.map((column) => (
               <label
@@ -176,9 +189,6 @@ export function useTableSettings<C extends Column>(view: string, columns: C[], h
                       hidden: event.target.checked
                         ? hidden.filter((id) => id !== column.key)
                         : [...hidden, column.key],
-                      ...(hasCards && window.matchMedia('(max-width: 39.999rem)').matches
-                        ? { mobileTable: true }
-                        : {}),
                     })
                   }
                   className="size-4 shrink-0 accent-primary"
@@ -187,7 +197,7 @@ export function useTableSettings<C extends Column>(view: string, columns: C[], h
               </label>
             ))}
           </fieldset>
-          <div className="py-2">
+          <div className={cn('py-2', hasCards && !preferences.mobileTable && 'hidden sm:block')}>
             <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-muted md:min-h-9">
               <input
                 type="checkbox"
@@ -197,17 +207,6 @@ export function useTableSettings<C extends Column>(view: string, columns: C[], h
               />
               Filas compactas
             </label>
-            {hasCards ? (
-              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-muted">
-                <input
-                  type="checkbox"
-                  className="size-4 accent-primary"
-                  checked={preferences.mobileTable}
-                  onChange={(e) => update({ mobileTable: e.target.checked })}
-                />
-                Mostrar tabla en móvil
-              </label>
-            ) : null}
           </div>
           <div className="pt-2">
             <Button
