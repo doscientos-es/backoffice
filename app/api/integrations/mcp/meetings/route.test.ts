@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const state = vi.hoisted(() => ({ authorized: true, schedule: vi.fn() }))
+const state = vi.hoisted(() => ({
+  authorized: true,
+  schedule: vi.fn(),
+  rpc: vi.fn(),
+  user: vi.fn(),
+}))
 vi.mock('@supabase/supabase-js', () => ({
-  createClient: () => ({ rpc: async () => ({ data: state.authorized, error: null }) }),
+  createClient: () => ({ rpc: state.rpc, auth: { getUser: state.user } }),
 }))
 vi.mock('@/lib/env', () => ({
   publicEnv: {
@@ -12,9 +17,11 @@ vi.mock('@/lib/env', () => ({
 }))
 vi.mock('@/lib/ratelimit', () => ({ distributedRateLimit: async () => ({ success: true }) }))
 vi.mock('@/lib/leads/mcp-meetings', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/leads/mcp-meetings')>()
+  const actual = await importOriginal<typeof McpMeetings>()
   return { ...actual, scheduleMcpMeeting: state.schedule }
 })
+
+import type * as McpMeetings from '@/lib/leads/mcp-meetings'
 
 import { POST } from './route'
 
@@ -37,6 +44,8 @@ const request = (body: string, token = 'a'.repeat(48)) =>
 beforeEach(() => {
   state.authorized = true
   state.schedule.mockReset().mockResolvedValue({ eventId: 'event' })
+  state.rpc.mockReset().mockImplementation(async () => ({ data: state.authorized, error: null }))
+  state.user.mockReset().mockResolvedValue({ data: { user: { id: 'mcp-operator' } } })
 })
 
 describe('MCP meetings endpoint', () => {
@@ -58,5 +67,22 @@ describe('MCP meetings endpoint', () => {
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ ok: true, data: { eventId: 'event' } })
     expect(state.schedule).toHaveBeenCalledWith(input)
+  })
+
+  it('requires current administrator access and attributes an OAuth invitation to its user', async () => {
+    const oauthRequest = () =>
+      new Request('https://app.example.test/api/integrations/mcp/meetings', {
+        method: 'POST',
+        headers: { authorization: 'Bearer member-token' },
+        body: JSON.stringify(input),
+      })
+    state.authorized = false
+    expect((await POST(oauthRequest())).status).toBe(401)
+    expect(state.schedule).not.toHaveBeenCalled()
+    state.authorized = true
+    expect((await POST(oauthRequest())).status).toBe(200)
+    expect(state.rpc).toHaveBeenLastCalledWith('can_use_mcp_full_catalog')
+    expect(state.user).toHaveBeenLastCalledWith('member-token')
+    expect(state.schedule).toHaveBeenCalledWith(input, 'mcp-operator')
   })
 })

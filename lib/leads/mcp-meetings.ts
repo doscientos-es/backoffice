@@ -32,7 +32,7 @@ function stableUuid(key: string, purpose: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`
 }
 
-export async function scheduleMcpMeeting(input: MeetingInput) {
+export async function scheduleMcpMeeting(input: MeetingInput, actorId?: string) {
   const start = new Date(input.start)
   const end = new Date(input.end)
   if (
@@ -44,7 +44,8 @@ export async function scheduleMcpMeeting(input: MeetingInput) {
   }
   if (end.getTime() - start.getTime() < 60_000)
     throw new Error('La reunión debe durar al menos 1 minuto.')
-  if (!isGoogleEnabled() || !serverEnv().GOOGLE_CALENDAR_ID) {
+  const calendarId = serverEnv().GOOGLE_CALENDAR_ID
+  if (!isGoogleEnabled() || !calendarId) {
     throw new Error('Google Calendar no está configurado en el backoffice.')
   }
   const db = createAdminClient()
@@ -91,7 +92,7 @@ export async function scheduleMcpMeeting(input: MeetingInput) {
   const subject = resolveSubject()
   const event = await insertEvent({
     subject,
-    calendarId: serverEnv().GOOGLE_CALENDAR_ID!,
+    calendarId,
     summary: title,
     description,
     start,
@@ -119,7 +120,7 @@ export async function scheduleMcpMeeting(input: MeetingInput) {
           type: 'meeting',
           subject: title,
           body: description ?? null,
-          performed_by: lead.assigned_to ?? null,
+          performed_by: actorId ?? lead.assigned_to ?? null,
           payload: {
             calendar_event_id: event.id,
             calendar_html_link: event.htmlLink,
@@ -142,7 +143,7 @@ export async function scheduleMcpMeeting(input: MeetingInput) {
       description: description ?? null,
       start_at: start.toISOString(),
       lead_id: input.leadId,
-      created_by: lead.assigned_to ?? null,
+      created_by: actorId ?? lead.assigned_to ?? null,
       assignee_id: lead.assigned_to ?? null,
       status: 'todo',
       priority: 'medium',

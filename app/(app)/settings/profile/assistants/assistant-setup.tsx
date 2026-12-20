@@ -96,10 +96,9 @@ export function AssistantSetup() {
             a preguntar «¿Cuántos leads tenemos en cada etapa?».
           </p>
           <p className="max-w-prose leading-relaxed">
-            Para registrar o editar gastos, marca el permiso de gastos y completa la verificación en
-            dos pasos. Marca también el permiso de Gmail si quieres buscar justificantes en tu
-            correo de Doscientos. Si ya tenías una conexión, vuelve a autorizarla para añadir estos
-            permisos.
+            Completa la verificación en dos pasos para activar las herramientas que permite tu
+            cuenta, incluidas las de gastos y justificantes en Gmail. Si ya tenías una conexión,
+            vuelve a autorizarla para acceder a las herramientas nuevas.
           </p>
           {selected === 'ChatGPT' && (
             <p className="max-w-prose leading-relaxed">

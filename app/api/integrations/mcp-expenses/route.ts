@@ -40,6 +40,7 @@ const actionSchema = z.discriminatedUnion('action', [
     vendor: z.string().trim().min(1).max(160).optional(),
     invoice_reference: z.string().trim().min(1).max(80).optional(),
     status: ExpenseFields.shape.status.optional(),
+    category: ExpenseFields.shape.category.optional(),
     project_id: z.string().uuid().optional(),
     from: z.string().date().optional(),
     to: z.string().date().optional(),
@@ -184,6 +185,7 @@ export async function POST(request: Request) {
         query = query.ilike('vendor', `%${input.vendor.replace(/[\\%_]/g, '\\$&')}%`)
       if (input.invoice_reference) query = query.eq('invoice_reference', input.invoice_reference)
       if (input.status) query = query.eq('status', input.status)
+      if (input.category) query = query.eq('category', input.category)
       if (input.project_id) query = query.eq('project_id', input.project_id)
       if (input.from) query = query.gte('expense_date', input.from)
       if (input.to) query = query.lte('expense_date', input.to)
