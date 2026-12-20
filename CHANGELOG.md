@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-20 — v0.1.276
+
+### Nuevas funciones
+
+- Authorize full MCP catalog for verified administrators (#34)
+
 ## 2026-12-20 — v0.1.275
 
 ### Nuevas funciones

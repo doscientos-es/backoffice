@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.276",
+      "date": "2026-12-20",
+      "title": "v0.1.276",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Authorize full MCP catalog for verified administrators (#34)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "43bfa0781dea676f9ecf76c20d7fcf6c9410886f",
+          "type": "feat",
+          "scope": "DEV-278",
+          "breaking": false,
+          "description": "Authorize full MCP catalog for verified administrators (#34)"
+        }
+      ]
+    },
+    {
       "version": "0.1.275",
       "date": "2026-12-20",
       "title": "v0.1.275",
