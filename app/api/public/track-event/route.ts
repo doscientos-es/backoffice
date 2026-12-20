@@ -1,12 +1,12 @@
 import { type NextRequest, NextResponse } from 'next/server'
 
-import { serverEnv } from '@/lib/env'
 import {
   clientIp,
   isLikelyBot,
   PublicTrackEventInput,
   recordConversionEvent,
 } from '@/lib/integrations/conversion-events'
+import { isAllowedLandingOrigin, landingCorsHeaders } from '@/lib/integrations/landing-cors'
 import { distributedRateLimit } from '@/lib/ratelimit'
 
 export const dynamic = 'force-dynamic'
@@ -18,44 +18,10 @@ const RATE_LIMIT = 60
 /** Cortafuegos contra payloads absurdos enviados a mano. */
 const MAX_BODY_BYTES = 4096
 
-function normalizeOrigin(value: string): string {
-  return value
-    .trim()
-    .replace(/^['"]+|['"]+$/g, '')
-    .replace(/\/+$/, '')
-    .toLowerCase()
-}
-
-function allowedOrigins(): string[] {
-  return serverEnv().LANDING_ALLOWED_ORIGINS.split(',').map(normalizeOrigin).filter(Boolean)
-}
-
-function corsHeaders(origin: string | null): Record<string, string> {
-  const headers: Record<string, string> = {
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  }
-  const allowed = allowedOrigins()
-  if (allowed.includes('*')) headers['Access-Control-Allow-Origin'] = '*'
-  else if (origin && allowed.includes(normalizeOrigin(origin)))
-    headers['Access-Control-Allow-Origin'] = origin
-  return headers
-}
-
-function isAllowedOrigin(origin: string | null): boolean {
-  const allowed = allowedOrigins()
-  return (
-    allowed.includes('*') ||
-    (Boolean(origin) && allowed.includes(normalizeOrigin(origin as string)))
-  )
-}
-
 export function OPTIONS(request: NextRequest) {
   return new NextResponse(null, {
     status: 204,
-    headers: corsHeaders(request.headers.get('origin')),
+    headers: landingCorsHeaders(request.headers.get('origin')),
   })
 }
 
@@ -73,10 +39,10 @@ export function OPTIONS(request: NextRequest) {
  */
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin')
-  const cors = corsHeaders(origin)
+  const cors = landingCorsHeaders(origin)
   const noop = new NextResponse(null, { status: 204, headers: cors })
 
-  if (origin && !isAllowedOrigin(origin)) return noop
+  if (origin && !isAllowedLandingOrigin(origin)) return noop
 
   // Los crawlers no ejecutan JS, así que aquí solo llegan clientes fabricados.
   if (isLikelyBot(request.headers.get('user-agent'))) return noop
