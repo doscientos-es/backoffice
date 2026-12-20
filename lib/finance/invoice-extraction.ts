@@ -17,6 +17,11 @@ const ExpenseInvoiceSuggestionSchema = z.object({
   description: z.string().max(400).nullable().default(null),
   expense_date: InvoiceDate,
   due_date: InvoiceDate,
+  currency: z
+    .string()
+    .regex(/^[A-Z]{3}$/)
+    .nullable()
+    .default(null),
   subtotal: z.number().min(0).nullable().default(null),
   tax_rate: z.number().min(0).max(100).nullable().default(null),
   total: z.number().min(0).nullable().default(null),
@@ -50,8 +55,9 @@ export const INVOICE_OCR_LIMITS = {
   visualPdfBytes: 15_000_000,
 } as const
 
-const SYSTEM_PROMPT = `Extrae datos de una factura recibida española para crear un gasto.
+const SYSTEM_PROMPT = `Extrae datos de una factura recibida para crear un gasto.
 Devuelve solo datos que aparezcan inequívocamente en el documento. Las fechas deben usar YYYY-MM-DD.
+currency es el código ISO de la moneda en la que se expresa el total. No supongas EUR por el idioma.
 subtotal es la base imponible, total el total de la factura y tax_rate el único porcentaje de IVA aplicable.
 Si hay varios tipos de IVA, retenciones o no puedes determinar un valor, devuelve null para subtotal y tax_rate.
 No infieras proveedor, fechas, importes o NIF. No marques una factura como pagada.
@@ -96,7 +102,17 @@ export function extractExpenseInvoiceWithRules(text: string): ExpenseInvoiceSugg
       /(?:n[ºo°.]?\s*(?:de\s*)?factura|factura\s*(?:n[ºo°.]?)?)\s*[:#-]?\s*([A-Z0-9][A-Z0-9/_-]{2,79})/i,
     )?.[1] ?? null
   const nif = text.match(/\b(?:[A-Z]\d{7}[A-Z0-9]|\d{8}[A-Z])\b/i)?.[0]?.toUpperCase() ?? null
-  const taxRate = text.match(/(?:IVA|I\.V\.A\.)\s*(\d{1,2}(?:[,.]\d{1,2})?)\s*%/i)?.[1]
+  const rates = new Set(
+    [...text.matchAll(/(?:IVA|I\.V\.A\.)\s*(\d{1,2}(?:[,.]\d{1,2})?)\s*%/gi)].map((match) =>
+      toNumber(match[1] ?? ''),
+    ),
+  )
+  const ambiguousTax = rates.size > 1 || /\b(?:IRPF|retenci[oó]n)\b/i.test(text)
+  const currencies = new Set(
+    [...text.matchAll(/\d[ \t]*(€|EUR\b|USD\b|GBP\b|CHF\b|CAD\b|AUD\b|JPY\b|MXN\b)/g)].map(
+      (match) => (match[1] === '€' ? 'EUR' : match[1]),
+    ),
+  )
 
   return {
     vendor: null,
@@ -107,8 +123,11 @@ export function extractExpenseInvoiceWithRules(text: string): ExpenseInvoiceSugg
       'fecha',
     ]),
     due_date: findDate(text, ['vencimiento', String.raw`fecha\s+de\s+pago`]),
-    subtotal: findAmount(text, [String.raw`base\s+imponible`, 'subtotal', 'base']),
-    tax_rate: taxRate ? toNumber(taxRate) : null,
+    currency: currencies.size === 1 ? ([...currencies][0] ?? null) : null,
+    subtotal: ambiguousTax
+      ? null
+      : findAmount(text, [String.raw`base\s+imponible`, 'subtotal', 'base']),
+    tax_rate: ambiguousTax ? null : ([...rates][0] ?? null),
     total: findAmount(text, [String.raw`total\s+a\s+pagar`, 'total', String.raw`importe\s+total`]),
     vendor_nif: nif,
     invoice_reference: invoiceNumber,
@@ -125,8 +144,9 @@ function mergeSuggestion(
     description: ai.description ?? rules.description,
     expense_date: ai.expense_date ?? rules.expense_date,
     due_date: ai.due_date ?? rules.due_date,
-    subtotal: ai.subtotal ?? rules.subtotal,
-    tax_rate: ai.tax_rate ?? rules.tax_rate,
+    currency: ai.currency,
+    subtotal: ai.subtotal,
+    tax_rate: ai.tax_rate,
     total: ai.total ?? rules.total,
     vendor_nif: ai.vendor_nif ?? rules.vendor_nif,
     invoice_reference: ai.invoice_reference ?? rules.invoice_reference,
