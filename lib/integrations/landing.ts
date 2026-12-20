@@ -101,8 +101,8 @@ export function mapLandingToIntake(
 
   return {
     name: input.name,
-    email: input.email ?? null,
-    phone: input.phone ?? null,
+    email: input.email || null,
+    phone: input.phone?.trim() || null,
     company: input.company ?? null,
     notes: notesParts.length ? notesParts.join('\n') : null,
     estimatedValue: parseBudgetFloor(input.budget),
