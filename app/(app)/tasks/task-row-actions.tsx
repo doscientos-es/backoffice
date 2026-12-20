@@ -37,7 +37,7 @@ export function TaskRowActions({ taskId, status }: Props) {
   return (
     // biome-ignore lint/a11y/noStaticElementInteractions: wrapper only stops click propagation to the parent row; contains own interactive controls
     <div
-      className="flex items-center justify-end gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100"
+      className="flex items-center justify-end gap-0.5 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 sm:focus-within:opacity-100"
       onClick={(e) => e.stopPropagation()}
     >
       {!isDone && (
@@ -49,7 +49,7 @@ export function TaskRowActions({ taskId, status }: Props) {
           title="Marcar como hecha"
           disabled={markPending || deletePending}
           onClick={handleMarkDone}
-          className="text-muted-foreground hover:text-green-600 dark:hover:text-green-500"
+          className="text-muted-foreground hover:text-green-600 dark:hover:text-green-500 max-sm:size-11"
         >
           {markPending ? (
             <Loader2 className="size-3.5 animate-spin" />
@@ -69,7 +69,7 @@ export function TaskRowActions({ taskId, status }: Props) {
           e.stopPropagation()
           runDelete()
         }}
-        className="text-muted-foreground hover:text-destructive"
+        className="text-muted-foreground hover:text-destructive max-sm:size-11"
       >
         {deletePending ? (
           <Loader2 className="size-3.5 animate-spin" />
