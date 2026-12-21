@@ -24,6 +24,16 @@ El historial aplicado hasta el 21 de diciembre de 2026 está registrado en `supa
 
 Con la credencial de producción disponible en el entorno, `node scripts/deploy-migrations.mjs --dry-run` valida el historial y lista las migraciones pendientes sin aplicarlas.
 
+## Próximas acciones (Inicio y MCP)
+
+El servicio de lectura `lib/dashboard/next-actions.ts` prepara el briefing
+personal de Inicio y del MCP (`POST /api/integrations/mcp-next-actions`).
+Utiliza la sesión autenticada y RLS: no requiere claves administrativas, tablas
+nuevas, migraciones o proveedor de IA. La ruta verifica identidad, miembro activo
+y permiso de catálogo completo antes de permitir consultas de otros miembros o
+datos de empresa. Las fuentes inaccesibles o truncadas se identifican explícitamente.
+Los borradores de facturas y las delegaciones son candidatos para revisión, no acciones automáticas.
+
 ## Salud del negocio
 
 En Finanzas → Salud y previsiones se muestran las bases netas de facturas

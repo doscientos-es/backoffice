@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-22 — v0.1.281
+
+### Nuevas funciones
+
+- Prioridades personales y briefing operativo compartido (#37)
+
 ## 2026-12-21 — v0.1.278
 
 ### Correcciones
