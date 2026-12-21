@@ -54,8 +54,9 @@ export async function POST(request: Request) {
     if (data?.length !== 1) return respond({
       status: 'needs_member_selection', members: (data ?? []).slice(0, 10).map(({ id, name }) => ({ id, name })),
     })
-    if (!Object.hasOwn(ROLE_PERMISSIONS, data[0].role)) return fail('Rol no válido.', 403)
-    member = { id: data[0].id, name: data[0].name, role: data[0].role as MemberRole }
+    const selected = data[0]
+    if (!selected || !Object.hasOwn(ROLE_PERMISSIONS, selected.role)) return fail('Rol no válido.', 403)
+    member = { id: selected.id, name: selected.name, role: selected.role as MemberRole }
   }
   try {
     return respond({ status: 'ok', ...await getNextActions(db, { ...input, actor, member, includeBusiness }) })
