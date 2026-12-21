@@ -58,3 +58,6 @@ supabase/.branches/
 
 .vercel
 .env*
+
+
+.local
