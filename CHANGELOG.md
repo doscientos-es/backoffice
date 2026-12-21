@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-21 — v0.1.277
+
+### Nuevas funciones
+
+- Guardar seguimiento de reuniones (DEV-307)
+
 ## 2026-12-20 — v0.1.276
 
 ### Nuevas funciones
