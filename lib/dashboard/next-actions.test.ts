@@ -47,7 +47,7 @@ describe('next actions service', () => {
     const brief = await getNextActions(db, { actor: owner, member: owner, includeBusiness: true, availableMinutes: 120, now })
     expect(brief.focus.map(a => a.id)).not.toContain('colleague')
     expect(brief.team.map(a => a.id)).toContain('colleague')
-    expect(brief.billingReview[0].reason).toContain('no consta')
+    expect(brief.billingReview[0]?.reason).toContain('no consta')
     expect(brief.inProgress.map(a => a.id)).toContain('started')
     expect(brief.tomorrowCommitments.map(a => a.id)).toContain('tomorrow')
     expect(brief.timePlan?.selected.map(a => a.id)).toEqual(['mine', 'tomorrow'])
