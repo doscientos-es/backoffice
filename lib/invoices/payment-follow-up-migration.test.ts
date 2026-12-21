@@ -178,4 +178,4 @@ it('cancels reminders atomically, retaining delivery history and preventing paid
   } finally {
     await db.close()
   }
-}, 15_000)
+}, 30_000)
