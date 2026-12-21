@@ -98,7 +98,7 @@ export type AvisosData = {
 
 export type ActionCenterItem = {
   id: string
-  kind: 'task' | 'lead' | 'proposal' | 'invoice'
+  kind: 'task' | 'lead' | 'proposal' | 'invoice' | 'project'
   title: string
   detail: string
   href: string

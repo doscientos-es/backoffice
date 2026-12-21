@@ -1,4 +1,4 @@
-import { AlertTriangle, CheckSquare, FileSignature, Receipt, UserRound } from 'lucide-react'
+import { AlertTriangle, CheckSquare, FileSignature, FolderKanban, Receipt, UserRound } from 'lucide-react'
 import Link from 'next/link'
 
 import { Badge } from '@/components/ui/badge'
@@ -10,16 +10,18 @@ const ICONS = {
   lead: UserRound,
   proposal: FileSignature,
   invoice: Receipt,
+  project: FolderKanban,
 } as const
 
 const LABELS = {
   task: 'Tarea',
-  lead: 'SLA comercial',
+  lead: 'Seguimiento comercial',
   proposal: 'Seguimiento',
-  invoice: 'Cobro',
+  invoice: 'Facturación',
+  project: 'Proyecto',
 } as const
 
-export function ActionCenter({ items, total }: ActionCenterData) {
+export function ActionCenter({ items, total, partial = false }: ActionCenterData & { partial?: boolean }) {
   if (items.length === 0) return null
 
   return (
@@ -30,10 +32,11 @@ export function ActionCenter({ items, total }: ActionCenterData) {
           resolver
         </CardTitle>
         <Badge variant="outline">
-          {total} {total === 1 ? 'pendiente' : 'pendientes'}
+          {total} {total === 1 ? 'prioridad' : 'prioridades'}
         </Badge>
       </CardHeader>
       <CardContent className="px-4 pt-1 pb-3">
+        {partial ? <p className="pb-2 text-xs text-muted-foreground">Selección parcial; consulta los registros para ver todos los pendientes.</p> : null}
         <ul className="divide-y divide-border">
           {items.map((item) => (
             <ActionItem key={`${item.kind}-${item.id}`} item={item} />
