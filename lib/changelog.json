@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.278",
+      "date": "2026-12-21",
+      "title": "v0.1.278",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Reconcile the production migration history"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "8219dafb0133c2fad116f4ad55eee8a00fa89283",
+          "type": "fix",
+          "scope": "DEV-305",
+          "breaking": false,
+          "description": "Reconcile the production migration history"
+        }
+      ]
+    },
+    {
       "version": "0.1.277",
       "date": "2026-12-21",
       "title": "v0.1.277",

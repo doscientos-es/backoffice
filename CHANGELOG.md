@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-21 — v0.1.278
+
+### Correcciones
+
+- Reconcile the production migration history
+
 ## 2026-12-21 — v0.1.277
 
 ### Nuevas funciones
