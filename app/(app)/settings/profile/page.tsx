@@ -1,4 +1,4 @@
-import { Plug } from 'lucide-react'
+import { FileText, Plug } from 'lucide-react'
 import Link from 'next/link'
 
 import { PageHeader } from '@/components/layout/page-header'
@@ -38,6 +38,21 @@ export default async function ProfileSettingsPage() {
           )
         }
       />
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 pt-6">
+          <div>
+            <p className="font-medium">Mis nóminas</p>
+            <p className="text-sm text-muted-foreground">
+              Consulta tu sueldo, cuenta de abono y documentos.
+            </p>
+          </div>
+          <Button asChild variant="outline">
+            <Link href={'/settings/profile/payroll' as never}>
+              <FileText className="size-4" aria-hidden="true" /> Ver nóminas
+            </Link>
+          </Button>
+        </CardContent>
+      </Card>
       <Card>
         <CardContent className="pt-6">
           <ProfileForm

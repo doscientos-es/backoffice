@@ -35,37 +35,45 @@ export function parseFinanceRange(value: string | string[] | undefined): Finance
   return v && VALID_RANGES.has(v as FinanceRange) ? (v as FinanceRange) : 'quarter'
 }
 
-export function financeRangeToDates(range: FinanceRange): {
+export function financeRangeToDates(
+  range: FinanceRange,
+  current = new Date(),
+): {
   since: string
   until: string
   label: string
 } {
-  const now = new Date()
-  const until = toIsoDate(now)
+  const until = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Madrid',
+    dateStyle: 'short',
+  }).format(current)
+  const now = new Date(`${until}T00:00:00Z`)
   const daysAgo = (n: number) => toIsoDate(new Date(now.getTime() - n * 86_400_000))
 
   switch (range) {
     case 'quarter':
       return {
-        since: toIsoDate(new Date(now.getFullYear(), Math.floor(now.getMonth() / 3) * 3, 1)),
+        since: toIsoDate(
+          new Date(Date.UTC(now.getUTCFullYear(), Math.floor(now.getUTCMonth() / 3) * 3, 1)),
+        ),
         until,
         label: 'Este trimestre',
       }
     case 'month':
       return {
-        since: toIsoDate(new Date(now.getFullYear(), now.getMonth(), 1)),
+        since: toIsoDate(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1))),
         until,
         label: 'Este mes',
       }
     case 'last_month':
       return {
-        since: toIsoDate(new Date(now.getFullYear(), now.getMonth() - 1, 1)),
-        until: toIsoDate(new Date(now.getFullYear(), now.getMonth(), 0)),
+        since: toIsoDate(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1))),
+        until: toIsoDate(new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 0))),
         label: 'Mes pasado',
       }
     case 'ytd':
       return {
-        since: toIsoDate(new Date(now.getFullYear(), 0, 1)),
+        since: toIsoDate(new Date(Date.UTC(now.getUTCFullYear(), 0, 1))),
         until,
         label: 'Este año',
       }

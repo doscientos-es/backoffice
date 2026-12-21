@@ -185,6 +185,16 @@ export default async function TeamSettingsPage() {
                                 <span className="ml-2 text-xs text-muted-foreground">(tú)</span>
                               ) : null}
                             </Link>
+                            {!isDeactivated && (
+                              <Link
+                                href={`/settings/team/${m.id}/payroll` as never}
+                                prefetch={false}
+                                className="block text-xs text-primary hover:underline"
+                              >
+                                Nóminas
+                              </Link>
+                            )}
+
                             <div className="truncate text-xs text-muted-foreground">{m.email}</div>
                           </div>
                           {actor.role === 'owner' || actor.role === 'admin' ? (

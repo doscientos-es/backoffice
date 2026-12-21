@@ -22,14 +22,14 @@ export async function FinanceKpis({ since, until, rangeLabel }: Props) {
     <div className="space-y-2.5">
       <div className="grid min-w-0 gap-2.5 sm:grid-cols-3">
         <StatCard
-          label="Facturado"
+          label="Facturado (con IVA)"
           value={formatEUR(revenueMonth)}
           icon={TrendingUp}
           href="/invoices"
           hint={rangeLabel}
         />
         <StatCard
-          label="Gastos"
+          label="Gastos (con IVA)"
           value={formatEUR(expenseMonth)}
           icon={TrendingDown}
           href="/finance/expenses"
@@ -56,7 +56,7 @@ export async function FinanceKpis({ since, until, rangeLabel }: Props) {
         </summary>
         <dl className="grid gap-3 border-t border-border px-4 py-3 text-sm sm:grid-cols-3">
           <div>
-            <dt className="text-muted-foreground">Cobrado</dt>
+            <dt className="text-muted-foreground">Cobrado vía pasarela</dt>
             <dd className="font-semibold tabular-nums">{formatEUR(cashCollected)}</dd>
             <dd className="text-xs text-muted-foreground">Pagos confirmados del periodo</dd>
           </div>
