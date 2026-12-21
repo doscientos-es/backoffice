@@ -88,6 +88,31 @@ type WorkLogRow = {
   projects: { id: string; name: string; status: string | null } | null
 }
 
+type CommercialActivityRow = {
+  lead_id: string | null
+  lead_name: string | null
+  work_date: string
+  duration_minutes: number | string | null
+  activity_type: string
+  already_logged: boolean
+}
+
+async function getCommercialActivity(supabase: Awaited<ReturnType<typeof createServerClient>>, memberId: string) {
+  const rows: CommercialActivityRow[] = []
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await supabase
+      .from('crm_activity_time')
+      .select('lead_id, lead_name, work_date, duration_minutes, activity_type, already_logged')
+      .eq('member_id', memberId)
+      .order('work_date', { ascending: false })
+      .order('interaction_id')
+      .range(offset, offset + 999)
+    if (error) return { rows: [] as CommercialActivityRow[], error: true }
+    rows.push(...((data ?? []) as CommercialActivityRow[]))
+    if ((data ?? []).length < 1000) return { rows, error: false }
+  }
+}
+
 type LeadInteractionRow = {
   id: string
   type: string
@@ -186,6 +211,7 @@ export default async function TeamMemberDetailPage({
     { data: interactionsData },
     { data: taskCommentsData },
     { count: staleLeadCount },
+    commercialActivity,
   ] = await Promise.all([
     supabase
       .from('team_members')
@@ -239,6 +265,7 @@ export default async function TeamMemberDetailPage({
       .in('status', ACTIVE_LEAD_STATUSES as unknown as string[])
       .lt('updated_at', new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString())
       .is('deleted_at', null),
+    getCommercialActivity(supabase, id),
   ])
 
   if (!memberData) notFound()
@@ -311,6 +338,19 @@ export default async function TeamMemberDetailPage({
     const hours = typeof log.hours === 'string' ? Number.parseFloat(log.hours) : log.hours
     return total + (Number.isFinite(hours) ? hours : 0)
   }, 0)
+  const commercialMinutes = commercialActivity.rows.reduce((sum, row) => sum + Number(row.duration_minutes ?? 0), 0)
+  const additionalMinutes = commercialActivity.rows.reduce((sum, row) => sum + (row.already_logged ? 0 : Number(row.duration_minutes ?? 0)), 0)
+  const additionalWeeklyMinutes = commercialActivity.rows.reduce((sum, row) => sum + (!row.already_logged && row.work_date >= weekStartDate ? Number(row.duration_minutes ?? 0) : 0), 0)
+  const missingDuration = commercialActivity.rows.filter((row) => row.duration_minutes === null).length
+  const byLead = new Map<string, { id: string | null; name: string; minutes: number; count: number }>()
+  for (const row of commercialActivity.rows) {
+    const key = row.lead_id ?? ''
+    const lead = byLead.get(key) ?? { id: row.lead_id, name: row.lead_name || 'Sin lead', minutes: 0, count: 0 }
+    lead.minutes += Number(row.duration_minutes ?? 0)
+    lead.count++
+    byLead.set(key, lead)
+  }
+  const topCommercialLeads = [...byLead.values()].sort((a, b) => b.minutes - a.minutes).slice(0, 10)
   const avatarUrl = memberAvatarUrl({
     avatarUrl: member.avatar_url,
     githubHandle: member.github_handle,
@@ -384,7 +424,12 @@ export default async function TeamMemberDetailPage({
           }
           href={`/tasks?view=list&assignee=${member.id}`}
         />
-        <StatCard label="Horas esta semana" value={hoursLabel(weeklyHours)} icon={Clock3} />
+        <StatCard
+          label="Horas últimos 7 días"
+          value={hoursLabel(weeklyHours + additionalWeeklyMinutes / 60)}
+          icon={Clock3}
+          hint={commercialActivity.error ? 'Actividad CRM no disponible' : `${hoursLabel(weeklyHours)} en proyectos · ${hoursLabel(additionalWeeklyMinutes / 60)} adicionales CRM`}
+        />
       </div>
 
       <Card className="border-amber-500/20 bg-amber-500/3">
@@ -668,6 +713,37 @@ export default async function TeamMemberDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Actividad comercial</CardTitle>
+          <CardDescription>
+            {commercialActivity.error ? 'No se ha podido consultar la actividad del CRM.' : `${hoursLabel(commercialMinutes / 60)} en llamadas y reuniones · ${hoursLabel(additionalMinutes / 60)} adicionales a los partes de proyecto.`}
+          </CardDescription>
+        </CardHeader>
+        {!commercialActivity.error && (
+          <CardContent className="space-y-3">
+            {missingDuration > 0 && (
+              <p className="text-sm text-muted-foreground">{missingDuration} interacciones sin duración registrada.</p>
+            )}
+            {topCommercialLeads.length === 0 ? (
+              <EmptySection title="Sin actividad comercial" description="No hay llamadas ni reuniones registradas." />
+            ) : (
+              <div className="divide-y divide-border">
+                {topCommercialLeads.map((lead) => (
+                  <div key={lead.id ?? 'unassigned'} className="flex items-center justify-between gap-3 py-2 text-sm">
+                    <div className="min-w-0">
+                      {lead.id ? <Link href={`/leads/${lead.id}`} className="font-medium hover:underline">{lead.name}</Link> : <span>{lead.name}</span>}
+                      <p className="text-xs text-muted-foreground">{lead.count} interacciones</p>
+                    </div>
+                    <span className="shrink-0 font-medium tabular-nums">{hoursLabel(lead.minutes / 60)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        )}
+      </Card>
 
       <Card>
         <CardHeader>
