@@ -2,7 +2,13 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
-## 2026-12-22 — v0.1.281
+## 2026-12-22 — v0.1.282
+
+### Nuevas funciones
+
+- Salud financiera, previsiones y nóminas privadas (#39)
+
+## 2026-12-21 — v0.1.281
 
 ### Nuevas funciones
 

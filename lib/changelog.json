@@ -1,8 +1,30 @@
 {
   "releases": [
     {
-      "version": "0.1.281",
+      "version": "0.1.282",
       "date": "2026-12-22",
+      "title": "v0.1.282",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Salud financiera, previsiones y nóminas privadas (#39)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "2659616097d8bb4f5e225377b2bbee3168f73420",
+          "type": "feat",
+          "scope": "finance",
+          "breaking": false,
+          "description": "Salud financiera, previsiones y nóminas privadas (#39)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.281",
+      "date": "2026-12-21",
       "title": "v0.1.281",
       "sections": [
         {
