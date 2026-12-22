@@ -88,6 +88,26 @@ describe('daily briefing source rules', () => {
       60, 360,
     ])
   })
+  it('orders offset and UTC appointments by their real instant and all-day entries by Madrid midnight', () => {
+    const sorted = mergeAgenda(
+      [
+        event({ id: 'later', start: '2026-12-22T09:30:00Z' }),
+        event({ id: 'previous', start: '2026-12-21T22:30:00Z' }),
+      ],
+      [
+        event({ id: 'earlier', start: '2026-12-22T10:00:00+01:00' }),
+        event({ id: 'all-day', allDay: true, start: '2026-12-22', end: '2026-12-23' }),
+        event({ id: 'after-midnight', start: '2026-12-21T23:30:00Z' }),
+      ],
+    )
+    expect(sorted.map(({ id }) => id)).toEqual([
+      'previous',
+      'all-day',
+      'after-midnight',
+      'earlier',
+      'later',
+    ])
+  })
   it('does not count transparent events as busy or fabricate availability for unknown durations', () => {
     const transparent = event({ busy: false })
     const unknown = event({ id: 'two', end: null })

@@ -147,7 +147,12 @@ export function mergeAgenda(backoffice: AgendaEvent[], google: AgendaEvent[]) {
       }
     else merged.push(event)
   }
-  return merged.sort((a, b) => a.start.localeCompare(b.start) || a.id.localeCompare(b.id))
+  const startInstant = (event: AgendaEvent) => {
+    const value = Date.parse(event.start)
+    if (!Number.isFinite(value)) return Number.POSITIVE_INFINITY
+    return event.allDay ? madridTime(event.start.slice(0, 10), 0).getTime() : value
+  }
+  return merged.sort((a, b) => startInstant(a) - startInstant(b) || a.id.localeCompare(b.id))
 }
 
 export function suggestedFreeSlots(events: AgendaEvent[], day: string, now: Date) {
