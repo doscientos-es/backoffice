@@ -14,6 +14,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { RecordTable } from '@/components/layout/record-table'
 import { CopyPortalLink } from '@/components/portal/copy-portal-link'
 import { PortalAccessControls } from '@/components/portal/portal-access-controls'
+import { Button } from '@/components/ui/button'
 import {
   Card,
   CardAction,
@@ -371,6 +372,13 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
               <CardDescription>
                 {items?.length ?? 0} {(items?.length ?? 0) === 1 ? 'concepto' : 'conceptos'}
               </CardDescription>
+              {invoice.status === 'draft' && (user.role === 'owner' || user.role === 'admin') ? (
+                <CardAction>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href={`/invoices/${id}/edit`}>Editar conceptos</Link>
+                  </Button>
+                </CardAction>
+              ) : null}
             </CardHeader>
             <CardContent className="px-0">
               <InvoiceItemsSummary

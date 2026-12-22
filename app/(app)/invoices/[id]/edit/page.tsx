@@ -36,15 +36,16 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
 
   // biome-ignore lint/suspicious/noExplicitAny: joined tables from Supabase query
   const client = (invoice as any).clients
+  const invoiceNumber = invoice.full_number as string | null
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={`Editar Factura ${invoice.full_number}`}
+        title={invoiceNumber ? `Editar factura ${invoiceNumber}` : 'Editar borrador'}
         description={client?.name}
         breadcrumbs={[
           { label: 'Facturas', href: '/invoices' },
-          { label: invoice.full_number as string, href: `/invoices/${id}` },
+          { label: invoiceNumber ?? 'Borrador', href: `/invoices/${id}` },
           { label: 'Editar' },
         ]}
       />
