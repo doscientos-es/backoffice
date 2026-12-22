@@ -8,7 +8,11 @@ import { PayrollDetail } from '../../_components/payroll-detail'
 export const metadata = { title: 'Mis nóminas · doscientos' }
 export const dynamic = 'force-dynamic'
 
-export default async function PersonalPayrollPage() {
+export default async function PersonalPayrollPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ result?: string }>
+}) {
   const member = await requireUser()
   const db = await createServerClient()
   const payroll = await getPayroll(db, member.id)
@@ -22,6 +26,7 @@ export default async function PersonalPayrollPage() {
         payroll={payroll}
         member={member.id}
         admin={false}
+        result={(await searchParams).result}
         showAdministration={member.role === 'owner' || member.role === 'admin'}
       />
     </div>
