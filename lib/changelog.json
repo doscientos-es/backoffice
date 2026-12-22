@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.283",
+      "date": "2026-12-22",
+      "title": "v0.1.283",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Let members update their own IBAN (#40)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4dd75720527e3de27a1a791892588bf47d08d899",
+          "type": "feat",
+          "scope": "payroll",
+          "breaking": false,
+          "description": "Let members update their own IBAN (#40)"
+        }
+      ]
+    },
+    {
       "version": "0.1.282",
       "date": "2026-12-22",
       "title": "v0.1.282",

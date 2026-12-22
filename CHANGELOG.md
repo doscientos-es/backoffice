@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-22 — v0.1.283
+
+### Nuevas funciones
+
+- Let members update their own IBAN (#40)
+
 ## 2026-12-22 — v0.1.282
 
 ### Nuevas funciones
