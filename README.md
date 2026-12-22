@@ -33,3 +33,28 @@ nuevas, migraciones o proveedor de IA. La ruta verifica identidad, miembro activ
 y permiso de catálogo completo antes de permitir consultas de otros miembros o
 datos de empresa. Las fuentes inaccesibles o truncadas se identifican explícitamente.
 Los borradores de facturas y las delegaciones son candidatos para revisión, no acciones automáticas.
+
+## Salud del negocio
+
+En Finanzas → Salud y previsiones se muestran las bases netas de facturas
+emitidas (incluidas las rectificativas con su signo), los gastos registrados
+y un resultado operativo provisional. El resultado excluye las categorías
+hardware, impuestos y otros hasta disponer de clasificación contable; no
+es EBITDA contable ni duplica el coste de las horas imputadas con las nóminas.
+La tesorería utiliza pagos confirmados y el importe residual de las facturas
+marcadas como pagadas con fecha; no sustituye la conciliación bancaria.
+Los socios que adelantan gastos no se consideran pagos de la cuenta bancaria.
+
+MRR y ARR normalizan los contratos activos, mientras que la previsión de
+facturación sigue el calendario real (mensual, trimestral, anual/prorrateado),
+incluye borradores ya existentes y evita duplicar periodos. No garantiza
+fechas de cobro. El objetivo trimestral orientativo aplica un 15% al trimestre
+anterior si existen datos de sus tres meses; no modifica metas manuales.
+Los importes no EUR y las fuentes incompletas se identifican explícitamente.
+El MCP consulta el mismo cálculo mediante GET
+`/api/integrations/mcp/financial-health` (propietario/administrador AAL2, RLS,
+sin caché pública). No requiere migraciones ni nuevos paquetes.
+
+### Nóminas privadas
+
+Cada miembro puede consultar su sueldo, cuenta de abono y PDFs desde Ajustes > Perfil > Mis nóminas. Administradores con sesión AAL2 gestionan los datos desde Ajustes > Equipo > Nóminas. Los importes son mensuales (equivalentes anuales de 12 mensualidades); cambios efectivos por mes mantienen el historial. No se crean IBAN, nóminas ni transferencias automáticamente. Los PDF se guardan en un bucket privado con RLS; la publicación crea una notificación en el mismo commit de base de datos. El coste empresarial real permite registrar un gasto pendiente sin IVA o vincular uno existente, sin duplicarlo. Si se desconoce, el bruto sirve como límite mínimo de previsión y el documento queda pendiente de contabilizar. La salud financiera y MCP reciben solo totales agregados, sin información bancaria ni documentos personales.

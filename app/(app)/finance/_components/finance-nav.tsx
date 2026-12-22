@@ -7,12 +7,13 @@ export function FinanceNav({
   current,
   range,
 }: {
-  current: 'summary' | 'tax'
+  current: 'summary' | 'health' | 'tax'
   range?: FinanceRange
 }) {
   const query = range && range !== 'quarter' ? `?range=${range}` : ''
   const tabs = [
     { id: 'summary', label: 'Resumen', href: `/finance${query}` as const },
+    { id: 'health', label: 'Salud y previsiones', href: `/finance/salud${query}` as const },
     {
       id: 'tax',
       label: 'IVA y cierre trimestral',

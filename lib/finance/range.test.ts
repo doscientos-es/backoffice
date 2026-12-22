@@ -46,29 +46,21 @@ describe('financeRangeToDates', () => {
     }
   })
 
-  // `since` is built from a local-time Date and serialised via toISOString()
-  // (UTC), so we derive the expectation with the same formula to stay
-  // timezone-agnostic instead of asserting a literal "-01" suffix.
-  const iso = (d: Date) => d.toISOString().split('T')[0]
-
-  it('month starts on the first of the current month', () => {
-    const now = new Date()
-    const r = financeRangeToDates('month')
-    expect(r.since).toBe(iso(new Date(now.getFullYear(), now.getMonth(), 1)))
-  })
-
-  it('quarter starts on the first day of the current calendar quarter', () => {
-    const now = new Date()
-    const quarterStartMonth = Math.floor(now.getMonth() / 3) * 3
-    const r = financeRangeToDates('quarter')
-    expect(r.since).toBe(iso(new Date(now.getFullYear(), quarterStartMonth, 1)))
-    expect(r.until).toBe(iso(now))
-    expect(r.label).toBe('Este trimestre')
-  })
-
-  it('ytd starts on Jan 1st', () => {
-    const now = new Date()
-    expect(financeRangeToDates('ytd').since).toBe(iso(new Date(now.getFullYear(), 0, 1)))
+  it('uses Madrid calendar dates at UTC day/month/quarter boundaries', () => {
+    const now = new Date('2026-09-30T22:30:00Z')
+    expect(financeRangeToDates('month', now)).toMatchObject({
+      since: '2026-10-01',
+      until: '2026-10-01',
+    })
+    expect(financeRangeToDates('quarter', now)).toMatchObject({
+      since: '2026-10-01',
+      until: '2026-10-01',
+    })
+    expect(financeRangeToDates('last_month', now)).toMatchObject({
+      since: '2026-09-01',
+      until: '2026-09-30',
+    })
+    expect(financeRangeToDates('ytd', now).since).toBe('2026-01-01')
   })
 
   it('max starts at the historical floor', () => {

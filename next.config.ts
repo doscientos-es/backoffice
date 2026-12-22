@@ -4,6 +4,7 @@ const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   typedRoutes: true,
+  experimental: { serverActions: { bodySizeLimit: '4mb' } },
   // These packages use Node.js runtime APIs and bundled filesystem resources;
   // keep them external to avoid Turbopack resolving those resources at build time.
   // pdfjs-dist: the bundled chunk breaks at module evaluation on Vercel

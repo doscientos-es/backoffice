@@ -39,11 +39,11 @@ export async function CommandCenter({ since, until }: { since: string; until: st
       </div>
       <dl className="grid gap-y-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="min-w-0 rounded-md bg-muted/60 p-3">
-          <dt className="text-sm text-muted-foreground">Resultado tras costes fijos</dt>
+          <dt className="text-sm text-muted-foreground">Resultado tras gastos registrados</dt>
           <dd className="mt-1 text-2xl font-semibold tracking-tight tabular-nums">
             {formatEUR(gross - metrics.fixedCosts)}
           </dd>
-          <dd className="mt-1 text-xs text-muted-foreground">Antes de impuestos</dd>
+          <dd className="mt-1 text-xs text-muted-foreground">Base imponible registrada</dd>
         </div>
         {lines.map(({ label, value, hint }) => (
           <div key={label} className="min-w-0 p-3 lg:border-l lg:border-border">
@@ -57,7 +57,7 @@ export async function CommandCenter({ since, until }: { since: string; until: st
       </dl>
       <div className="flex flex-wrap gap-x-6 gap-y-1 rounded-b-xl border-t border-border/70 bg-muted/40 px-4 py-3 text-xs text-muted-foreground tabular-nums">
         <span>Costes directos {formatEUR(metrics.directCosts)}</span>
-        <span>Costes fijos {formatEUR(metrics.fixedCosts)}</span>
+        <span>Gastos sin proyecto {formatEUR(metrics.fixedCosts)}</span>
         <span>Publicidad {formatEUR(metrics.adSpend)}</span>
         <span>
           {metrics.hours.toLocaleString('es-ES', { maximumFractionDigits: 2 })} h registradas
