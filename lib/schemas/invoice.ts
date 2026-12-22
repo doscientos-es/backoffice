@@ -62,9 +62,12 @@ export const CreateMonthlyHourlyInvoiceInput = z.object({
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mes no válido (YYYY-MM)'),
 })
 
+export const INVOICE_TITLE_MAX_LENGTH = 160
+
 export const UpdateInvoiceInput = z.object({
   id: z.string().uuid(),
   expected_version: z.coerce.number().int().positive(),
+  title: z.string().trim().max(INVOICE_TITLE_MAX_LENGTH).nullable().optional(),
   issue_date: z.string().optional(),
   due_date: z.string().nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),

@@ -32,6 +32,15 @@ describe('id payloads', () => {
 })
 
 describe('UpdateInvoiceInput', () => {
+  it('accepts a trimmed title or clears it and bounds its length', () => {
+    const draft = { id: uuid, expected_version: 1 }
+    expect(UpdateInvoiceInput.parse({ ...draft, title: '  Bolsa de horas LEX  ' }).title).toBe(
+      'Bolsa de horas LEX',
+    )
+    expect(UpdateInvoiceInput.parse({ ...draft, title: null }).title).toBeNull()
+    expect(UpdateInvoiceInput.safeParse({ ...draft, title: 'a'.repeat(161) }).success).toBe(false)
+  })
+
   it('requires at least one line item when items provided', () => {
     expect(UpdateInvoiceInput.safeParse({ id: uuid, expected_version: 1, items: [] }).success).toBe(
       false,
