@@ -64,6 +64,21 @@ export async function generateNextSubscriptionInvoice(
 }
 
 /**
+ * Creates or reopens the outstanding additional draft for a subscription.
+ */
+export async function generateExtraSubscriptionInvoice(
+  subscriptionId: string,
+  actorId: string,
+): Promise<string> {
+  const { data, error } = await createAdminClient().rpc('generate_extra_subscription_invoice', {
+    p_subscription_id: subscriptionId,
+    p_actor_id: actorId,
+  })
+  if (error) throw new Error(error.message)
+  return data as string
+}
+
+/**
  * Generates every overdue invoice (catching up past periods) for a single
  * subscription. Used by the cron job and by the manual "generate" button.
  * Returns nothing generated when the subscription is paused, cancelled, not due
