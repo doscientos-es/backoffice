@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-22 — v0.1.284
+
+### Correcciones
+
+- Fecha y orden de emisión de facturas por plazos (#42)
+
 ## 2026-12-22 — v0.1.283
 
 ### Nuevas funciones
