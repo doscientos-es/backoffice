@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-22 — v0.1.288
+
+### Nuevas funciones
+
+- Personalizar el título de una factura (#46)
+
 ## 2026-12-22 — v0.1.287
 
 ### Correcciones

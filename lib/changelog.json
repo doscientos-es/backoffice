@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.288",
+      "date": "2026-12-22",
+      "title": "v0.1.288",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Personalizar el título de una factura (#46)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "827ff7e4507c7006f10e5b81348908e4dad44693",
+          "type": "feat",
+          "scope": "DEV-333",
+          "breaking": false,
+          "description": "Personalizar el título de una factura (#46)"
+        }
+      ]
+    },
+    {
       "version": "0.1.287",
       "date": "2026-12-22",
       "title": "v0.1.287",
