@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.285",
+      "date": "2026-12-22",
+      "title": "v0.1.285",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Factura adicional desde una suscripción (#43)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4ac2412d3195eba5a4ff1080ca670fd4b6859bb3",
+          "type": "feat",
+          "scope": "DEV-331",
+          "breaking": false,
+          "description": "Factura adicional desde una suscripción (#43)"
+        }
+      ]
+    },
+    {
       "version": "0.1.284",
       "date": "2026-12-22",
       "title": "v0.1.284",

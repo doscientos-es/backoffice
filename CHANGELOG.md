@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-22 — v0.1.285
+
+### Nuevas funciones
+
+- Factura adicional desde una suscripción (#43)
+
 ## 2026-12-22 — v0.1.284
 
 ### Correcciones
