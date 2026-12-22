@@ -149,7 +149,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   }
 
   const issueDateLabel =
-    invoice.status === 'draft' && invoice.subscription_id != null
+    invoice.status === 'draft' &&
+    (invoice.subscription_id != null || invoice.proposal_payment_plan_item_id != null)
       ? 'Se asigna al emitir'
       : formatDate(invoice.issue_date as string | null)
   const confirmedPayments = (payments ?? []).filter((p) => p.status === 'confirmed')
