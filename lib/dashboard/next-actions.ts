@@ -376,7 +376,9 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
           (ids) =>
             db
               .from('lead_interactions')
-              .select('lead_id,type,created_at,source:payload->>source')
+              .select(
+                'lead_id,type,created_at,source:payload->>source,campaign_id:payload->>campaign_id,sequence_step_id:payload->>sequence_step_id,marketing_send_id:payload->>marketing_send_id',
+              )
               .in('lead_id', ids)
               .in('type', ['email_sent', 'email_received'])
               .order('created_at', { ascending: false })
@@ -917,6 +919,13 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
     companyWaitingForUs: rankActions(companyWaitingForUs).slice(0, limit),
     companyWaitingForClient: rankActions(companyWaitingForClient).slice(0, limit),
     agendaToday: combinedAgenda.filter((event) => agendaOnDay(event, day)).slice(0, limit),
+    upcomingAgendaToday: combinedAgenda
+      .filter(
+        (event) =>
+          agendaOnDay(event, day) &&
+          (event.allDay || Date.parse(event.end ?? event.start) >= now.getTime()),
+      )
+      .slice(0, limit),
     agendaTomorrow: combinedAgenda.filter((event) => agendaOnDay(event, tomorrow)).slice(0, limit),
     availability: {
       ...availability,

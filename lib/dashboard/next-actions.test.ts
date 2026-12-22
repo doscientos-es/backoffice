@@ -160,6 +160,35 @@ describe('linked customer, schedule and billing signals', () => {
     expect(brief.sources.calendar).toBe('not_permitted')
     expect(brief.availability.reliable).toBe(false)
   })
+  it('keeps upcoming appointments visible even when earlier items fill the daily limit', async () => {
+    const { db } = fixture({
+      tasks: [
+        ...Array.from({ length: 7 }, (_, i) =>
+          task('past-' + i, {
+            kind: 'reminder',
+            action_type: 'call',
+            lead_id: 'lead-' + i,
+            start_at: '2026-12-22T07:00:00Z',
+            end_at: '2026-12-22T07:30:00Z',
+          }),
+        ),
+        task('upcoming', {
+          kind: 'event',
+          start_at: '2026-12-22T10:00:00Z',
+          end_at: '2026-12-22T11:00:00Z',
+        }),
+      ],
+    })
+    const brief = await getNextActions(db, {
+      actor: owner,
+      member: owner,
+      includeBusiness: true,
+      now,
+      limit: 6,
+    })
+    expect(brief.agendaToday).toHaveLength(6)
+    expect(brief.upcomingAgendaToday.map((x) => x.id)).toEqual(['upcoming'])
+  })
   it('does not recommend a second invoice for a plan item or subscription period already linked', async () => {
     const accepted = (id: string) => ({
       id,

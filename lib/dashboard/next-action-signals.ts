@@ -27,6 +27,9 @@ type LinkedInteraction = {
   type: string
   created_at: string
   source?: string | null
+  campaign_id?: string | null
+  sequence_step_id?: string | null
+  marketing_send_id?: string | null
 }
 
 /** No email bodies, subjects, recipients or transcript content leave this adapter. */
@@ -35,6 +38,11 @@ export function linkedContactSignals(rows: LinkedInteraction[]): ContactSignal[]
     if (!row.lead_id || !Number.isFinite(Date.parse(row.created_at))) return []
     if (row.type !== 'email_received' && row.type !== 'email_sent') return []
     if (row.source?.startsWith('automatic_')) return []
+    if (
+      row.type === 'email_sent' &&
+      (row.campaign_id || row.sequence_step_id || row.marketing_send_id)
+    )
+      return []
     return [
       {
         leadId: row.lead_id,

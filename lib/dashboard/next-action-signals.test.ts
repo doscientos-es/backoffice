@@ -54,6 +54,26 @@ describe('daily briefing source rules', () => {
     expect(latest.get('a')?.direction).toBe('incoming')
     expect(latest.get('b')?.direction).toBe('outgoing')
   })
+  it('does not count marketing campaign sends as personal replies', () => {
+    const incoming = {
+      lead_id: 'a',
+      type: 'email_received',
+      created_at: '2026-12-21T09:00:00Z',
+    }
+    const campaign = {
+      lead_id: 'a',
+      type: 'email_sent',
+      created_at: '2026-12-22T08:00:00Z',
+    }
+    const signals = linkedContactSignals([
+      incoming,
+      { ...campaign, campaign_id: 'campaign' },
+      { ...campaign, sequence_step_id: 'step' },
+      { ...campaign, marketing_send_id: 'send' },
+    ])
+    expect(signals).toHaveLength(1)
+    expect(latestContactByLead(signals, now).get('a')?.direction).toBe('incoming')
+  })
   it('coalesces duplicate mirrored appointments and honors Madrid DST', () => {
     expect(madridTime('2026-12-22', 9).toISOString()).toBe('2026-12-22T08:00:00.000Z')
     expect(madridTime('2026-07-22', 9).toISOString()).toBe('2026-07-22T07:00:00.000Z')

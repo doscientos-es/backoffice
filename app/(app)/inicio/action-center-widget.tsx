@@ -36,12 +36,7 @@ export async function ActionCenterWidget() {
       severity: action.score >= 80 ? 'urgent' : action.score >= 60 ? 'high' : 'normal',
     }))
   const agenda = [
-    ...brief.agendaToday
-      .filter(
-        (event) =>
-          event.allDay || Date.parse(event.end ?? event.start) >= Date.parse(brief.generatedAt),
-      )
-      .map((event) => ({ ...event, dayLabel: 'Hoy' })),
+    ...brief.upcomingAgendaToday.map((event) => ({ ...event, dayLabel: 'Hoy' })),
     ...brief.agendaTomorrow.map((event) => ({ ...event, dayLabel: 'Mañana' })),
   ].slice(0, 3)
   const partial = Object.values(brief.sources).some(
