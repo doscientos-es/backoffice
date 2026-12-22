@@ -84,6 +84,10 @@ describe('InvoicesPage', () => {
 
     renderToStaticMarkup(await InvoicesPage({ searchParams: Promise.resolve({}) }))
 
+    expect(listInvoices).toHaveBeenLastCalledWith(
+      expect.objectContaining({ sort: 'issued_at', dir: 'desc' }),
+    )
+
     const props = capturedListPageProps.current as {
       rows: Array<{ cells: Record<string, { content: ReactNode }> }>
       columns: Array<{ key: string }>

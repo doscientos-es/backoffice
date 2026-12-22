@@ -74,7 +74,7 @@ export default async function InvoicesPage({
   const clientId = z.string().uuid().safeParse(parseStringParam(sp, 'client')).data
   const billingSource = parseInvoiceBillingSource(parseStringParam(sp, 'origin'))
   const page = parsePage(sp)
-  const { sort, dir } = parseSortParam(sp, INVOICE_SORT_COLUMNS, 'issue_date', 'desc')
+  const { sort, dir } = parseSortParam(sp, INVOICE_SORT_COLUMNS, 'issued_at', 'desc')
 
   const [{ data, count, stats, filteredTotal, error }, aeatHealth, clients] = await Promise.all([
     listInvoices({ q, status, verifactu, leadId, clientId, billingSource, page, sort, dir }),
