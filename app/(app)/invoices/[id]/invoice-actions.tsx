@@ -1,10 +1,11 @@
 'use client'
 
-import { Download, FileText as FileEdit } from 'lucide-react'
+import { Download, Pencil } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { FormFeedback, useFormFeedback } from '@/components/ui/form-feedback'
 import { IconButton } from '@/components/ui/icon-button'
 
@@ -61,11 +62,12 @@ export function InvoiceActions({
           </a>
         </IconButton>
         {policy.canEdit ? (
-          <IconButton variant="outline" label="Editar factura" className="shrink-0" asChild>
+          <Button variant="outline" className="shrink-0" asChild>
             <Link href={`/invoices/${invoice.id}/edit`}>
-              <FileEdit className="h-4 w-4" />
+              <Pencil className="size-4" aria-hidden />
+              Editar factura
             </Link>
-          </IconButton>
+          </Button>
         ) : null}
         {policy.canSendEmail ? (
           <SendInvoiceButton
