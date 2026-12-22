@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-22 — v0.1.286
+
+### Correcciones
+
+- Abrir el editor al preparar una factura adicional (#44)
+
 ## 2026-12-22 — v0.1.285
 
 ### Nuevas funciones
