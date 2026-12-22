@@ -161,6 +161,7 @@ export default async function SubscriptionDetailPage({
         subscriptionId={id}
         rows={periodRows}
         canEdit={canEdit}
+        canEditInvoiceDraft={user.role === 'owner' || user.role === 'admin'}
         isActive={sub.status === 'active'}
         canGenerateExtra={canGenerateExtra}
         overdueCount={periodRows.filter((row) => row.state === 'overdue').length}

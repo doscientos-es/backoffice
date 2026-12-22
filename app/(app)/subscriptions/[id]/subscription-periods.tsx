@@ -31,6 +31,7 @@ type Props = {
   rows: PeriodRow[]
   /** The user may create drafts (not a viewer). */
   canEdit: boolean
+  canEditInvoiceDraft: boolean
   /** Subscription is active, so drafts can be generated. */
   isActive: boolean
   canGenerateExtra: boolean
@@ -41,6 +42,7 @@ export function SubscriptionPeriods({
   subscriptionId,
   rows,
   canEdit,
+  canEditInvoiceDraft,
   isActive,
   canGenerateExtra,
   overdueCount,
@@ -64,12 +66,14 @@ export function SubscriptionPeriods({
     ({ invoice }) => invoice?.status === 'draft' && !invoice.subscription_period_start,
   )?.invoice
 
+  const extraDraftHref = (id: string) => `/invoices/${id}${canEditInvoiceDraft ? '/edit' : ''}`
+
   function generateExtra() {
     setError(null)
     startTransition(async () => {
       const result = await generateExtraSubscriptionInvoiceDraft({ id: subscriptionId })
       if (!result.ok) setError(result.error)
-      else router.push(`/invoices/${result.invoiceId}`)
+      else router.push(extraDraftHref(result.invoiceId))
     })
   }
 
@@ -97,7 +101,9 @@ export function SubscriptionPeriods({
             {canGenerateExtra &&
               (extraDraft ? (
                 <Button asChild size="sm">
-                  <Link href={`/invoices/${extraDraft.id}`}>Abrir borrador adicional</Link>
+                  <Link href={extraDraftHref(extraDraft.id)}>
+                    {canEditInvoiceDraft ? 'Editar borrador adicional' : 'Abrir borrador adicional'}
+                  </Link>
                 </Button>
               ) : (
                 <Button type="button" size="sm" disabled={pending} onClick={generateExtra}>
