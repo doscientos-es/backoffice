@@ -133,7 +133,9 @@ export function runMigrations(env, run = spawnSync, dryRun = false) {
           select unnest(array[${history.versions.map((version) => `'${version}'`).join(',')}])
           except select version from supabase_migrations.schema_migrations
         ) then 'Production migration history is incomplete' else '1' end::integer;`
-    invoke(['query', '--read-only', assertHistory])
+    const historyQuery = join(workdir, 'assert-migration-history.sql')
+    writeFileSync(historyQuery, assertHistory)
+    invoke(['query', '--read-only', '--file', historyQuery])
     const push = ['push', '--yes', '--skip-vault', '--include-all']
     if (dryRun) {
       console.info(invoke([...push, '--dry-run']).trim())
