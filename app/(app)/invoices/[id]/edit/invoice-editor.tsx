@@ -10,9 +10,11 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { DateField } from '@/components/ui/date-field'
 import { FormRow } from '@/components/ui/form-row'
+import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { VersionConflictDialog } from '@/components/ui/version-conflict-dialog'
 import { EMPTY_LINE_ITEM, type LineItem } from '@/lib/finance'
+import { INVOICE_TITLE_MAX_LENGTH } from '@/lib/schemas/invoice'
 
 import { updateInvoice } from '../../actions'
 
@@ -27,6 +29,7 @@ type InitialEditableItem = Omit<LineItem, 'id'> & { id?: string }
 
 export type InvoiceEditorProps = {
   id: string
+  initialTitle: string | null
   initialIssueDate: string | null
   setIssueDateOnIssuance?: boolean
   initialDueDate: string | null
@@ -40,6 +43,7 @@ export type InvoiceEditorProps = {
 
 export function InvoiceEditor({
   id,
+  initialTitle,
   initialIssueDate,
   setIssueDateOnIssuance = false,
   initialDueDate,
@@ -56,6 +60,7 @@ export function InvoiceEditor({
   const [conflictOpen, setConflictOpen] = useState(false)
 
   const [issueDate, setIssueDate] = useState(initialIssueDate ?? '')
+  const [title, setTitle] = useState(initialTitle ?? '')
   const [dueDate, setDueDate] = useState(initialDueDate ?? '')
   const [notes, setNotes] = useState(initialNotes ?? '')
   const [paymentTerms, setPaymentTerms] = useState(initialPaymentTerms ?? '')
@@ -77,11 +82,12 @@ export function InvoiceEditor({
     }
     setDirty(true)
     setError(null)
-  }, [issueDate, dueDate, notes, paymentTerms, items])
+  }, [title, issueDate, dueDate, notes, paymentTerms, items])
 
   const buildPayload = () => ({
     id,
     expected_version: expectedVersion,
+    title: title.trim() || null,
     ...(setIssueDateOnIssuance ? {} : { issue_date: issueDate }),
     due_date: dueDate || null,
     notes: notes || null,
@@ -136,6 +142,16 @@ export function InvoiceEditor({
               <CardTitle>Detalles</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-col gap-4">
+              <FormRow label="Título de la factura" htmlFor="invoice-title">
+                <Input
+                  id="invoice-title"
+                  value={title}
+                  onChange={(event) => setTitle(event.target.value)}
+                  disabled={locked}
+                  maxLength={INVOICE_TITLE_MAX_LENGTH}
+                  placeholder="Opcional"
+                />
+              </FormRow>
               {setIssueDateOnIssuance ? (
                 <p className="text-sm text-muted-foreground">
                   La fecha de emisión se asigna al emitir la factura.

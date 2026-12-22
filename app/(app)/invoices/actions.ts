@@ -797,6 +797,7 @@ export const updateInvoice = defineAction<typeof UpdateInvoiceInputSchema, { ver
     if (current.status !== 'draft') throw new Error('No se puede editar una factura ya emitida')
 
     const headerPatch: Record<string, unknown> = {}
+    if (input.title !== undefined) headerPatch.title = input.title || null
     if (input.issue_date) headerPatch.issue_date = input.issue_date
     if (input.due_date !== undefined) headerPatch.due_date = input.due_date ?? null
     if (input.notes !== undefined) headerPatch.notes = input.notes

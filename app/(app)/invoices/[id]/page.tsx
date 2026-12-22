@@ -187,6 +187,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     }
   ).clients
   const recipientName = (invoice.client_name as string | null) ?? client?.name
+  const invoiceTitle = invoice.title as string | null
   const recipientHref =
     invoice.lead_id && can(user.role, 'leads.read')
       ? `/leads/${invoice.lead_id}`
@@ -315,7 +316,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
       ) : null}
 
       <PageHeader
-        title={`Factura ${(invoice.full_number as string | null) ?? 'Borrador'}`}
+        title={invoiceTitle ?? `Factura ${(invoice.full_number as string | null) ?? 'Borrador'}`}
         description={recipientName}
         meta={
           <InvoiceStatus
@@ -331,7 +332,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
             ? [{ label: recipientName, href: recipientHref }]
             : []),
           ...(project ? [{ label: project.name, href: `/projects/${project.id}` }] : []),
-          { label: (invoice.full_number as string | null) ?? 'Borrador' },
+          { label: invoiceTitle ?? (invoice.full_number as string | null) ?? 'Borrador' },
         ]}
         actions={
           <InvoiceActions
