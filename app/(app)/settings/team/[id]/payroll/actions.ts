@@ -6,7 +6,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
-import { requireRole } from '@/lib/auth'
+import { requireRole, requireUser } from '@/lib/auth'
 import {
   isPayrollPdf,
   PAYROLL_BUCKET,
@@ -69,17 +69,36 @@ export async function savePayrollTerms(member: string, data: FormData) {
   finish(member, error ? 'error' : 'saved')
 }
 
-export async function savePayrollIban(member: string, data: FormData) {
-  const { db, user } = await context(member)
+async function writePayrollIban(
+  db: Awaited<ReturnType<typeof createServerClient>>,
+  member: string,
+  actor: string,
+  data: FormData,
+): Promise<'saved' | 'invalid' | 'error'> {
   const result = PayrollIban.safeParse(data.get('iban'))
-  if (!result.success) return finish(member, 'invalid')
+  if (!result.success) return 'invalid'
   const { error } = await db.from('payroll_bank_accounts').upsert({
     member_id: member,
     iban: result.data,
-    changed_by: user.id,
+    changed_by: actor,
     updated_at: new Date().toISOString(),
   })
-  finish(member, error ? 'error' : 'saved')
+  return error ? 'error' : 'saved'
+}
+
+export async function savePayrollIban(member: string, data: FormData) {
+  const { db, user } = await context(member)
+  finish(member, await writePayrollIban(db, member, user.id, data))
+}
+
+export async function saveOwnPayrollIban(data: FormData) {
+  const user = await requireUser()
+  const db = await createServerClient()
+  // Never accept a member ID from the personal form.
+  const result = await writePayrollIban(db, user.id, user.id, data)
+  revalidatePath('/settings/profile/payroll')
+  revalidatePath(`/settings/team/${user.id}/payroll`)
+  redirect(`/settings/profile/payroll?result=${result}` as never)
 }
 
 export async function publishPayroll(member: string, data: FormData) {

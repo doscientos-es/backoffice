@@ -32,6 +32,12 @@ try {
     insert into public.team_members values ('${admin}','owner',null),('${worker}','member',null),('${other}','member',null);
   `)
   await db.exec(migration)
+  await db.exec(
+    await readFile(
+      new URL('../migrations/20261222002005_payroll_bank_self_service.sql', import.meta.url),
+      'utf8',
+    ),
+  )
   const login = async (id, aal = 'aal2') =>
     db.exec(`reset role; set app.uid='${id}'; set app.aal='${aal}'; set role authenticated`)
   await login(admin)
@@ -72,6 +78,47 @@ try {
     db.exec(
       `insert into public.payroll_terms(member_id,effective_month,gross_monthly,changed_by) values ('${worker}','2028-01-01',9999,'${worker}')`,
     ),
+  )
+  // Self-service is limited to the caller's own account and records the real actor.
+  const bank = (member, iban, actor) =>
+    db.query(
+      'insert into public.payroll_bank_accounts(member_id,iban,changed_by) values ($1,$2,$3) on conflict (member_id) do update set iban=excluded.iban,changed_by=excluded.changed_by returning iban',
+      [member, iban, actor],
+    )
+  const iban1 = 'ES9121000418450200051332'
+  const iban2 = 'GB82WEST12345698765432'
+  assert.equal((await bank(worker, iban1, worker)).rows[0].iban, iban1)
+  assert.equal((await bank(worker, iban2, worker)).rows[0].iban, iban2)
+  await assert.rejects(bank(other, iban1, worker))
+  await assert.rejects(bank(worker, iban1, admin))
+  await assert.rejects(
+    db.query('update public.payroll_bank_accounts set member_id=$1 where member_id=$2', [
+      other,
+      worker,
+    ]),
+  )
+  await login(other)
+  assert.deepEqual((await db.query('select iban from public.payroll_bank_accounts')).rows, [])
+  assert.equal(
+    (
+      await db.query(
+        'update public.payroll_bank_accounts set iban=$1 where member_id=$2 returning iban',
+        [iban1, worker],
+      )
+    ).rows.length,
+    0,
+  )
+  await login(admin, 'aal1')
+  await assert.rejects(bank(worker, iban1, admin))
+  await login(admin)
+  assert.equal((await bank(worker, iban1, admin)).rows[0].iban, iban1)
+  assert.equal(
+    (
+      await db.query('select changed_by from public.payroll_bank_accounts where member_id=$1', [
+        worker,
+      ])
+    ).rows[0].changed_by,
+    admin,
   )
   await login(other)
   assert.equal((await db.query('select * from public.payroll_documents')).rows.length, 0)
