@@ -220,7 +220,7 @@ async function extractPdfVisually(
       ],
       schema: ExpenseInvoiceSuggestionSchema,
       temperature: 0,
-      maxOutputTokens: 400,
+      maxOutputTokens: 1000,
     })
 
     const warning = !hasInvoiceData(suggestion)
@@ -287,7 +287,7 @@ export async function extractExpenseInvoice(
         schema: ExpenseInvoiceSuggestionSchema,
         temperature: 0,
         // Keep the response deliberately small: only the fields in the schema are needed.
-        maxOutputTokens: 400,
+        maxOutputTokens: 1000,
       })
       return { suggestion: ai, source: 'ai', warning: null, sizeBytes }
     } catch {
@@ -352,7 +352,7 @@ export async function extractExpenseInvoice(
       user: `Texto de la factura:\n${text}`,
       schema: ExpenseInvoiceSuggestionSchema,
       temperature: 0,
-      maxOutputTokens: 400,
+      maxOutputTokens: 1000,
     })
 
     const suggestion = mergeSuggestion(rules, ai)
