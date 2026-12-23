@@ -1,3 +1,5 @@
+import { deductibleExpenseVat } from './expense-tax'
+
 /** Management reporting only. Amounts in EUR; no fiscal or banking mutations. */
 export type InvoiceRecord = {
   id: string
@@ -124,8 +126,11 @@ export function calculateFinancialHealth(input: {
   const revenue = sum(recognized, (row) => cents(row.subtotal))
   const expenseCost = (row: ExpenseRecord) =>
     cents(row.total) -
-    Math.round(
-      ((cents(row.total) - cents(row.subtotal)) * (row.vat_deductible_percent ?? 100)) / 100,
+    cents(
+      deductibleExpenseVat(
+        (cents(row.total) - cents(row.subtotal)) / 100,
+        row.vat_deductible_percent ?? 100,
+      ),
     )
   const operatingCosts = sum(
     costs.filter((row) => !['taxes', 'hardware', 'other'].includes(row.category)),

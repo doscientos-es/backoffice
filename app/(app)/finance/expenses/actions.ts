@@ -6,7 +6,6 @@ import { redirect } from 'next/navigation'
 import { defineAction } from '@/lib/actions/define-action'
 import { requirePermission } from '@/lib/auth'
 import { VersionConflictError } from '@/lib/concurrency/version-conflict'
-import { computeExpenseTotals } from '@/lib/finance'
 import { expenseTaxTotals } from '@/lib/finance/expense-tax'
 import {
   getExpenseDetail,
@@ -44,9 +43,8 @@ export async function loadExpenseEditor(id: string) {
  * the monetary totals from subtotal + tax_rate. Shared by create and update.
  */
 function buildExpenseDbPayload(input: ExpenseInputType) {
-  const { subtotal, taxAmount, total } = input.tax_breakdown
-    ? expenseTaxTotals(input.tax_breakdown, input.vat_deductible_percent)
-    : computeExpenseTotals(input.subtotal, input.tax_rate)
+  const lines = input.tax_breakdown ?? [{ base: input.subtotal, rate: input.tax_rate }]
+  const { subtotal, taxAmount, total } = expenseTaxTotals(lines, input.vat_deductible_percent)
   return {
     vendor: input.vendor,
     description: input.description ?? null,
@@ -58,12 +56,8 @@ function buildExpenseDbPayload(input: ExpenseInputType) {
     paid_at: input.paid_at ?? null,
     currency: input.currency,
     subtotal,
-    tax_rate: input.tax_breakdown
-      ? input.tax_breakdown.length === 1
-        ? input.tax_breakdown[0]!.rate
-        : 0
-      : input.tax_rate,
-    tax_breakdown: input.tax_breakdown,
+    tax_rate: lines.length === 1 ? lines[0]!.rate : 0,
+    tax_breakdown: lines,
     vat_deductible_percent: input.vat_deductible_percent,
     tax_amount: taxAmount,
     total,

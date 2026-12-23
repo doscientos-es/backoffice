@@ -1,5 +1,7 @@
 import type { QuarterlyPeriod } from '@/lib/exports/quarterly-invoices'
 
+import { deductibleExpenseVat } from './expense-tax'
+
 export type VatRow = {
   tax_amount: number | string | null
   currency: string | null
@@ -40,8 +42,10 @@ export function calculateQuarterlyVat(
       sum +
       (isEur(row) && hasAmount(row)
         ? Math.round(
-            (Math.round(Number(row.tax_amount) * 100) * Number(row.vat_deductible_percent ?? 100)) /
-              100,
+            deductibleExpenseVat(
+              Number(row.tax_amount),
+              Number(row.vat_deductible_percent ?? 100),
+            ) * 100,
           )
         : 0),
     0,

@@ -66,3 +66,14 @@ it('does not subtract non-deductible input VAT from the quarterly liability', ()
   )
   expect(result).toMatchObject({ supported: 25.25, nonDeductible: 20.25, paid: 5, balance: 95 })
 })
+
+it('uses the same cent rounding for fractional deductibility as expense detail', () => {
+  expect(
+    calculateQuarterlyVat(
+      firstQuarter,
+      '2028-03-31',
+      [],
+      [{ ...eur(7.5), vat_deductible_percent: 66.6 }],
+    ),
+  ).toMatchObject({ paid: 5, nonDeductible: 2.5 })
+})

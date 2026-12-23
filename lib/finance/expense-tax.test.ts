@@ -64,3 +64,12 @@ it('replaces an existing single-rate expense with extracted mixed-rate groups, w
     tax_breakdown: null,
   })
 })
+
+it('keeps a single tax line with exactly rounded VAT after OCR', () => {
+  const resolved = resolveExpenseTaxSuggestion(
+    { subtotal: 0, tax_rate: 21 },
+    { subtotal: 21.5, tax_rate: 21, total: 26.02 },
+  )
+  expect(resolved.tax_breakdown).toEqual([{ base: 21.5, rate: 21 }])
+  expect(expenseTaxTotals(resolved.tax_breakdown!)).toMatchObject({ total: 26.02, taxAmount: 4.52 })
+})
