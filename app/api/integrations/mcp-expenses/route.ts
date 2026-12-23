@@ -75,7 +75,7 @@ const actionSchema = z.discriminatedUnion('action', [
 ])
 
 const expenseColumns =
-  'id,version,vendor,vendor_nif,description,invoice_reference,category,status,recurrence,expense_date,due_date,paid_at,subtotal,tax_rate,tax_amount,total,currency,project_id,payment_source,paid_by_member_id,notes'
+  'id,version,vendor,vendor_nif,description,invoice_reference,category,status,recurrence,expense_date,due_date,paid_at,subtotal,tax_rate,tax_amount,tax_breakdown,vat_deductible_percent,total,currency,project_id,payment_source,paid_by_member_id,notes'
 const urlFor = (id: string) => `https://app.doscientos.es/finance/expenses/${id}`
 const respond = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -222,7 +222,7 @@ export async function POST(request: Request) {
         return failed('Indica qué campos quieres cambiar.', 400)
       const current = await db
         .from('expenses')
-        .select('subtotal,tax_rate,payment_source,paid_by_member_id')
+        .select('subtotal,tax_rate,tax_breakdown,payment_source,paid_by_member_id')
         .eq('id', input.expenseId)
         .eq('version', input.expectedVersion)
         .is('deleted_at', null)
@@ -231,6 +231,11 @@ export async function POST(request: Request) {
       if (!current.data)
         return failed('Vuelve a consultar el gasto para obtener su versión actual.', 409)
       const patch = input.fields
+      if (
+        current.data.tax_breakdown &&
+        (patch.subtotal !== undefined || patch.tax_rate !== undefined)
+      )
+        return failed('Edita el desglose de IVA desde el backoffice.', 422)
       const merged = { ...current.data, ...patch }
       if (!validatePayer(merged)) return missingPayer(db)
       if (patch.payment_source === 'company') patch.paid_by_member_id = null

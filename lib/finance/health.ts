@@ -15,6 +15,7 @@ export type InvoiceRecord = {
   billing_source: string | null
 }
 export type ExpenseRecord = {
+  vat_deductible_percent?: number | null
   category: string
   status: string
   subtotal: number
@@ -121,17 +122,22 @@ export function calculateFinancialHealth(input: {
   const recognized = invoices.filter((row) => issued(row) && inRange(row.issue_date, from, to))
   const costs = expenses.filter((row) => inRange(row.expense_date, from, to))
   const revenue = sum(recognized, (row) => cents(row.subtotal))
+  const expenseCost = (row: ExpenseRecord) =>
+    cents(row.total) -
+    Math.round(
+      ((cents(row.total) - cents(row.subtotal)) * (row.vat_deductible_percent ?? 100)) / 100,
+    )
   const operatingCosts = sum(
     costs.filter((row) => !['taxes', 'hardware', 'other'].includes(row.category)),
-    (row) => cents(row.subtotal),
+    expenseCost,
   )
   const unclassified = costs.filter((row) => ['taxes', 'hardware', 'other'].includes(row.category))
   const salary = sum(
     costs.filter((row) => row.category === 'salary'),
-    (row) => cents(row.subtotal),
+    expenseCost,
   )
   const result = revenue - operatingCosts
-  const expenseNet = sum(costs, (row) => cents(row.subtotal))
+  const expenseNet = sum(costs, expenseCost)
   const month = today.slice(0, 7)
   const quarter = shiftMonth(month, -((Number(month.slice(5)) - 1) % 3))
   const payrollByMonth = new Map((input.payrollMonths ?? []).map((row) => [row.month, row]))
@@ -328,7 +334,7 @@ export function calculateFinancialHealth(input: {
     historicalOperatingExpenses.map((row) => row.expense_date.slice(0, 7)),
   ).size
   const averageOverhead =
-    overheadMonths === 3 ? sum(historicalOperatingExpenses, (row) => cents(row.subtotal)) / 3 : null
+    overheadMonths === 3 ? sum(historicalOperatingExpenses, expenseCost) / 3 : null
   // Historical non-payroll overhead includes collaborators; only specifically
   // linked employee payroll is removed before adding the current salary plan.
   const historicalPayroll = sum(historical, (key) =>
@@ -409,7 +415,7 @@ export function calculateFinancialHealth(input: {
       recordedExpensesNet: euros(expenseNet),
       operatingExpensesNet: euros(operatingCosts),
       salaryExpenseNet: euros(salary),
-      excludedUnclassifiedNet: euros(sum(unclassified, (row) => cents(row.subtotal))),
+      excludedUnclassifiedNet: euros(sum(unclassified, expenseCost)),
       unclassifiedCount: unclassified.length,
       recordedBalanceNet: euros(revenue - expenseNet),
       operatingProxy: euros(result),

@@ -7,6 +7,7 @@ import {
   EXPENSE_RECURRENCES,
   EXPENSE_STATUSES,
 } from '@/lib/finance'
+import { ExpenseTaxBreakdown } from '@/lib/finance/expense-tax'
 
 import { emptyToUndef, optionalDate, optionalUuid, uuidIdInput } from './common'
 
@@ -49,6 +50,18 @@ const ExpenseBase = z.object({
   currency: z.string().min(3).max(3).default(EXPENSE_FORM_DEFAULTS.currency),
   subtotal: z.coerce.number().min(0, 'El importe debe ser ≥ 0'),
   tax_rate: z.coerce.number().min(0).max(100).default(EXPENSE_FORM_DEFAULTS.tax_rate),
+  tax_breakdown: z
+    .preprocess((value) => {
+      if (value === '' || value == null) return null
+      if (typeof value !== 'string') return value
+      try {
+        return JSON.parse(value)
+      } catch {
+        return value
+      }
+    }, ExpenseTaxBreakdown.nullable())
+    .default(null),
+  vat_deductible_percent: z.coerce.number().min(0).max(100).default(100),
   vendor_nif: z.string().max(20).optional().or(emptyToUndef),
   invoice_reference: z.string().max(80).optional().or(emptyToUndef),
   project_id: z.string().uuid().optional().or(emptyToUndef),

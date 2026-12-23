@@ -56,7 +56,7 @@ export async function getFinancialHealth(
         db
           .from('expenses')
           .select(
-            'category,status,subtotal,total,currency,expense_date,due_date,paid_at,project_id,payment_source',
+            'category,status,subtotal,total,vat_deductible_percent,currency,expense_date,due_date,paid_at,project_id,payment_source',
             { count: 'exact' },
           )
           .is('deleted_at', null)

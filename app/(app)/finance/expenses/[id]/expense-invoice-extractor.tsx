@@ -49,6 +49,8 @@ type Props = {
     currency: string
     subtotal: number
     tax_rate: number
+    tax_breakdown?: import('@/lib/finance/expense-tax').ExpenseTaxLine[] | null
+    vat_deductible_percent?: number
     vendor_nif: string
     invoice_reference: string
     project_id: string
@@ -125,8 +127,12 @@ export function ExpenseInvoiceExtractor({ expense, attachments }: Props) {
         description: suggestion.description ?? expense.description ?? '',
         expense_date: suggestion.expense_date ?? expense.expense_date,
         due_date: suggestion.due_date ?? expense.due_date ?? '',
-        subtotal: suggestion.subtotal ?? expense.subtotal,
-        tax_rate: suggestion.tax_rate ?? expense.tax_rate,
+        subtotal: expense.tax_breakdown
+          ? expense.subtotal
+          : (suggestion.subtotal ?? expense.subtotal),
+        tax_rate: expense.tax_breakdown
+          ? expense.tax_rate
+          : (suggestion.tax_rate ?? expense.tax_rate),
         vendor_nif: suggestion.vendor_nif ?? expense.vendor_nif ?? '',
         invoice_reference: suggestion.invoice_reference ?? expense.invoice_reference ?? '',
       })

@@ -106,11 +106,34 @@ describe('ExpenseFormFields — totals preview', () => {
     expect(summary.textContent).toContain('21,00')
     expect(summary.textContent).toContain('121,00')
 
-    fireEvent.change(screen.getByDisplayValue('100'), { target: { value: '250' } })
+    fireEvent.change(screen.getByLabelText(/Subtotal \(sin IVA\)/), { target: { value: '250' } })
     fireEvent.change(screen.getByDisplayValue('21'), { target: { value: '10' } })
 
     expect(summary.textContent).toContain('250,00')
     expect(summary.textContent).toContain('25,00')
     expect(summary.textContent).toContain('275,00')
   })
+})
+
+it('preserves mixed tax groups and a non-deductible expense in the submitted form', () => {
+  const form = renderInForm(
+    <ExpenseFormFields
+      defaults={{
+        tax_breakdown: [
+          { base: 100, rate: 10 },
+          { base: 25, rate: 21 },
+        ],
+        vat_deductible_percent: 0,
+      }}
+    />,
+  )
+  const data = new FormData(form)
+  expect(JSON.parse(String(data.get('tax_breakdown')))).toEqual([
+    { base: 100, rate: 10 },
+    { base: 25, rate: 21 },
+  ])
+  expect(data.get('vat_deductible_percent')).toBe('0')
+  expect(screen.getByRole('status', { name: 'Resumen de importes' }).textContent).toContain(
+    '140,25',
+  )
 })

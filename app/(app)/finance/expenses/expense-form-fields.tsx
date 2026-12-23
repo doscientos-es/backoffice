@@ -1,5 +1,5 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import { DateField } from '@/components/ui/date-field'
 import { EntityCombobox } from '@/components/ui/entity-combobox'
@@ -17,8 +17,8 @@ import {
   EXPENSE_RECURRENCES,
   EXPENSE_STATUS_LABELS,
   EXPENSE_STATUSES,
-  computeExpenseTotals,
 } from '@/lib/finance'
+import { expenseTaxTotals, type ExpenseTaxLine } from '@/lib/finance/expense-tax'
 import { formatEUR } from '@/lib/utils'
 
 export type VendorSuggestion = {
@@ -40,6 +40,8 @@ export type ExpenseFormDefaults = {
   currency?: string
   subtotal?: number | string
   tax_rate?: number | string
+  tax_breakdown?: ExpenseTaxLine[] | null
+  vat_deductible_percent?: number | string
   vendor_nif?: string | null
   invoice_reference?: string | null
   project_id?: string | null
@@ -83,12 +85,25 @@ export function ExpenseFormFields({
   const [projectId, setProjectId] = useState(d.project_id ?? '')
   const [autofilled, setAutofilled] = useState(false)
   const [subtotal, setSubtotal] = useState(
-    () => Number(d.subtotal ?? EXPENSE_FORM_DEFAULTS.subtotal) || 0,
+    () => Number(d.tax_breakdown?.[0]?.base ?? d.subtotal ?? EXPENSE_FORM_DEFAULTS.subtotal) || 0,
   )
   const [taxRate, setTaxRate] = useState(
-    () => Number(d.tax_rate ?? EXPENSE_FORM_DEFAULTS.tax_rate) || 0,
+    () => Number(d.tax_breakdown?.[0]?.rate ?? d.tax_rate ?? EXPENSE_FORM_DEFAULTS.tax_rate) || 0,
   )
-  const totals = computeExpenseTotals(subtotal, taxRate)
+  const [extraTaxes, setExtraTaxes] = useState(() =>
+    (d.tax_breakdown?.slice(1) ?? []).map((line, id) => ({ ...line, id })),
+  )
+  const nextTaxId = useRef(extraTaxes.length)
+  const [deductible, setDeductible] = useState(() => Number(d.vat_deductible_percent ?? 100))
+  const lines = [
+    { base: subtotal, rate: taxRate },
+    ...extraTaxes.map(({ base, rate }) => ({ base, rate })),
+  ]
+  const totals = expenseTaxTotals(lines, deductible)
+  const changeExtra = (id: number, patch: Partial<ExpenseTaxLine>) => {
+    setExtraTaxes((old) => old.map((line) => (line.id === id ? { ...line, ...patch } : line)))
+    onProjectIdChange?.()
+  }
 
   // Lookup of known vendors (case-insensitive) and the list of distinct NIFs
   // for the native <datalist> autocomplete.
@@ -166,7 +181,9 @@ export function ExpenseFormFields({
           label="Proveedor"
           htmlFor={`${idPrefix}-vendor`}
           required
-          description={autofilled ? 'NIF y categoría rellenados desde un gasto anterior' : undefined}
+          description={
+            autofilled ? 'NIF y categoría rellenados desde un gasto anterior' : undefined
+          }
         >
           <Input
             id={`${idPrefix}-vendor`}
@@ -195,7 +212,11 @@ export function ExpenseFormFields({
             defaultValue={d.expense_date ?? new Date().toISOString().slice(0, 10)}
           />
         </FormRow>
-        <FormRow label="Subtotal (sin IVA)" htmlFor={`${idPrefix}-subtotal`} required>
+        <FormRow
+          label={extraTaxes.length ? 'Base imponible (primer tipo)' : 'Subtotal (sin IVA)'}
+          htmlFor={`${idPrefix}-subtotal`}
+          required
+        >
           <Input
             id={`${idPrefix}-subtotal`}
             name="subtotal"
@@ -204,7 +225,7 @@ export function ExpenseFormFields({
             min="0"
             required
             inputMode="decimal"
-            defaultValue={(d.subtotal ?? EXPENSE_FORM_DEFAULTS.subtotal).toString()}
+            defaultValue={subtotal.toString()}
             onChange={(e) => setSubtotal(Number(e.target.value) || 0)}
           />
         </FormRow>
@@ -253,7 +274,11 @@ export function ExpenseFormFields({
 
       {/* ── Defaults (optional, with sensible values) ── */}
       <div className="mt-2 grid gap-5 sm:grid-cols-3">
-        <FormRow label="Categoría" htmlFor={`${idPrefix}-category`} description="Por defecto: Servicio">
+        <FormRow
+          label="Categoría"
+          htmlFor={`${idPrefix}-category`}
+          description="Por defecto: Servicio"
+        >
           <Select
             id={`${idPrefix}-category`}
             name="category"
@@ -289,12 +314,85 @@ export function ExpenseFormFields({
             min="0"
             max="100"
             inputMode="decimal"
-            defaultValue={(d.tax_rate ?? EXPENSE_FORM_DEFAULTS.tax_rate).toString()}
+            defaultValue={taxRate.toString()}
             onChange={(e) => setTaxRate(Number(e.target.value) || 0)}
           />
         </FormRow>
       </div>
 
+      <div className="space-y-3">
+        <input
+          type="hidden"
+          name="tax_breakdown"
+          value={extraTaxes.length ? JSON.stringify(lines) : ''}
+        />
+        {extraTaxes.map((line) => (
+          <div key={line.id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-3">
+            <FormRow label="Base imponible" htmlFor={`${idPrefix}-base-${line.id}`}>
+              <Input
+                id={`${idPrefix}-base-${line.id}`}
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                value={line.base}
+                onChange={(e) => changeExtra(line.id, { base: Number(e.target.value) || 0 })}
+              />
+            </FormRow>
+            <FormRow label="IVA %" htmlFor={`${idPrefix}-rate-${line.id}`}>
+              <Input
+                id={`${idPrefix}-rate-${line.id}`}
+                type="number"
+                step="0.01"
+                min="0"
+                max="100"
+                required
+                value={line.rate}
+                onChange={(e) => changeExtra(line.id, { rate: Number(e.target.value) || 0 })}
+              />
+            </FormRow>
+            <button
+              type="button"
+              className="h-9 text-sm text-destructive"
+              onClick={() => {
+                setExtraTaxes((old) => old.filter((item) => item.id !== line.id))
+                onProjectIdChange?.()
+              }}
+            >
+              Quitar
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="text-sm font-medium text-primary"
+          disabled={extraTaxes.length >= 19}
+          onClick={() => {
+            const id = nextTaxId.current++
+            setExtraTaxes((old) => [...old, { base: 0, rate: 10, id }])
+            onProjectIdChange?.()
+          }}
+        >
+          + Añadir tipo de IVA
+        </button>
+        <FormRow
+          label="IVA deducible (%)"
+          htmlFor={`${idPrefix}-deductible`}
+          description="0 % si no es deducible; el gasto y su pago se registran igualmente."
+        >
+          <Input
+            id={`${idPrefix}-deductible`}
+            name="vat_deductible_percent"
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            required
+            value={deductible}
+            onChange={(e) => setDeductible(Number(e.target.value) || 0)}
+          />
+        </FormRow>
+      </div>
       <div
         role="status"
         aria-label="Resumen de importes"
@@ -306,9 +404,17 @@ export function ExpenseFormFields({
           <span>{formatEUR(totals.subtotal)}</span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">IVA ({taxRate} %)</span>
+          <span className="text-muted-foreground">
+            {extraTaxes.length ? 'IVA soportado (varios tipos)' : `IVA (${taxRate} %)`}
+          </span>
           <span>{formatEUR(totals.taxAmount)}</span>
         </div>
+        {deductible !== 100 && (
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">IVA deducible</span>
+            <span>{formatEUR(totals.deductibleTax)}</span>
+          </div>
+        )}
         <div className="mt-2 flex items-center justify-between border-t border-border pt-2 font-semibold">
           <span>Total</span>
           <span>{formatEUR(totals.total)}</span>

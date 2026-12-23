@@ -11,6 +11,7 @@ import {
   parseStringParam,
 } from '@/lib/utils/search-params'
 
+import { parseExpenseTaxBreakdown } from './expense-tax'
 import {
   buildMonthlySeries,
   EXPENSE_CATEGORIES,
@@ -459,6 +460,8 @@ export async function getExpenseDetail(id: string): Promise<ExpenseDetailResult 
       subtotal: Number(expense.subtotal ?? 0),
       tax_rate: Number(expense.tax_rate ?? 0),
       tax_amount: Number(expense.tax_amount ?? 0),
+      tax_breakdown: parseExpenseTaxBreakdown(expense.tax_breakdown),
+      vat_deductible_percent: Number(expense.vat_deductible_percent ?? 100),
       total: Number(expense.total ?? 0),
       vendor_nif: (expense.vendor_nif as string | null) ?? null,
       invoice_reference: (expense.invoice_reference as string | null) ?? null,

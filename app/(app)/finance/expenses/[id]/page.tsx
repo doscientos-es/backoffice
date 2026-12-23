@@ -82,6 +82,8 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
                   currency: expense.currency,
                   subtotal: expense.subtotal,
                   tax_rate: expense.tax_rate,
+                  tax_breakdown: expense.tax_breakdown,
+                  vat_deductible_percent: expense.vat_deductible_percent,
                   vendor_nif: expense.vendor_nif,
                   invoice_reference: expense.invoice_reference,
                   project_id: expense.project_id,
@@ -126,8 +128,17 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
               </DetailRow>
               <DetailRow label="IVA">
                 <span className="tabular-nums">
-                  {expense.tax_rate}% · {formatEUR(expense.tax_amount)}
+                  {expense.tax_breakdown
+                    ? expense.tax_breakdown
+                        .map((line) => `${line.rate}%: ${formatEUR(line.base)} de base`)
+                        .join(' · ')
+                    : `${expense.tax_rate}%`}{' '}
+                  · {formatEUR(expense.tax_amount)}
                 </span>
+              </DetailRow>
+              <DetailRow label="IVA deducible">
+                {formatEUR(Math.round(expense.tax_amount * expense.vat_deductible_percent) / 100)} (
+                {expense.vat_deductible_percent} %)
               </DetailRow>
               <DetailRow label="Total">
                 <span className="font-semibold tabular-nums">{formatEUR(expense.total)}</span>
@@ -180,6 +191,8 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
               currency: expense.currency,
               subtotal: expense.subtotal,
               tax_rate: expense.tax_rate,
+              tax_breakdown: expense.tax_breakdown,
+              vat_deductible_percent: expense.vat_deductible_percent,
               vendor_nif: expense.vendor_nif ?? '',
               invoice_reference: expense.invoice_reference ?? '',
               project_id: expense.project_id ?? '',

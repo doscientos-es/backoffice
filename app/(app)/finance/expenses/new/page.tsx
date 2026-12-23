@@ -40,6 +40,8 @@ export default async function NewExpensePage({
         currency: sourceExpense.expense.currency,
         subtotal: sourceExpense.expense.subtotal,
         tax_rate: sourceExpense.expense.tax_rate,
+        tax_breakdown: sourceExpense.expense.tax_breakdown,
+        vat_deductible_percent: sourceExpense.expense.vat_deductible_percent,
         vendor_nif: sourceExpense.expense.vendor_nif,
         invoice_reference: null, // don't copy invoice ref
         project_id: sourceExpense.expense.project_id,

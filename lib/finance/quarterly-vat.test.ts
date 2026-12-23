@@ -53,3 +53,16 @@ describe('quarterly VAT forecast', () => {
     )
   })
 })
+
+it('does not subtract non-deductible input VAT from the quarterly liability', () => {
+  const result = calculateQuarterlyVat(
+    firstQuarter,
+    '2028-03-31',
+    [eur(100)],
+    [
+      { ...eur(15.25), vat_deductible_percent: 0 },
+      { ...eur(10), vat_deductible_percent: 50 },
+    ],
+  )
+  expect(result).toMatchObject({ supported: 25.25, nonDeductible: 20.25, paid: 5, balance: 95 })
+})
