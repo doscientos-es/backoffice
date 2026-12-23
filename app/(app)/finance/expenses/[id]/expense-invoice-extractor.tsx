@@ -123,7 +123,7 @@ export function ExpenseInvoiceExtractor({ expense, attachments }: Props) {
     if (!suggestion || pending) return
     startTransition(async () => {
       setError(null)
-      let monetaryFields
+      let monetaryFields: ReturnType<typeof resolveExpenseTaxSuggestion>
       try {
         monetaryFields = resolveExpenseTaxSuggestion(expense, suggestion)
       } catch (error) {
