@@ -106,8 +106,8 @@ describe('ExpenseFormFields — totals preview', () => {
     expect(summary.textContent).toContain('21,00')
     expect(summary.textContent).toContain('121,00')
 
-    fireEvent.change(screen.getByLabelText(/Subtotal \(sin IVA\)/), { target: { value: '250' } })
-    fireEvent.change(screen.getByDisplayValue('21'), { target: { value: '10' } })
+    fireEvent.change(screen.getByLabelText(/Base imponible/), { target: { value: '250' } })
+    fireEvent.change(screen.getByLabelText('IVA %'), { target: { value: '10' } })
 
     expect(summary.textContent).toContain('250,00')
     expect(summary.textContent).toContain('25,00')

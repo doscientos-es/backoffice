@@ -314,7 +314,10 @@ export function ExpenseInvoiceUpload({ onAttached, onExtracted, onPendingChange 
               )}
               {suggestion.tax_breakdown?.map((line, i) => (
                 <div key={i} className="flex justify-between">
-                  <span className="text-muted-foreground">Base al {line.rate} %</span>
+                  <span className="text-muted-foreground">
+                    {line.description ? `${line.description} · ` : 'Base al '}
+                    {line.rate} %
+                  </span>
                   <span>{line.base} €</span>
                 </div>
               ))}

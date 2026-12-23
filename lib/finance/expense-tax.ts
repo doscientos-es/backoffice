@@ -12,6 +12,7 @@ const decimal = z
 export const ExpenseTaxBreakdown = z
   .array(
     z.object({
+      description: z.string().trim().max(400).optional(),
       base: decimal.refine((value) => value <= 9_999_999_999.99),
       rate: decimal.refine((value) => value <= 100),
     }),
@@ -80,6 +81,6 @@ export function resolveExpenseTaxSuggestion(
   return {
     subtotal: totals.subtotal,
     tax_rate: lines.length === 1 ? lines[0]!.rate : 0,
-    tax_breakdown: lines.length > 1 ? lines : null,
+    tax_breakdown: lines,
   }
 }

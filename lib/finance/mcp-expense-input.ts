@@ -7,6 +7,8 @@ import {
   ExpenseStatus,
 } from '@/lib/schemas/expense'
 
+import { ExpenseTaxBreakdown } from './expense-tax'
+
 export const cents = z
   .number()
   .min(0)
@@ -23,6 +25,8 @@ export const ExpenseFields = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
   subtotal: cents.refine((value) => value <= 9_999_999_999.99),
   tax_rate: cents.refine((value) => value <= 100),
+  tax_breakdown: ExpenseTaxBreakdown,
+  vat_deductible_percent: cents.refine((value) => value <= 100),
   category: ExpenseCategory,
   status: ExpenseStatus,
   recurrence: ExpenseRecurrence,
@@ -45,9 +49,10 @@ export const CompleteInvoiceFields = ImportExpenseFields.required({
   vendor: true,
   expense_date: true,
   currency: true,
-  subtotal: true,
-  tax_rate: true,
-})
+}).refine(
+  (fields) =>
+    !!fields.tax_breakdown || (fields.subtotal !== undefined && fields.tax_rate !== undefined),
+)
 
 export const requiredInvoiceFields = [
   'vendor',
@@ -56,3 +61,11 @@ export const requiredInvoiceFields = [
   'subtotal',
   'tax_rate',
 ] as const
+
+export function missingInvoiceFields(fields: Record<string, unknown>) {
+  return requiredInvoiceFields.filter(
+    (field) =>
+      fields[field] === undefined &&
+      !(fields.tax_breakdown && (field === 'subtotal' || field === 'tax_rate')),
+  )
+}

@@ -131,7 +131,10 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
                 <span className="tabular-nums">
                   {expense.tax_breakdown
                     ? expense.tax_breakdown
-                        .map((line) => `${line.rate}%: ${formatEUR(line.base)} de base`)
+                        .map(
+                          (line) =>
+                            `${line.description ? line.description + ' · ' : ''}${line.rate}%: ${formatEUR(line.base)} de base`,
+                        )
                         .join(' · ')
                     : `${expense.tax_rate}%`}{' '}
                   · {formatEUR(expense.tax_amount)}

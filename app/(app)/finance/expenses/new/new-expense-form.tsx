@@ -77,7 +77,7 @@ export function NewExpenseForm({ projects, teamMembers, defaults, vendorSuggesti
     if (suggestion.tax_breakdown?.length) merged.tax_breakdown = suggestion.tax_breakdown
     else if (suggestion.tax_rate !== null && suggestion.subtotal !== null) {
       merged.tax_rate = String(suggestion.tax_rate)
-      merged.tax_breakdown = null
+      merged.tax_breakdown = [{ base: suggestion.subtotal, rate: suggestion.tax_rate }]
     }
     if (suggestion.vendor_nif) merged.vendor_nif = suggestion.vendor_nif
     if (suggestion.invoice_reference) merged.invoice_reference = suggestion.invoice_reference
