@@ -14,6 +14,7 @@ import {
   EXPENSE_PAYMENT_SOURCE_LABELS,
   EXPENSE_RECURRENCE_LABELS,
 } from '@/lib/finance'
+import { deductibleExpenseVat } from '@/lib/finance/expense-tax'
 import { getExpenseDetail, getExpenseTeamMembers } from '@/lib/finance/queries'
 import { EXPENSE_STATUS } from '@/lib/status'
 import { createServerClient } from '@/lib/supabase/server'
@@ -137,8 +138,10 @@ export default async function ExpenseDetailPage({ params }: { params: Promise<{ 
                 </span>
               </DetailRow>
               <DetailRow label="IVA deducible">
-                {formatEUR(Math.round(expense.tax_amount * expense.vat_deductible_percent) / 100)} (
-                {expense.vat_deductible_percent} %)
+                {formatEUR(
+                  deductibleExpenseVat(expense.tax_amount, expense.vat_deductible_percent),
+                )}{' '}
+                ({expense.vat_deductible_percent} %)
               </DetailRow>
               <DetailRow label="Total">
                 <span className="font-semibold tabular-nums">{formatEUR(expense.total)}</span>

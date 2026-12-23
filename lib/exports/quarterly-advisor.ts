@@ -1,4 +1,4 @@
-import { parseExpenseTaxBreakdown } from '@/lib/finance/expense-tax'
+import { deductibleExpenseVat, parseExpenseTaxBreakdown } from '@/lib/finance/expense-tax'
 import { createServerClient } from '@/lib/supabase/server'
 
 import { createXlsx, csvWithBom, type QuarterlyPeriod, type XlsxCell } from './quarterly-invoices'
@@ -53,7 +53,10 @@ type QuarterlyExpense = {
 }
 
 function deductibleVat(expense: QuarterlyExpense) {
-  return Math.round(Number(expense.tax_amount ?? 0) * (expense.vat_deductible_percent ?? 100)) / 100
+  return deductibleExpenseVat(
+    Number(expense.tax_amount ?? 0),
+    expense.vat_deductible_percent ?? 100,
+  )
 }
 
 function formatTaxBreakdown(expense: QuarterlyExpense) {

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { ExpenseTaxBreakdown, expenseTaxTotals } from './expense-tax'
+import {
+  deductibleExpenseVat,
+  ExpenseTaxBreakdown,
+  expenseTaxTotals,
+  resolveExpenseTaxSuggestion,
+} from './expense-tax'
 
 describe('expense VAT breakdown', () => {
   it('records a mixed VAT invoice as one expense even when nothing is deductible', () => {
@@ -18,9 +23,44 @@ describe('expense VAT breakdown', () => {
     expect(expenseTaxTotals(lines, 100).cost).toBe(125)
     expect(expenseTaxTotals(lines, 50).deductibleTax).toBe(7.63)
   })
+  it('rounds deductible VAT from integer cents', () => {
+    expect(deductibleExpenseVat(2.01, 50)).toBe(1.01)
+  })
   it('rejects invalid breakdowns', () => {
     expect(ExpenseTaxBreakdown.safeParse([]).success).toBe(false)
     expect(ExpenseTaxBreakdown.safeParse([{ base: 1.001, rate: 21 }]).success).toBe(false)
     expect(ExpenseTaxBreakdown.safeParse([{ base: 1, rate: 101 }]).success).toBe(false)
+  })
+})
+
+it('replaces an existing single-rate expense with extracted mixed-rate groups, without reusing its old rate', () => {
+  const current = { subtotal: 100, tax_rate: 21 }
+  const groups = [
+    { base: 100, rate: 10 },
+    { base: 25, rate: 21 },
+  ]
+  expect(
+    resolveExpenseTaxSuggestion(current, {
+      subtotal: 125,
+      tax_rate: null,
+      tax_breakdown: groups,
+      total: 140.25,
+    }),
+  ).toEqual({
+    subtotal: 125,
+    tax_rate: 0,
+    tax_breakdown: groups,
+  })
+  expect(() =>
+    resolveExpenseTaxSuggestion(current, {
+      subtotal: 125,
+      tax_rate: null,
+      tax_breakdown: groups,
+      total: 151.25,
+    }),
+  ).toThrow()
+  expect(resolveExpenseTaxSuggestion(current, { subtotal: 125, tax_rate: null })).toEqual({
+    ...current,
+    tax_breakdown: null,
   })
 })
