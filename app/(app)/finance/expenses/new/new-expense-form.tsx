@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { parseExpenseTaxBreakdown } from '@/lib/finance/expense-tax'
 import type { ExpenseInvoiceSuggestion } from '@/lib/finance/invoice-extraction'
 import type { VendorSuggestion } from '@/lib/finance/types'
 import { useActionForm } from '@/lib/hooks/use-action-form'
@@ -39,6 +40,8 @@ function snapshotDefaults(form: HTMLFormElement | null): ExpenseFormDefaults {
     currency: get('currency'),
     subtotal: get('subtotal'),
     tax_rate: get('tax_rate'),
+    tax_breakdown: parseExpenseTaxBreakdown(JSON.parse(get('tax_breakdown') ?? 'null')),
+    vat_deductible_percent: get('vat_deductible_percent'),
     vendor_nif: get('vendor_nif'),
     invoice_reference: get('invoice_reference'),
     project_id: get('project_id'),
@@ -71,7 +74,11 @@ export function NewExpenseForm({ projects, teamMembers, defaults, vendorSuggesti
     if (suggestion.expense_date) merged.expense_date = suggestion.expense_date
     if (suggestion.due_date) merged.due_date = suggestion.due_date
     if (suggestion.subtotal !== null) merged.subtotal = String(suggestion.subtotal)
-    if (suggestion.tax_rate !== null) merged.tax_rate = String(suggestion.tax_rate)
+    if (suggestion.tax_breakdown?.length) merged.tax_breakdown = suggestion.tax_breakdown
+    else if (suggestion.tax_rate !== null && suggestion.subtotal !== null) {
+      merged.tax_rate = String(suggestion.tax_rate)
+      merged.tax_breakdown = [{ base: suggestion.subtotal, rate: suggestion.tax_rate }]
+    }
     if (suggestion.vendor_nif) merged.vendor_nif = suggestion.vendor_nif
     if (suggestion.invoice_reference) merged.invoice_reference = suggestion.invoice_reference
 

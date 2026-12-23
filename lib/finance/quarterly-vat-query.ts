@@ -16,7 +16,9 @@ export async function getQuarterlyVatForecast(today = madridToday()) {
       let query = supabase
         .from(table)
         .select(
-          table === 'invoices' ? 'tax_amount, currency, is_rectification' : 'tax_amount, currency',
+          table === 'invoices'
+            ? 'tax_amount, currency, is_rectification'
+            : 'tax_amount, currency, vat_deductible_percent',
         )
         .is('deleted_at', null)
         .gte(dateColumn, period.start)

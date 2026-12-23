@@ -6,7 +6,7 @@ import { z } from 'zod'
 
 import type { MemberRole } from '@/lib/auth'
 import { isGoogleEnabled, publicEnv, serverEnv } from '@/lib/env'
-import { computeExpenseTotals } from '@/lib/finance'
+import { expenseTaxTotals, parseExpenseTaxBreakdown } from '@/lib/finance/expense-tax'
 import { extractExpenseInvoice } from '@/lib/finance/invoice-extraction'
 import {
   ChatInvoiceFile,
@@ -21,7 +21,7 @@ import {
   CompleteInvoiceFields,
   ExpenseFields,
   ImportExpenseFields,
-  requiredInvoiceFields,
+  missingInvoiceFields,
 } from '@/lib/finance/mcp-expense-input'
 import { scopedLogger } from '@/lib/logger'
 import { can } from '@/lib/permissions'
@@ -75,7 +75,7 @@ const actionSchema = z.discriminatedUnion('action', [
 ])
 
 const expenseColumns =
-  'id,version,vendor,vendor_nif,description,invoice_reference,category,status,recurrence,expense_date,due_date,paid_at,subtotal,tax_rate,tax_amount,total,currency,project_id,payment_source,paid_by_member_id,notes'
+  'id,version,vendor,vendor_nif,description,invoice_reference,category,status,recurrence,expense_date,due_date,paid_at,subtotal,tax_rate,tax_amount,tax_breakdown,vat_deductible_percent,total,currency,project_id,payment_source,paid_by_member_id,notes'
 const urlFor = (id: string) => `https://app.doscientos.es/finance/expenses/${id}`
 const respond = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -222,7 +222,7 @@ export async function POST(request: Request) {
         return failed('Indica qué campos quieres cambiar.', 400)
       const current = await db
         .from('expenses')
-        .select('subtotal,tax_rate,payment_source,paid_by_member_id')
+        .select('subtotal,tax_rate,tax_breakdown,payment_source,paid_by_member_id')
         .eq('id', input.expenseId)
         .eq('version', input.expectedVersion)
         .is('deleted_at', null)
@@ -231,17 +231,29 @@ export async function POST(request: Request) {
       if (!current.data)
         return failed('Vuelve a consultar el gasto para obtener su versión actual.', 409)
       const patch = input.fields
+      if (
+        (parseExpenseTaxBreakdown(current.data.tax_breakdown)?.length ?? 0) > 1 &&
+        !patch.tax_breakdown &&
+        (patch.subtotal !== undefined || patch.tax_rate !== undefined)
+      )
+        return failed('Envía todas las partidas en tax_breakdown para cambiar los importes.', 422)
       const merged = { ...current.data, ...patch }
       if (!validatePayer(merged)) return missingPayer(db)
       if (patch.payment_source === 'company') patch.paid_by_member_id = null
       const badLink = await validateLinks(db, patch)
       if (badLink) return badLink
-      const totals = computeExpenseTotals(merged.subtotal, merged.tax_rate)
-      if (patch.subtotal !== undefined || patch.tax_rate !== undefined) {
+      if (patch.tax_breakdown || patch.subtotal !== undefined || patch.tax_rate !== undefined) {
+        const previous = parseExpenseTaxBreakdown(current.data.tax_breakdown)?.[0]
+        const lines = patch.tax_breakdown ?? [
+          { ...previous, base: merged.subtotal, rate: merged.tax_rate },
+        ]
+        const totals = expenseTaxTotals(lines)
         if (totals.total > 9_999_999_999.99)
           return failed('El importe supera el límite del backoffice.', 422)
         Object.assign(patch, {
           subtotal: totals.subtotal,
+          tax_rate: lines.length === 1 ? lines[0]!.rate : 0,
+          tax_breakdown: lines,
           tax_amount: totals.taxAmount,
           total: totals.total,
         })
@@ -280,9 +292,7 @@ export async function POST(request: Request) {
     }
 
     if (input.action === 'import') {
-      const missingFields = requiredInvoiceFields.filter(
-        (field) => input.fields[field] === undefined,
-      )
+      const missingFields = missingInvoiceFields(input.fields)
       if (missingFields.length) return respond({ status: 'needs_input', missingFields })
       if (!validatePayer(input.fields)) return missingPayer(db)
       const badLink = await validateLinks(db, input.fields)
@@ -312,9 +322,10 @@ export async function POST(request: Request) {
       if (result.requiresConfirmation)
         return respond({ status: 'confirm_large_document', ...result })
       const { suggestion } = result
-      const calculated =
-        suggestion.subtotal !== null && suggestion.tax_rate !== null
-          ? computeExpenseTotals(suggestion.subtotal, suggestion.tax_rate).total
+      const calculated = suggestion.tax_breakdown?.length
+        ? expenseTaxTotals(suggestion.tax_breakdown).total
+        : suggestion.subtotal !== null && suggestion.tax_rate !== null
+          ? expenseTaxTotals([{ base: suggestion.subtotal, rate: suggestion.tax_rate }]).total
           : null
       const totalMatches =
         calculated === null || suggestion.total === null || calculated === suggestion.total
@@ -327,8 +338,9 @@ export async function POST(request: Request) {
       if (!totalMatches) {
         delete fields.subtotal
         delete fields.tax_rate
+        delete fields.tax_breakdown
       }
-      const missingFields = requiredInvoiceFields.filter((field) => fields[field] === undefined)
+      const missingFields = missingInvoiceFields(fields)
       return respond({
         status: missingFields.length ? 'needs_input' : 'ready_to_import',
         fields,
@@ -346,13 +358,14 @@ export async function POST(request: Request) {
     const complete = CompleteInvoiceFields.safeParse(input.fields)
     if (!complete.success) return failed('Completa los datos obligatorios del gasto.', 422)
     const fields = complete.data
-    const totals = computeExpenseTotals(fields.subtotal, fields.tax_rate)
+    const lines = fields.tax_breakdown ?? [{ base: fields.subtotal!, rate: fields.tax_rate! }]
+    const totals = expenseTaxTotals(lines)
     if (totals.total > 9_999_999_999.99)
       return failed('El importe supera el límite del backoffice.', 422)
     if (input.invoiceTotal !== undefined && totals.total !== input.invoiceTotal) {
       return respond({
         status: 'needs_input',
-        missingFields: ['subtotal', 'tax_rate'],
+        missingFields: fields.tax_breakdown ? ['tax_breakdown'] : ['subtotal', 'tax_rate'],
         warning: 'La base más el IVA no coincide con el total indicado.',
         calculatedTotal: totals.total,
       })
@@ -371,6 +384,9 @@ export async function POST(request: Request) {
       p_expense: {
         ...fields,
         subtotal: totals.subtotal,
+        tax_breakdown: lines,
+        tax_rate: lines.length === 1 ? lines[0]!.rate : 0,
+        vat_deductible_percent: fields.vat_deductible_percent ?? 100,
         tax_amount: totals.taxAmount,
         total: totals.total,
         category: fields.category ?? 'other',

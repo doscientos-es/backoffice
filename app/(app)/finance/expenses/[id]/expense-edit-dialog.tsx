@@ -35,6 +35,8 @@ type Expense = {
   currency: string
   subtotal: number | string
   tax_rate: number | string
+  tax_breakdown?: import('@/lib/finance/expense-tax').ExpenseTaxLine[] | null
+  vat_deductible_percent?: number
   vendor_nif: string | null
   invoice_reference: string | null
   project_id: string | null
@@ -144,6 +146,8 @@ export function ExpenseEditDialog({
                 currency: expense.currency,
                 subtotal: Number(expense.subtotal ?? 0),
                 tax_rate: Number(expense.tax_rate ?? 0),
+                tax_breakdown: expense.tax_breakdown,
+                vat_deductible_percent: expense.vat_deductible_percent,
                 vendor_nif: expense.vendor_nif,
                 invoice_reference: expense.invoice_reference,
                 project_id: expense.project_id,

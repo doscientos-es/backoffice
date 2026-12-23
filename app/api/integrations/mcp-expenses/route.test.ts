@@ -149,6 +149,71 @@ describe('MCP expense import', () => {
     )
   })
 
+  it('prepares and imports multiple expense lines with no deductible VAT', async () => {
+    const tax_breakdown = [
+      { description: 'Material', base: 100, rate: 21 },
+      { base: 25, rate: 10 },
+    ]
+    const fields = { vendor: 'Prueba', currency: 'EUR', expense_date: '2026-12-19', tax_breakdown }
+    state.extract.mockResolvedValue({
+      suggestion: { ...fields, subtotal: 125, tax_rate: null, total: 148.5 },
+      source: 'ai',
+    })
+    const prepared = await run({ action: 'prepare', file })
+    expect(await prepared.json()).toMatchObject({
+      status: 'ready_to_import',
+      fields,
+      missingFields: [],
+      documentHash,
+    })
+    const imported = await run({
+      action: 'import',
+      file,
+      documentHash,
+      confirm: true,
+      invoiceTotal: 148.5,
+      fields: { ...fields, vat_deductible_percent: 0 },
+    })
+    expect(await imported.json()).toMatchObject({ status: 'created_pending_review' })
+    expect(state.rpc).toHaveBeenCalledWith(
+      'mcp_import_expense_invoice',
+      expect.objectContaining({
+        p_expense: expect.objectContaining({
+          tax_breakdown,
+          subtotal: 125,
+          tax_rate: 0,
+          tax_amount: 23.5,
+          total: 148.5,
+          vat_deductible_percent: 0,
+        }),
+      }),
+    )
+    expect(state.extract).toHaveBeenCalledTimes(1)
+  })
+  it('does not import a mixed breakdown which disagrees with the invoice total', async () => {
+    const response = await run({
+      action: 'import',
+      file,
+      documentHash,
+      confirm: true,
+      invoiceTotal: 130,
+      fields: {
+        vendor: 'Prueba',
+        currency: 'EUR',
+        expense_date: '2026-12-19',
+        tax_breakdown: [
+          { base: 100, rate: 21 },
+          { base: 25, rate: 10 },
+        ],
+      },
+    })
+    expect(await response.json()).toMatchObject({
+      status: 'needs_input',
+      missingFields: ['tax_breakdown'],
+    })
+    expect(state.rpc).not.toHaveBeenCalled()
+  })
+
   it('returns an existing import without uploading another copy', async () => {
     state.current = { id: expenseId }
     const response = await run({ action: 'prepare', file })

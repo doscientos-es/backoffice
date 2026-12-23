@@ -1,5 +1,5 @@
 'use client'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 
 import { DateField } from '@/components/ui/date-field'
 import { EntityCombobox } from '@/components/ui/entity-combobox'
@@ -17,8 +17,8 @@ import {
   EXPENSE_RECURRENCES,
   EXPENSE_STATUS_LABELS,
   EXPENSE_STATUSES,
-  computeExpenseTotals,
 } from '@/lib/finance'
+import { expenseTaxTotals, type ExpenseTaxLine } from '@/lib/finance/expense-tax'
 import { formatEUR } from '@/lib/utils'
 
 export type VendorSuggestion = {
@@ -40,6 +40,8 @@ export type ExpenseFormDefaults = {
   currency?: string
   subtotal?: number | string
   tax_rate?: number | string
+  tax_breakdown?: ExpenseTaxLine[] | null
+  vat_deductible_percent?: number | string
   vendor_nif?: string | null
   invoice_reference?: string | null
   project_id?: string | null
@@ -82,13 +84,24 @@ export function ExpenseFormFields({
   const [category, setCategory] = useState(d.category ?? EXPENSE_FORM_DEFAULTS.category)
   const [projectId, setProjectId] = useState(d.project_id ?? '')
   const [autofilled, setAutofilled] = useState(false)
-  const [subtotal, setSubtotal] = useState(
-    () => Number(d.subtotal ?? EXPENSE_FORM_DEFAULTS.subtotal) || 0,
+  const [items, setItems] = useState<Array<ExpenseTaxLine & { id: number }>>(() =>
+    (
+      d.tax_breakdown ?? [
+        {
+          base: Number(d.subtotal ?? EXPENSE_FORM_DEFAULTS.subtotal),
+          rate: Number(d.tax_rate ?? EXPENSE_FORM_DEFAULTS.tax_rate),
+        },
+      ]
+    ).map((line, id) => ({ ...line, id })),
   )
-  const [taxRate, setTaxRate] = useState(
-    () => Number(d.tax_rate ?? EXPENSE_FORM_DEFAULTS.tax_rate) || 0,
-  )
-  const totals = computeExpenseTotals(subtotal, taxRate)
+  const nextTaxId = useRef(items.length)
+  const [deductible, setDeductible] = useState(() => Number(d.vat_deductible_percent ?? 100))
+  const lines = items.map(({ id: _id, ...line }) => line)
+  const totals = expenseTaxTotals(lines, deductible)
+  const changeLine = (id: number, patch: Partial<ExpenseTaxLine>) => {
+    setItems((old) => old.map((line) => (line.id === id ? { ...line, ...patch } : line)))
+    onProjectIdChange?.()
+  }
 
   // Lookup of known vendors (case-insensitive) and the list of distinct NIFs
   // for the native <datalist> autocomplete.
@@ -166,7 +179,9 @@ export function ExpenseFormFields({
           label="Proveedor"
           htmlFor={`${idPrefix}-vendor`}
           required
-          description={autofilled ? 'NIF y categoría rellenados desde un gasto anterior' : undefined}
+          description={
+            autofilled ? 'NIF y categoría rellenados desde un gasto anterior' : undefined
+          }
         >
           <Input
             id={`${idPrefix}-vendor`}
@@ -193,19 +208,6 @@ export function ExpenseFormFields({
             name="expense_date"
             required
             defaultValue={d.expense_date ?? new Date().toISOString().slice(0, 10)}
-          />
-        </FormRow>
-        <FormRow label="Subtotal (sin IVA)" htmlFor={`${idPrefix}-subtotal`} required>
-          <Input
-            id={`${idPrefix}-subtotal`}
-            name="subtotal"
-            type="number"
-            step="0.01"
-            min="0"
-            required
-            inputMode="decimal"
-            defaultValue={(d.subtotal ?? EXPENSE_FORM_DEFAULTS.subtotal).toString()}
-            onChange={(e) => setSubtotal(Number(e.target.value) || 0)}
           />
         </FormRow>
         <FormRow label="Pagado desde" htmlFor={`${idPrefix}-payment_source`} required>
@@ -252,8 +254,12 @@ export function ExpenseFormFields({
       </div>
 
       {/* ── Defaults (optional, with sensible values) ── */}
-      <div className="mt-2 grid gap-5 sm:grid-cols-3">
-        <FormRow label="Categoría" htmlFor={`${idPrefix}-category`} description="Por defecto: Servicio">
+      <div className="mt-2 grid gap-5 sm:grid-cols-2">
+        <FormRow
+          label="Categoría"
+          htmlFor={`${idPrefix}-category`}
+          description="Por defecto: Servicio"
+        >
           <Select
             id={`${idPrefix}-category`}
             name="category"
@@ -280,21 +286,105 @@ export function ExpenseFormFields({
             ))}
           </Select>
         </FormRow>
-        <FormRow label="IVA %" htmlFor={`${idPrefix}-tax_rate`} description="Por defecto: 21 %">
-          <Input
-            id={`${idPrefix}-tax_rate`}
-            name="tax_rate"
-            type="number"
-            step="0.01"
-            min="0"
-            max="100"
-            inputMode="decimal"
-            defaultValue={(d.tax_rate ?? EXPENSE_FORM_DEFAULTS.tax_rate).toString()}
-            onChange={(e) => setTaxRate(Number(e.target.value) || 0)}
-          />
-        </FormRow>
       </div>
 
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="text-sm font-semibold">Partidas</h3>
+          <button
+            type="button"
+            className="text-sm font-medium text-primary"
+            disabled={items.length >= 20}
+            onClick={() => {
+              const id = nextTaxId.current++
+              setItems((old) => [...old, { base: 0, rate: 21, id }])
+              onProjectIdChange?.()
+            }}
+          >
+            + Añadir partida
+          </button>
+        </div>
+        <input type="hidden" name="subtotal" value={totals.subtotal} />
+        <input type="hidden" name="tax_rate" value={lines.length === 1 ? lines[0]!.rate : 0} />
+        <input type="hidden" name="tax_breakdown" value={JSON.stringify(lines)} />
+        {items.map((line, index) => (
+          <div key={line.id} className="space-y-3 rounded-lg border border-border p-3">
+            <div className="flex items-center gap-2">
+              <Input
+                aria-label={`Concepto de partida ${index + 1}`}
+                placeholder="Concepto (opcional)"
+                maxLength={400}
+                defaultValue={line.description ?? ''}
+                onChange={(e) => changeLine(line.id, { description: e.target.value || undefined })}
+              />
+              {items.length > 1 && (
+                <button
+                  type="button"
+                  className="text-sm text-destructive"
+                  aria-label={`Quitar partida ${index + 1}`}
+                  onClick={() => {
+                    setItems((old) => old.filter((item) => item.id !== line.id))
+                    onProjectIdChange?.()
+                  }}
+                >
+                  Quitar
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
+              <FormRow label="Base imponible" htmlFor={`${idPrefix}-base-${line.id}`}>
+                <Input
+                  id={`${idPrefix}-base-${line.id}`}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="9999999999.99"
+                  inputMode="decimal"
+                  required
+                  defaultValue={line.base}
+                  onChange={(e) => changeLine(line.id, { base: Number(e.target.value) || 0 })}
+                />
+              </FormRow>
+              <FormRow label="IVA %" htmlFor={`${idPrefix}-rate-${line.id}`}>
+                <Input
+                  id={`${idPrefix}-rate-${line.id}`}
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  max="100"
+                  inputMode="decimal"
+                  required
+                  defaultValue={line.rate}
+                  onChange={(e) => changeLine(line.id, { rate: Number(e.target.value) || 0 })}
+                />
+              </FormRow>
+              <div className="col-span-2 text-right sm:col-span-1">
+                <p className="text-xs text-muted-foreground">Total partida</p>
+                <p className="text-sm font-medium tabular-nums">
+                  {formatEUR(expenseTaxTotals([line]).total)}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+        <FormRow
+          label="IVA deducible (%)"
+          htmlFor={`${idPrefix}-deductible`}
+          description="0 % si no es deducible; el gasto y su pago se registran igualmente."
+        >
+          <Input
+            id={`${idPrefix}-deductible`}
+            name="vat_deductible_percent"
+            type="number"
+            min="0"
+            max="100"
+            step="0.01"
+            required
+            value={deductible}
+            onChange={(e) => setDeductible(Number(e.target.value) || 0)}
+          />
+        </FormRow>
+      </section>
       <div
         role="status"
         aria-label="Resumen de importes"
@@ -306,9 +396,15 @@ export function ExpenseFormFields({
           <span>{formatEUR(totals.subtotal)}</span>
         </div>
         <div className="flex items-center justify-between text-sm">
-          <span className="text-muted-foreground">IVA ({taxRate} %)</span>
+          <span className="text-muted-foreground">IVA soportado</span>
           <span>{formatEUR(totals.taxAmount)}</span>
         </div>
+        {deductible !== 100 && (
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-muted-foreground">IVA deducible</span>
+            <span>{formatEUR(totals.deductibleTax)}</span>
+          </div>
+        )}
         <div className="mt-2 flex items-center justify-between border-t border-border pt-2 font-semibold">
           <span>Total</span>
           <span>{formatEUR(totals.total)}</span>

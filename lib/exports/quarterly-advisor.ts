@@ -1,3 +1,4 @@
+import { deductibleExpenseVat, parseExpenseTaxBreakdown } from '@/lib/finance/expense-tax'
 import { createServerClient } from '@/lib/supabase/server'
 
 import { createXlsx, csvWithBom, type QuarterlyPeriod, type XlsxCell } from './quarterly-invoices'
@@ -12,6 +13,8 @@ const QUARTERLY_CSV_HEADERS = [
   'Categoría',
   'Base',
   'IVA',
+  'IVA deducible',
+  'Desglose IVA',
   'Total',
   'Estado',
   'Estado Verifactu',
@@ -35,6 +38,8 @@ type QuarterlyInvoice = {
 }
 
 type QuarterlyExpense = {
+  vat_deductible_percent?: number | null
+  tax_breakdown?: unknown
   id: string
   vendor: string
   category: string | null
@@ -45,6 +50,19 @@ type QuarterlyExpense = {
   tax_amount: number | null
   total: number | null
   currency: string | null
+}
+
+function deductibleVat(expense: QuarterlyExpense) {
+  return deductibleExpenseVat(
+    Number(expense.tax_amount ?? 0),
+    expense.vat_deductible_percent ?? 100,
+  )
+}
+
+function formatTaxBreakdown(expense: QuarterlyExpense) {
+  return (parseExpenseTaxBreakdown(expense.tax_breakdown) ?? [])
+    .map((line) => `${line.rate}%: base ${line.base.toFixed(2)}`)
+    .join('; ')
 }
 
 type ExpenseAttachment = {
@@ -110,7 +128,7 @@ export async function loadQuarterlyAdvisorData(
     supabase
       .from('expenses')
       .select(
-        'id, vendor, category, expense_date, invoice_reference, vendor_nif, subtotal, tax_amount, total, currency',
+        'id, vendor, category, expense_date, invoice_reference, vendor_nif, subtotal, tax_amount, total, currency, vat_deductible_percent, tax_breakdown',
       )
       .is('deleted_at', null)
       .gte('expense_date', period.start)
@@ -219,6 +237,8 @@ export function quarterlyAdvisorCsv(
       Categoría: '',
       Base: amount(invoice.subtotal).toFixed(2),
       IVA: amount(invoice.tax_amount).toFixed(2),
+      'IVA deducible': '',
+      'Desglose IVA': '',
       Total: amount(invoice.total).toFixed(2),
       Estado: invoice.status ?? '',
       'Estado Verifactu': invoice.verifactu_status ?? '',
@@ -235,6 +255,8 @@ export function quarterlyAdvisorCsv(
       Categoría: expense.category ?? '',
       Base: amount(expense.subtotal).toFixed(2),
       IVA: amount(expense.tax_amount).toFixed(2),
+      'IVA deducible': deductibleVat(expense).toFixed(2),
+      'Desglose IVA': formatTaxBreakdown(expense),
       Total: amount(expense.total).toFixed(2),
       Estado: '',
       'Estado Verifactu': '',
@@ -250,7 +272,7 @@ export function quarterlyAdvisorCsv(
 export function quarterlyAdvisorWorkbook(data: QuarterlyAdvisorData): Buffer {
   const totals = quarterlyTotals(data)
   const summary: XlsxCell[][] = [
-    ['Concepto', 'Nº documentos', 'Base', 'IVA', 'Total'],
+    ['Concepto', 'Nº documentos', 'Base', 'IVA íntegro', 'Total'],
     [
       'Facturas emitidas',
       { integer: totals.invoices.count },
@@ -271,6 +293,12 @@ export function quarterlyAdvisorWorkbook(data: QuarterlyAdvisorData): Buffer {
       amount(totals.invoices.base - totals.expenses.base),
       amount(totals.invoices.vat - totals.expenses.vat),
       amount(totals.invoices.total - totals.expenses.total),
+    ],
+    [
+      'IVA deducible en gastos (según registro)',
+      null,
+      null,
+      amount(data.expenses.reduce((sum, expense) => sum + deductibleVat(expense), 0)),
     ],
     [],
     ['Periodo', data.period.label, { date: data.period.start }, { date: lastDayOf(data.period) }],
@@ -310,6 +338,8 @@ export function quarterlyAdvisorWorkbook(data: QuarterlyAdvisorData): Buffer {
       'Categoría',
       'Base',
       'IVA',
+      'IVA deducible',
+      'Desglose IVA',
       'Total',
       'Moneda',
       'Adjuntos',
@@ -323,6 +353,8 @@ export function quarterlyAdvisorWorkbook(data: QuarterlyAdvisorData): Buffer {
       expense.category ?? '',
       amount(expense.subtotal),
       amount(expense.tax_amount),
+      deductibleVat(expense),
+      formatTaxBreakdown(expense),
       amount(expense.total),
       expense.currency ?? 'EUR',
       attachmentNames(data, expense.id),

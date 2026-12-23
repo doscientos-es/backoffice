@@ -8,7 +8,7 @@ export async function QuarterlyVatForecast() {
   const date = forecast.today.split('-').reverse().join('/')
   const breakdown = [
     { label: 'IVA facturado', value: forecast.charged },
-    { label: 'IVA en gastos', value: forecast.paid },
+    { label: 'IVA deducible en gastos', value: forecast.paid },
     { label: 'Saldo acumulado', value: forecast.balance },
   ]
 
@@ -83,8 +83,8 @@ export async function QuarterlyVatForecast() {
           </p>
           <p>
             Incluye facturas emitidas y gastos sin cancelar hasta la fecha, con independencia del
-            pago. Supone deducible todo el IVA registrado en gastos y excluye fechas futuras,
-            ajustes y saldos de trimestres anteriores.
+            pago. Solo resta el IVA marcado como deducible. Excluye fechas futuras, ajustes y saldos
+            de trimestres anteriores.
           </p>
         </div>
       </details>
