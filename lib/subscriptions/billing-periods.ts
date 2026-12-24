@@ -5,12 +5,13 @@ export type PeriodInvoice = {
   full_number: string | null
   subscription_period_start: string | null
   issue_date: string | null
+  created_at: string
   total: number
   status: string
 }
 
 export type PeriodRow = {
-  /** Period start, YYYY-MM-DD. */
+  /** Period start, or invoice date for an additional pack. */
   start: string
   invoice: PeriodInvoice | null
   /** `overdue`: due already but not invoiced. `upcoming`: due in the future. */
@@ -37,10 +38,8 @@ function nextPeriodStart(start: string, cycle: BillingCycle): string {
 }
 
 /**
- * Builds one row per billing period from the subscription start up to and
- * including the first period that is still in the future. Existing invoices
- * are matched by period start; invoices that match no computed period are kept
- * so nothing is ever hidden. Returned newest-first.
+ * Builds a row per billing period through the first upcoming period, plus
+ * existing invoices outside the schedule. Returned newest-first.
  */
 export function buildSubscriptionPeriods(input: {
   startDate: string
@@ -66,18 +65,26 @@ export function buildSubscriptionPeriods(input: {
     cursor = nextPeriodStart(cursor, billingCycle)
   }
   for (const start of byStart.keys()) if (!starts.includes(start)) starts.push(start)
-  starts.sort()
+  const rows = starts.map((start): PeriodRow => {
+    const invoice = byStart.get(start) ?? null
+    const isNext = !invoice && status === 'active' && start === nextInvoiceDate
+    return {
+      start,
+      invoice,
+      state: invoice ? 'invoiced' : start <= today ? 'overdue' : 'upcoming',
+      canGenerate: isNext,
+    }
+  })
 
-  return starts
-    .map((start): PeriodRow => {
-      const invoice = byStart.get(start) ?? null
-      const isNext = !invoice && status === 'active' && start === nextInvoiceDate
-      return {
-        start,
-        invoice,
-        state: invoice ? 'invoiced' : start <= today ? 'overdue' : 'upcoming',
-        canGenerate: isNext,
-      }
+  for (const invoice of invoices) {
+    if (invoice.subscription_period_start) continue
+    rows.push({
+      start: invoice.issue_date ?? invoice.created_at,
+      invoice,
+      state: 'invoiced',
+      canGenerate: false,
     })
-    .reverse()
+  }
+
+  return rows.sort((a, b) => b.start.localeCompare(a.start))
 }

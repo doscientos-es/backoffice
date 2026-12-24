@@ -20,15 +20,21 @@ import { INVOICE_STATUS } from '@/lib/status'
 import type { PeriodRow } from '@/lib/subscriptions/billing-periods'
 import { formatDate } from '@/lib/utils'
 
-import { generateNextSubscriptionInvoiceDraft, generateSubscriptionInvoicesNow } from '../actions'
+import {
+  generateExtraSubscriptionInvoiceDraft,
+  generateNextSubscriptionInvoiceDraft,
+  generateSubscriptionInvoicesNow,
+} from '../actions'
 
 type Props = {
   subscriptionId: string
   rows: PeriodRow[]
   /** The user may create drafts (not a viewer). */
   canEdit: boolean
+  canEditInvoiceDraft: boolean
   /** Subscription is active, so drafts can be generated. */
   isActive: boolean
+  canGenerateExtra: boolean
   overdueCount: number
 }
 
@@ -36,7 +42,9 @@ export function SubscriptionPeriods({
   subscriptionId,
   rows,
   canEdit,
+  canEditInvoiceDraft,
   isActive,
+  canGenerateExtra,
   overdueCount,
 }: Props) {
   const router = useRouter()
@@ -54,20 +62,54 @@ export function SubscriptionPeriods({
 
   const generateOne = () => run(() => generateNextSubscriptionInvoiceDraft({ id: subscriptionId }))
   const generateAll = () => run(() => generateSubscriptionInvoicesNow({ id: subscriptionId }))
+  const extraDraft = rows.find(
+    ({ invoice }) => invoice?.status === 'draft' && !invoice.subscription_period_start,
+  )?.invoice
+
+  const extraDraftHref = (id: string) => `/invoices/${id}${canEditInvoiceDraft ? '/edit' : ''}`
+
+  function generateExtra() {
+    setError(null)
+    startTransition(async () => {
+      const result = await generateExtraSubscriptionInvoiceDraft({ id: subscriptionId })
+      if (!result.ok) setError(result.error)
+      else router.push(extraDraftHref(result.invoiceId))
+    })
+  }
 
   return (
     <Card>
       <CardHeader>
         <CardTitle>Facturas de la suscripción</CardTitle>
         <CardDescription>
-          Las facturas se emiten solas al empezar cada período. Aquí puedes ver el estado de cada
-          una y adelantar el borrador si lo necesitas.
+          Consulta los borradores recurrentes y crea una factura adicional para recargar la bolsa de
+          horas sin adelantar el próximo período.
         </CardDescription>
-        {canEdit && isActive && overdueCount > 1 ? (
-          <CardAction>
-            <Button type="button" size="sm" disabled={pending} onClick={generateAll}>
-              Generar {overdueCount} pendientes
-            </Button>
+        {canGenerateExtra || (canEdit && isActive && overdueCount > 1) ? (
+          <CardAction className="flex flex-wrap justify-end gap-2 max-sm:col-span-2 max-sm:col-start-1 max-sm:row-span-1 max-sm:row-start-3 max-sm:justify-self-start">
+            {canEdit && isActive && overdueCount > 1 ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={pending}
+                onClick={generateAll}
+              >
+                Generar {overdueCount} pendientes
+              </Button>
+            ) : null}
+            {canGenerateExtra &&
+              (extraDraft ? (
+                <Button asChild size="sm">
+                  <Link href={extraDraftHref(extraDraft.id)}>
+                    {canEditInvoiceDraft ? 'Editar borrador adicional' : 'Abrir borrador adicional'}
+                  </Link>
+                </Button>
+              ) : (
+                <Button type="button" size="sm" disabled={pending} onClick={generateExtra}>
+                  Crear factura adicional
+                </Button>
+              ))}
           </CardAction>
         ) : null}
       </CardHeader>
@@ -77,13 +119,17 @@ export function SubscriptionPeriods({
             La suscripción no está activa: no se generarán facturas hasta que la actives.
           </p>
         ) : null}
-        {error ? <p className="text-sm text-destructive">{error}</p> : null}
+        {error ? (
+          <p role="alert" className="text-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
         <RecordTable
           title="Facturas de la suscripción"
           view="subscription-periods"
           placeholder="Buscar por período o factura…"
           columns={[
-            { key: 'period', label: 'Período' },
+            { key: 'period', label: 'Período o fecha' },
             { key: 'number', label: 'Factura' },
             { key: 'status', label: 'Estado', filter: true },
             { key: 'total', label: 'Total', format: 'money', total: 'sum' },
@@ -91,13 +137,16 @@ export function SubscriptionPeriods({
           rows={rows.map((row) => {
             const invoice = row.invoice
             const name = invoice?.full_number ?? 'Borrador'
+            const date = formatDate(row.start)
+            const period =
+              invoice && !invoice.subscription_period_start ? `${date} · Adicional` : date
             return {
-              id: row.start,
+              id: invoice?.id ?? row.start,
               cells: {
                 period: {
                   value: row.start,
-                  content: formatDate(row.start),
-                  search: formatDate(row.start),
+                  content: period,
+                  search: period,
                 },
                 number: invoice
                   ? {

@@ -164,6 +164,8 @@ type ExpenseDetail = {
   subtotal: number
   tax_rate: number
   tax_amount: number
+  tax_breakdown: import('./expense-tax').ExpenseTaxLine[] | null
+  vat_deductible_percent: number
   total: number
   vendor_nif: string | null
   invoice_reference: string | null

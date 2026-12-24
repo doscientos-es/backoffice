@@ -4,9 +4,10 @@ import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
+import { attachmentIdentity, attachmentStoragePath, attachmentTargets } from '@/lib/attachments/mcp'
 import type { MemberRole } from '@/lib/auth'
 import { isGoogleEnabled, publicEnv, serverEnv } from '@/lib/env'
-import { computeExpenseTotals } from '@/lib/finance'
+import { expenseTaxTotals, parseExpenseTaxBreakdown } from '@/lib/finance/expense-tax'
 import { extractExpenseInvoice } from '@/lib/finance/invoice-extraction'
 import {
   ChatInvoiceFile,
@@ -21,7 +22,7 @@ import {
   CompleteInvoiceFields,
   ExpenseFields,
   ImportExpenseFields,
-  requiredInvoiceFields,
+  missingInvoiceFields,
 } from '@/lib/finance/mcp-expense-input'
 import { scopedLogger } from '@/lib/logger'
 import { can } from '@/lib/permissions'
@@ -65,6 +66,13 @@ const actionSchema = z.discriminatedUnion('action', [
     confirmLarge: z.boolean().optional(),
   }),
   z.object({
+    action: z.literal('attach'),
+    entityType: z.enum(['expense', 'project', 'client', 'lead', 'proposal']),
+    entityId: z.string().uuid(),
+    ...sourceFields,
+    confirm: z.literal(true),
+  }),
+  z.object({
     action: z.literal('import'),
     ...sourceFields,
     documentHash: z.string().regex(/^[a-f0-9]{64}$/),
@@ -75,7 +83,7 @@ const actionSchema = z.discriminatedUnion('action', [
 ])
 
 const expenseColumns =
-  'id,version,vendor,vendor_nif,description,invoice_reference,category,status,recurrence,expense_date,due_date,paid_at,subtotal,tax_rate,tax_amount,total,currency,project_id,payment_source,paid_by_member_id,notes'
+  'id,version,vendor,vendor_nif,description,invoice_reference,category,status,recurrence,expense_date,due_date,paid_at,subtotal,tax_rate,tax_amount,tax_breakdown,vat_deductible_percent,total,currency,project_id,payment_source,paid_by_member_id,notes'
 const urlFor = (id: string) => `https://app.doscientos.es/finance/expenses/${id}`
 const respond = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } })
@@ -160,8 +168,8 @@ export async function POST(request: Request) {
     .eq('id', user.id)
     .is('deleted_at', null)
     .maybeSingle()
-  if (!member?.onboarded_at || !can(member.role as MemberRole, 'finance.read')) {
-    return failed('Tu cuenta no tiene acceso a Finanzas.', 403)
+  if (!member?.onboarded_at) {
+    return failed('Tu cuenta no tiene acceso al backoffice.', 403)
   }
   const parsed = actionSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) {
@@ -169,6 +177,14 @@ export async function POST(request: Request) {
     return respond({ status: 'invalid_fields', fields }, 400)
   }
   const input = parsed.data
+  const role = member.role as MemberRole
+  if (input.action === 'attach') {
+    if (!can(role, attachmentTargets[input.entityType].permission)) {
+      return failed('Tu cuenta no tiene permiso para adjuntar archivos a este registro.', 403)
+    }
+  } else if (!can(role, 'finance.read')) {
+    return failed('Tu cuenta no tiene acceso a Finanzas.', 403)
+  }
 
   try {
     if (input.action === 'search') {
@@ -213,7 +229,7 @@ export async function POST(request: Request) {
       return respond({ expense: { ...data, url: urlFor(data.id) }, attachments })
     }
 
-    if (!can(member.role as MemberRole, 'finance.write')) {
+    if (input.action !== 'attach' && !can(role, 'finance.write')) {
       return failed('Tu cuenta no tiene permiso para gestionar gastos.', 403)
     }
 
@@ -222,7 +238,7 @@ export async function POST(request: Request) {
         return failed('Indica qué campos quieres cambiar.', 400)
       const current = await db
         .from('expenses')
-        .select('subtotal,tax_rate,payment_source,paid_by_member_id')
+        .select('subtotal,tax_rate,tax_breakdown,payment_source,paid_by_member_id')
         .eq('id', input.expenseId)
         .eq('version', input.expectedVersion)
         .is('deleted_at', null)
@@ -231,17 +247,29 @@ export async function POST(request: Request) {
       if (!current.data)
         return failed('Vuelve a consultar el gasto para obtener su versión actual.', 409)
       const patch = input.fields
+      if (
+        (parseExpenseTaxBreakdown(current.data.tax_breakdown)?.length ?? 0) > 1 &&
+        !patch.tax_breakdown &&
+        (patch.subtotal !== undefined || patch.tax_rate !== undefined)
+      )
+        return failed('Envía todas las partidas en tax_breakdown para cambiar los importes.', 422)
       const merged = { ...current.data, ...patch }
       if (!validatePayer(merged)) return missingPayer(db)
       if (patch.payment_source === 'company') patch.paid_by_member_id = null
       const badLink = await validateLinks(db, patch)
       if (badLink) return badLink
-      const totals = computeExpenseTotals(merged.subtotal, merged.tax_rate)
-      if (patch.subtotal !== undefined || patch.tax_rate !== undefined) {
+      if (patch.tax_breakdown || patch.subtotal !== undefined || patch.tax_rate !== undefined) {
+        const previous = parseExpenseTaxBreakdown(current.data.tax_breakdown)?.[0]
+        const lines = patch.tax_breakdown ?? [
+          { ...previous, base: merged.subtotal, rate: merged.tax_rate },
+        ]
+        const totals = expenseTaxTotals(lines)
         if (totals.total > 9_999_999_999.99)
           return failed('El importe supera el límite del backoffice.', 422)
         Object.assign(patch, {
           subtotal: totals.subtotal,
+          tax_rate: lines.length === 1 ? lines[0]!.rate : 0,
+          tax_breakdown: lines,
           tax_amount: totals.taxAmount,
           total: totals.total,
         })
@@ -280,18 +308,116 @@ export async function POST(request: Request) {
     }
 
     if (input.action === 'import') {
-      const missingFields = requiredInvoiceFields.filter(
-        (field) => input.fields[field] === undefined,
-      )
+      const missingFields = missingInvoiceFields(input.fields)
       if (missingFields.length) return respond({ status: 'needs_input', missingFields })
       if (!validatePayer(input.fields)) return missingPayer(db)
       const badLink = await validateLinks(db, input.fields)
       if (badLink) return badLink
     }
+    let originalInvoiceHash: string | null = null
+    if (input.action === 'attach') {
+      const target = attachmentTargets[input.entityType]
+      const parent = await db
+        .from(target.table)
+        .select(input.entityType === 'expense' ? 'id,mcp_invoice_sha256' : 'id')
+        .eq('id', input.entityId)
+        .is('deleted_at', null)
+        .maybeSingle()
+      if (parent.error) throw parent.error
+      if (!parent.data) return failed('No se encontró el registro o no tienes acceso.', 404)
+      originalInvoiceHash =
+        input.entityType === 'expense' && 'mcp_invoice_sha256' in parent.data
+          ? String(parent.data.mcp_invoice_sha256 ?? '')
+          : null
+    }
     const source = InvoiceSource.safeParse(input)
     if (!source.success) return failed('Indica un solo justificante por gasto.', 400)
     const file = await readInvoiceDocument(source.data, mailbox)
     const documentHash = createHash('sha256').update(new Uint8Array(file.bytes)).digest('hex')
+    if (input.action === 'attach') {
+      const target = attachmentTargets[input.entityType]
+      const id = attachmentIdentity(input.entityType, input.entityId, documentHash)
+      const lookup = () =>
+        db
+          .from('attachments')
+          .select('id,deleted_at,storage_path')
+          .eq('id', id)
+          .eq(target.column, input.entityId)
+          .maybeSingle()
+      const current = await lookup()
+      if (current.error) throw current.error
+      const url = `https://app.doscientos.es${target.path}/${input.entityId}`
+      if (current.data?.deleted_at) {
+        return failed(
+          'Este adjunto fue eliminado. Revísalo desde el backoffice antes de volver a subirlo.',
+          409,
+        )
+      }
+      if (current.data) return respond({ status: 'duplicate', attachmentId: id, url })
+      if (originalInvoiceHash === documentHash) {
+        const original = await db
+          .from('attachments')
+          .select('id,deleted_at')
+          .eq('expense_id', input.entityId)
+          .like('storage_path', 'expense/mcp/%')
+          .order('deleted_at', { ascending: true, nullsFirst: true })
+          .limit(1)
+          .maybeSingle()
+        if (original.error) throw original.error
+        if (original.data?.deleted_at) {
+          return failed(
+            'Este adjunto fue eliminado. Revísalo desde el backoffice antes de volver a subirlo.',
+            409,
+          )
+        }
+        if (original.data)
+          return respond({ status: 'duplicate', attachmentId: original.data.id, url })
+      }
+
+      const storage = getStorage()
+      const path = attachmentStoragePath(input.entityType, input.entityId)
+      const uploaded = await storage.upload('documents', path, file.bytes, {
+        contentType: file.mimeType,
+      })
+      if (uploaded.error) throw new Error('Attachment upload failed')
+      const inserted = await db
+        .from('attachments')
+        .insert({
+          id,
+          name: file.filename,
+          mime_type: file.mimeType,
+          size_bytes: file.bytes.byteLength,
+          storage_path: path,
+          uploaded_by: user.id,
+          is_client_visible: false,
+          [target.column]: input.entityId,
+        })
+        .select('id')
+        .single()
+      if (inserted.error) {
+        // Reconcile ambiguous responses before removing any uploaded object.
+        const existing = await lookup()
+        if (!existing.error && existing.data && !existing.data.deleted_at) {
+          if (existing.data.storage_path !== path) await storage.remove('documents', [path])
+          revalidatePath(`${target.path}/${input.entityId}`)
+          return respond({
+            status: existing.data.storage_path === path ? 'attached' : 'duplicate',
+            attachmentId: id,
+            url,
+          })
+        }
+        // Only remove on a definite rejection; a network failure may have committed.
+        if (/^(22|23|42|PGRST202)/.test(inserted.error.code))
+          await storage.remove('documents', [path])
+        if (existing.data?.deleted_at)
+          return failed('Este adjunto fue eliminado. Revísalo desde el backoffice.', 409)
+        if (inserted.error.code === '42501')
+          return failed('No tienes permiso para guardar el adjunto.', 403)
+        throw inserted.error
+      }
+      revalidatePath(`${target.path}/${input.entityId}`)
+      return respond({ status: 'attached', attachmentId: id, url }, 201)
+    }
     if (input.action === 'import' && input.documentHash !== documentHash) {
       return failed('El archivo cambió. Vuelve a extraer sus datos antes de guardar.', 409)
     }
@@ -312,9 +438,10 @@ export async function POST(request: Request) {
       if (result.requiresConfirmation)
         return respond({ status: 'confirm_large_document', ...result })
       const { suggestion } = result
-      const calculated =
-        suggestion.subtotal !== null && suggestion.tax_rate !== null
-          ? computeExpenseTotals(suggestion.subtotal, suggestion.tax_rate).total
+      const calculated = suggestion.tax_breakdown?.length
+        ? expenseTaxTotals(suggestion.tax_breakdown).total
+        : suggestion.subtotal !== null && suggestion.tax_rate !== null
+          ? expenseTaxTotals([{ base: suggestion.subtotal, rate: suggestion.tax_rate }]).total
           : null
       const totalMatches =
         calculated === null || suggestion.total === null || calculated === suggestion.total
@@ -327,8 +454,9 @@ export async function POST(request: Request) {
       if (!totalMatches) {
         delete fields.subtotal
         delete fields.tax_rate
+        delete fields.tax_breakdown
       }
-      const missingFields = requiredInvoiceFields.filter((field) => fields[field] === undefined)
+      const missingFields = missingInvoiceFields(fields)
       return respond({
         status: missingFields.length ? 'needs_input' : 'ready_to_import',
         fields,
@@ -346,13 +474,14 @@ export async function POST(request: Request) {
     const complete = CompleteInvoiceFields.safeParse(input.fields)
     if (!complete.success) return failed('Completa los datos obligatorios del gasto.', 422)
     const fields = complete.data
-    const totals = computeExpenseTotals(fields.subtotal, fields.tax_rate)
+    const lines = fields.tax_breakdown ?? [{ base: fields.subtotal!, rate: fields.tax_rate! }]
+    const totals = expenseTaxTotals(lines)
     if (totals.total > 9_999_999_999.99)
       return failed('El importe supera el límite del backoffice.', 422)
     if (input.invoiceTotal !== undefined && totals.total !== input.invoiceTotal) {
       return respond({
         status: 'needs_input',
-        missingFields: ['subtotal', 'tax_rate'],
+        missingFields: fields.tax_breakdown ? ['tax_breakdown'] : ['subtotal', 'tax_rate'],
         warning: 'La base más el IVA no coincide con el total indicado.',
         calculatedTotal: totals.total,
       })
@@ -371,6 +500,9 @@ export async function POST(request: Request) {
       p_expense: {
         ...fields,
         subtotal: totals.subtotal,
+        tax_breakdown: lines,
+        tax_rate: lines.length === 1 ? lines[0]!.rate : 0,
+        vat_deductible_percent: fields.vat_deductible_percent ?? 100,
         tax_amount: totals.taxAmount,
         total: totals.total,
         category: fields.category ?? 'other',

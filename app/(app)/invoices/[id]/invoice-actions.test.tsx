@@ -41,6 +41,25 @@ vi.mock('./use-invoice-status-verification', () => ({
 }))
 
 describe('InvoiceActions', () => {
+  it('shows a labeled shortcut to edit a draft in its header actions', () => {
+    const { getByRole } = render(
+      <InvoiceActions
+        invoice={{
+          id: 'invoice-1',
+          status: 'draft',
+          verifactu_status: 'pending',
+          verifactu_error: null,
+          total: 100,
+          amountPaid: 0,
+        }}
+      />,
+    )
+
+    const edit = getByRole('link', { name: 'Editar factura' })
+    expect(edit.textContent?.trim()).toBe('Editar factura')
+    expect(edit.getAttribute('href')).toBe('/invoices/invoice-1/edit')
+  })
+
   it('groups the quick client-delivery action separately from primary workflow buttons', () => {
     const { container } = render(
       <InvoiceActions

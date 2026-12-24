@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { defineAction } from '@/lib/actions/define-action'
 import { VersionConflictError } from '@/lib/concurrency/version-conflict'
 import {
+  generateExtraSubscriptionInvoice,
   generateNextSubscriptionInvoice,
   generateSubscriptionInvoices,
 } from '@/lib/subscriptions/generate-invoices'
@@ -179,6 +180,31 @@ export const generateNextSubscriptionInvoiceDraft = defineAction({
     const invoiceId = await generateNextSubscriptionInvoice(id)
     if (!invoiceId) throw new Error('No hay ningún período pendiente de facturar')
     return { invoiceId }
+  },
+})
+
+const subscriptionIdSchema = z.object({ id: z.string().uuid() })
+
+export const generateExtraSubscriptionInvoiceDraft = defineAction<
+  typeof subscriptionIdSchema,
+  { invoiceId: string }
+>({
+  name: 'subscriptions.generate-extra-invoice',
+  schema: subscriptionIdSchema,
+  roles: ['owner', 'admin', 'accountant'],
+  revalidate: (_, input) => [`/subscriptions/${input.id}`, '/invoices'],
+  async handler({ id }, { user }) {
+    const supabase = await createServerClient()
+    const { data: sub, error } = await supabase
+      .from('subscriptions')
+      .select('id')
+      .eq('id', id)
+      .is('deleted_at', null)
+      .maybeSingle()
+    if (error) throw new Error(error.message)
+    if (!sub) throw new Error('Suscripción no encontrada')
+
+    return { invoiceId: await generateExtraSubscriptionInvoice(id, user.id) }
   },
 })
 

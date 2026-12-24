@@ -29,20 +29,33 @@ function fixture(data: Record<string, unknown[] | null>) {
   const db = {
     from(table: string) {
       calls.push(table)
+      const filters: Array<(row: Record<string, unknown>) => boolean> = []
       const query = {
         select: () => query,
         is: () => query,
-        in: () => query,
+        in: (column: string, values: unknown[]) => {
+          if (table === 'invoice_payments') filters.push((row) => values.includes(row[column]))
+          return query
+        },
         order: () => query,
-        eq: () => query,
+        eq: (column: string, value: unknown) => {
+          if (table === 'invoice_payments') filters.push((row) => row[column] === value)
+          return query
+        },
         neq: () => query,
         lt: () => query,
         or: () => query,
-        not: () => query,
+        not: (column: string, operator: string, value: unknown) => {
+          if (table === 'invoice_payments' && operator === 'is' && value === null)
+            filters.push((row) => row[column] != null)
+          return query
+        },
         limit: () => query,
         then: (resolve: (value: unknown) => void) =>
           resolve({
-            data: data[table] ?? [],
+            data: (data[table] ?? []).filter((row) =>
+              filters.every((filter) => filter(row as Record<string, unknown>)),
+            ),
             error: data[table] === null ? { message: 'denied' } : null,
           }),
       }
@@ -87,6 +100,7 @@ describe('next actions service', () => {
     expect(brief.sources.tasks).toBe('unavailable')
     expect(brief.sources.invoices).toBe('not_permitted')
     expect(calls).not.toContain('invoices')
+    expect(calls).not.toContain('invoice_payments')
     await expect(
       getNextActions(db, { actor: member, member: owner, includeBusiness: false, now }),
     ).rejects.toThrow('Forbidden')
@@ -201,7 +215,24 @@ describe('linked customer, schedule and billing signals', () => {
       payment_schedule: 'half_half',
     })
     const { db } = fixture({
-      proposals: [accepted('new'), accepted('existing')],
+      proposals: [
+        accepted('new'),
+        accepted('existing'),
+        accepted('paid-externally'),
+        accepted('pending-payment'),
+      ],
+      invoice_payments: [
+        {
+          proposal_id: 'paid-externally',
+          proposal_payment_plan_item_id: 'acceptance',
+          status: 'confirmed',
+        },
+        {
+          proposal_id: 'pending-payment',
+          proposal_payment_plan_item_id: 'acceptance',
+          status: 'pending',
+        },
+      ],
       invoices: [
         {
           id: 'linked',
@@ -234,8 +265,45 @@ describe('linked customer, schedule and billing signals', () => {
       includeBusiness: true,
       now,
     })
-    expect(brief.billingReview.map((x) => x.id)).toEqual(['new:acceptance', 'unbilled'])
+    expect(brief.billingReview.map((x) => x.id)).toEqual([
+      'new:acceptance',
+      'pending-payment:acceptance',
+      'unbilled',
+    ])
     expect(brief.companyCommercial.map((x) => x.id)).not.toContain('new:acceptance')
+  })
+  it.each([
+    { condition: 'unavailable', payments: null },
+    {
+      condition: 'truncated',
+      payments: Array.from({ length: 301 }, (_, index) => ({
+        proposal_id: 'p',
+        proposal_payment_plan_item_id: `other-milestone-${index}`,
+        status: 'confirmed',
+      })),
+    },
+  ])('withholds proposal billing when confirmed payments are $condition', async ({ payments }) => {
+    const { db } = fixture({
+      proposals: [
+        {
+          id: 'p',
+          title: 'P',
+          client_id: 'client',
+          responded_at: '2026-12-20T10:00:00Z',
+          payment_schedule: 'upfront',
+        },
+      ],
+      invoice_payments: payments,
+      subscriptions: [{ id: 's', name: 'S', next_invoice_date: '2026-12-22', end_date: null }],
+    })
+    const brief = await getNextActions(db, {
+      actor: owner,
+      member: owner,
+      includeBusiness: true,
+      now,
+    })
+    expect(brief.billingReview.map((action) => action.id)).toEqual(['s'])
+    expect(brief.sources.billingLinks).toBe('truncated')
   })
   it('withholds missing-invoice suggestions when invoice links cannot be verified', async () => {
     const { db } = fixture({

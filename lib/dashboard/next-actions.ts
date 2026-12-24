@@ -369,7 +369,7 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
   const contactLeads = [
     ...new Map([...leads, ...customers].map((lead) => [lead.id, lead])).values(),
   ]
-  const [history, workspace, proposalLinks, subscriptionLinks] = await Promise.all([
+  const [history, workspace, proposalLinks, paidMilestones, subscriptionLinks] = await Promise.all([
     can(member.role, 'leads.read')
       ? relatedRows<HistoryRow>(
           contactLeads.map((lead) => lead.id),
@@ -423,6 +423,20 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
       : Promise.resolve({ state: 'not_permitted' as const, items: [] as BillingLink[] }),
     finance
       ? relatedRows<BillingLink>(
+          accepted.map((p) => p.id),
+          (ids) =>
+            db
+              .from('invoice_payments')
+              .select('proposal_id,proposal_payment_plan_item_id')
+              .in('proposal_id', ids)
+              .eq('status', 'confirmed')
+              .not('proposal_payment_plan_item_id', 'is', null)
+              .order('id')
+              .limit(LIMIT + 1),
+        )
+      : Promise.resolve({ state: 'not_permitted' as const, items: [] as BillingLink[] }),
+    finance
+      ? relatedRows<BillingLink>(
           subscriptions.map((p) => p.id),
           (ids) =>
             db
@@ -439,7 +453,9 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
   sources.gmail = workspace.gmail.state
   sources.calendar = workspace.calendar.state
   sources.billingLinks =
-    proposalLinks.state === 'ok' && subscriptionLinks.state === 'ok'
+    proposalLinks.state === 'ok' &&
+    paidMilestones.state === 'ok' &&
+    subscriptionLinks.state === 'ok'
       ? 'ok'
       : !finance
         ? 'not_permitted'
@@ -716,16 +732,25 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
       currency: invoice.currency,
     })
   }
-  // Only surface a missing billing candidate when the linked-invoice scan was complete.
-  if (proposalLinks.state === 'ok')
+  // Only suggest proposal billing when both invoice links and confirmed milestone payments are known.
+  if (proposalLinks.state === 'ok' && paidMilestones.state === 'ok')
     for (const proposal of accepted) {
       const existing = proposalLinks.items.filter((link) => link.proposal_id === proposal.id)
+      const paidIds = new Set(
+        paidMilestones.items
+          .filter((link) => link.proposal_id === proposal.id)
+          .map((link) => link.proposal_payment_plan_item_id),
+      )
       if (existing.some((link) => !link.proposal_payment_plan_item_id)) continue // legacy invoice; human review
       const configured = parsePaymentPlan(proposal.payment_plan)
       const plan = effectivePaymentPlan(proposal.payment_plan, proposal.payment_schedule)
       // The fallback 'full' plan does not prove a custom/per-module commitment is due.
       for (const item of plan) {
-        if (existing.some((link) => link.proposal_payment_plan_item_id === item.id)) continue
+        if (
+          paidIds.has(item.id) ||
+          existing.some((link) => link.proposal_payment_plan_item_id === item.id)
+        )
+          continue
         const explicitDue = item.due_date && item.due_date <= day
         const standardAcceptance =
           ['upfront', 'half_half', '30_40_30'].includes(String(proposal.payment_schedule)) &&
@@ -745,7 +770,7 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
             item.due_date ??
             validBusinessDay(delivered ? proposal.delivered_at : proposal.responded_at),
           score: 83,
-          reason: `Propuesta aceptada; plazo del ${item.percentage}% con señal de vencimiento/entrega y sin factura vinculada visible. Validar condiciones.`,
+          reason: `Propuesta aceptada; plazo del ${item.percentage}% con señal de vencimiento/entrega y sin factura vinculada ni pago confirmado visible. Validar condiciones.`,
           nextStep: 'Revisar plazo y preparar borrador si procede',
           href: '/proposals/' + proposal.id,
           estimatedMinutes: null,

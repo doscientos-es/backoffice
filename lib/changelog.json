@@ -1,6 +1,160 @@
 {
   "releases": [
     {
+      "version": "0.1.290",
+      "date": "2026-12-24",
+      "title": "v0.1.290",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Adjuntos MCP en registros existentes y reconciliación de migraciones (#48)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "92355a76c0f16c74377a4bcff16d8eec32e17499",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Adjuntos MCP en registros existentes y reconciliación de migraciones (#48)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.288",
+      "date": "2026-12-22",
+      "title": "v0.1.288",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Personalizar el título de una factura (#46)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "827ff7e4507c7006f10e5b81348908e4dad44693",
+          "type": "feat",
+          "scope": "DEV-333",
+          "breaking": false,
+          "description": "Personalizar el título de una factura (#46)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.287",
+      "date": "2026-12-22",
+      "title": "v0.1.287",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Mostrar Editar factura en las acciones superiores (#45)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "11caeb8a550e873a1f18c028173a9a4e03d6ab5d",
+          "type": "fix",
+          "scope": "DEV-332",
+          "breaking": false,
+          "description": "Mostrar Editar factura en las acciones superiores (#45)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.286",
+      "date": "2026-12-22",
+      "title": "v0.1.286",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Abrir el editor al preparar una factura adicional (#44)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "5743110add74b955dfabb172c089c340269c9cc6",
+          "type": "fix",
+          "scope": "DEV-332",
+          "breaking": false,
+          "description": "Abrir el editor al preparar una factura adicional (#44)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.285",
+      "date": "2026-12-22",
+      "title": "v0.1.285",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Factura adicional desde una suscripción (#43)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4ac2412d3195eba5a4ff1080ca670fd4b6859bb3",
+          "type": "feat",
+          "scope": "DEV-331",
+          "breaking": false,
+          "description": "Factura adicional desde una suscripción (#43)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.284",
+      "date": "2026-12-22",
+      "title": "v0.1.284",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Fecha y orden de emisión de facturas por plazos (#42)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "5c3522de7996433e8877bf31f6b5b99d3c2c50ef",
+          "type": "fix",
+          "scope": "DEV-326",
+          "breaking": false,
+          "description": "Fecha y orden de emisión de facturas por plazos (#42)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.283",
+      "date": "2026-12-22",
+      "title": "v0.1.283",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Let members update their own IBAN (#40)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4dd75720527e3de27a1a791892588bf47d08d899",
+          "type": "feat",
+          "scope": "payroll",
+          "breaking": false,
+          "description": "Let members update their own IBAN (#40)"
+        }
+      ]
+    },
+    {
       "version": "0.1.282",
       "date": "2026-12-22",
       "title": "v0.1.282",

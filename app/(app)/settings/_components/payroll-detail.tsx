@@ -13,6 +13,7 @@ import { formatEUR } from '@/lib/utils'
 import {
   accountPayroll,
   publishPayroll,
+  saveOwnPayrollIban,
   savePayrollIban,
   savePayrollTerms,
 } from '../team/[id]/payroll/actions'
@@ -224,25 +225,23 @@ export function PayrollDetail({
         <CardHeader>
           <CardTitle>Cuenta de abono</CardTitle>
           <CardDescription>
-            Solo la persona titular y los administradores autorizados pueden consultarla.
+            Solo la persona titular y los administradores autorizados pueden consultarla o
+            modificarla.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-3">
-          {admin ? (
-            <form action={savePayrollIban.bind(null, member)} className="grid max-w-lg gap-3">
-              <label htmlFor="payroll-iban" className="text-sm font-medium">
-                IBAN
-              </label>
-              <IbanInput id="payroll-iban" name="iban" defaultValue={payroll.iban ?? ''} />
-              <Button className="w-fit" type="submit">
-                Guardar IBAN
-              </Button>
-            </form>
-          ) : (
-            <p className="font-mono text-sm break-all">
-              {payroll.iban ?? 'No se ha configurado ninguna cuenta de abono.'}
-            </p>
-          )}
+          <form
+            action={admin ? savePayrollIban.bind(null, member) : saveOwnPayrollIban}
+            className="grid max-w-lg gap-3"
+          >
+            <label htmlFor="payroll-iban" className="text-sm font-medium">
+              IBAN
+            </label>
+            <IbanInput id="payroll-iban" name="iban" defaultValue={payroll.iban ?? ''} />
+            <Button className="w-fit" type="submit">
+              Guardar IBAN
+            </Button>
+          </form>
           <p className="text-xs text-muted-foreground">
             No se ejecutan transferencias desde el backoffice.
           </p>

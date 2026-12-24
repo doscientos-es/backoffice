@@ -2,6 +2,48 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-24 — v0.1.290
+
+### Nuevas funciones
+
+- Adjuntos MCP en registros existentes y reconciliación de migraciones (#48)
+
+## 2026-12-22 — v0.1.288
+
+### Nuevas funciones
+
+- Personalizar el título de una factura (#46)
+
+## 2026-12-22 — v0.1.287
+
+### Correcciones
+
+- Mostrar Editar factura en las acciones superiores (#45)
+
+## 2026-12-22 — v0.1.286
+
+### Correcciones
+
+- Abrir el editor al preparar una factura adicional (#44)
+
+## 2026-12-22 — v0.1.285
+
+### Nuevas funciones
+
+- Factura adicional desde una suscripción (#43)
+
+## 2026-12-22 — v0.1.284
+
+### Correcciones
+
+- Fecha y orden de emisión de facturas por plazos (#42)
+
+## 2026-12-22 — v0.1.283
+
+### Nuevas funciones
+
+- Let members update their own IBAN (#40)
+
 ## 2026-12-22 — v0.1.282
 
 ### Nuevas funciones

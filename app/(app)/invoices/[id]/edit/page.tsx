@@ -36,15 +36,17 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
 
   // biome-ignore lint/suspicious/noExplicitAny: joined tables from Supabase query
   const client = (invoice as any).clients
+  const invoiceNumber = invoice.full_number as string | null
+  const invoiceTitle = invoice.title as string | null
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={`Editar Factura ${invoice.full_number}`}
+        title={invoiceNumber ? `Editar factura ${invoiceNumber}` : 'Editar borrador'}
         description={client?.name}
         breadcrumbs={[
           { label: 'Facturas', href: '/invoices' },
-          { label: invoice.full_number as string, href: `/invoices/${id}` },
+          { label: invoiceTitle ?? invoiceNumber ?? 'Borrador', href: `/invoices/${id}` },
           { label: 'Editar' },
         ]}
       />
@@ -52,9 +54,12 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
       <InvoiceEditor
         key={invoice.version as number}
         id={id}
+        initialTitle={invoiceTitle}
         initialVersion={Number(invoice.version)}
         initialIssueDate={invoice.issue_date}
-        setIssueDateOnIssuance={invoice.subscription_id != null}
+        setIssueDateOnIssuance={
+          invoice.subscription_id != null || invoice.proposal_payment_plan_item_id != null
+        }
         initialDueDate={invoice.due_date}
         initialNotes={invoice.notes}
         initialPaymentTerms={invoice.payment_terms}

@@ -12,6 +12,7 @@ import { Check, FileText, LoaderCircle as Loader2, Paperclip, Sparkles, X } from
 import { useRef, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { expenseTaxTotals } from '@/lib/finance/expense-tax'
 import type { ExpenseInvoiceSuggestion } from '@/lib/finance/invoice-extraction'
 
 export type InvoiceExtractionMeta = {
@@ -311,6 +312,15 @@ export function ExpenseInvoiceUpload({ onAttached, onExtracted, onPendingChange 
                   <span>{suggestion.subtotal} €</span>
                 </div>
               )}
+              {suggestion.tax_breakdown?.map((line, i) => (
+                <div key={i} className="flex justify-between">
+                  <span className="text-muted-foreground">
+                    {line.description ? `${line.description} · ` : 'Base al '}
+                    {line.rate} %
+                  </span>
+                  <span>{line.base} €</span>
+                </div>
+              ))}
               {suggestion.tax_rate !== null && (
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">IVA</span>
@@ -339,6 +349,14 @@ export function ExpenseInvoiceUpload({ onAttached, onExtracted, onPendingChange 
                 Confianza de lectura: {Math.round(suggestion.confidence * 100)} %. Comprueba también
                 categoría, pago, proyecto y moneda.
               </div>
+              {suggestion.tax_breakdown &&
+                suggestion.total !== null &&
+                Math.abs(expenseTaxTotals(suggestion.tax_breakdown).total - suggestion.total) >
+                  0.001 && (
+                  <p className="text-sm text-amber-700 dark:text-amber-300">
+                    El desglose no coincide con el total de la factura. Revísalo antes de importar.
+                  </p>
+                )}
               {suggestion.subtotal !== null &&
               suggestion.tax_rate !== null &&
               suggestion.total !== null &&

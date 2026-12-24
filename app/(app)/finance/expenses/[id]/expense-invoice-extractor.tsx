@@ -13,6 +13,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 
 import { Button } from '@/components/ui/button'
+import { resolveExpenseTaxSuggestion, type ExpenseTaxLine } from '@/lib/finance/expense-tax'
 import type {
   ExpenseCategoryType,
   ExpensePaymentSourceType,
@@ -32,6 +33,8 @@ type Suggestion = {
   vendor_nif: string | null
   invoice_reference: string | null
   confidence: number
+  tax_breakdown?: ExpenseTaxLine[] | null
+  total?: number | null
 }
 
 type Props = {
@@ -49,6 +52,8 @@ type Props = {
     currency: string
     subtotal: number
     tax_rate: number
+    tax_breakdown?: import('@/lib/finance/expense-tax').ExpenseTaxLine[] | null
+    vat_deductible_percent?: number
     vendor_nif: string
     invoice_reference: string
     project_id: string
@@ -65,7 +70,7 @@ type Props = {
   }>
 }
 
-const labels: Array<[keyof Omit<Suggestion, 'confidence'>, string]> = [
+const labels: Array<[keyof Omit<Suggestion, 'confidence' | 'tax_breakdown' | 'total'>, string]> = [
   ['vendor', 'Proveedor'],
   ['vendor_nif', 'NIF'],
   ['invoice_reference', 'Nº factura'],
@@ -118,6 +123,13 @@ export function ExpenseInvoiceExtractor({ expense, attachments }: Props) {
     if (!suggestion || pending) return
     startTransition(async () => {
       setError(null)
+      let monetaryFields: ReturnType<typeof resolveExpenseTaxSuggestion>
+      try {
+        monetaryFields = resolveExpenseTaxSuggestion(expense, suggestion)
+      } catch (error) {
+        setError(error instanceof Error ? error.message : 'Revisa el desglose de IVA.')
+        return
+      }
       const result = await updateExpense({
         ...expense,
         expected_version: expense.version,
@@ -125,8 +137,7 @@ export function ExpenseInvoiceExtractor({ expense, attachments }: Props) {
         description: suggestion.description ?? expense.description ?? '',
         expense_date: suggestion.expense_date ?? expense.expense_date,
         due_date: suggestion.due_date ?? expense.due_date ?? '',
-        subtotal: suggestion.subtotal ?? expense.subtotal,
-        tax_rate: suggestion.tax_rate ?? expense.tax_rate,
+        ...monetaryFields,
         vendor_nif: suggestion.vendor_nif ?? expense.vendor_nif ?? '',
         invoice_reference: suggestion.invoice_reference ?? expense.invoice_reference ?? '',
       })
@@ -191,6 +202,12 @@ export function ExpenseInvoiceExtractor({ expense, attachments }: Props) {
                   </div>
                 ) : null,
               )}
+            {suggestion?.tax_breakdown?.map((line) => (
+              <div key={line.rate}>
+                <dt className="text-xs text-muted-foreground">Base al {line.rate} %</dt>
+                <dd className="font-medium">{line.base} €</dd>
+              </div>
+            ))}
           </dl>
           {warning ? <p className="text-sm text-amber-700 dark:text-amber-300">{warning}</p> : null}
           <DialogFooter>

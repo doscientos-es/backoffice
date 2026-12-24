@@ -50,7 +50,7 @@ export default async function SubscriptionDetailPage({
     supabase.from('projects').select('id, name, lead_id').is('deleted_at', null).order('name'),
     supabase
       .from('invoices')
-      .select('id, full_number, subscription_period_start, issue_date, total, status')
+      .select('id, full_number, subscription_period_start, issue_date, created_at, total, status')
       .eq('subscription_id', id)
       .is('deleted_at', null)
       .order('subscription_period_start', {
@@ -89,6 +89,12 @@ export default async function SubscriptionDetailPage({
       : projectOptions
 
   const today = new Date().toISOString().slice(0, 10)
+  const madridToday = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format()
+  const canGenerateExtra =
+    canEdit &&
+    sub.status === 'active' &&
+    madridToday >= (sub.start_date as string) &&
+    (!sub.end_date || madridToday <= (sub.end_date as string))
   const periodRows = buildSubscriptionPeriods({
     startDate: sub.start_date as string,
     endDate: (sub.end_date as string | null) ?? null,
@@ -155,7 +161,9 @@ export default async function SubscriptionDetailPage({
         subscriptionId={id}
         rows={periodRows}
         canEdit={canEdit}
+        canEditInvoiceDraft={user.role === 'owner' || user.role === 'admin'}
         isActive={sub.status === 'active'}
+        canGenerateExtra={canGenerateExtra}
         overdueCount={periodRows.filter((row) => row.state === 'overdue').length}
       />
 

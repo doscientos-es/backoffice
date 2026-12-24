@@ -1,16 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const mocks = vi.hoisted(() => ({ from: vi.fn(), requireRole: vi.fn() }))
+const mocks = vi.hoisted(() => ({
+  from: vi.fn(),
+  requireRole: vi.fn(),
+  generateExtraSubscriptionInvoice: vi.fn(),
+}))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
 vi.mock('@/lib/auth', () => ({ requireRole: mocks.requireRole }))
 vi.mock('@/lib/logger', () => ({ scopedLogger: () => ({ error: vi.fn(), warn: vi.fn() }) }))
 vi.mock('@/lib/supabase/server', () => ({ createServerClient: async () => ({ from: mocks.from }) }))
 vi.mock('@/lib/subscriptions/generate-invoices', () => ({
+  generateExtraSubscriptionInvoice: mocks.generateExtraSubscriptionInvoice,
   generateNextSubscriptionInvoice: vi.fn(),
   generateSubscriptionInvoices: vi.fn(),
 }))
 
-import { createSubscription, updateSubscription } from './actions'
+import {
+  createSubscription,
+  generateExtraSubscriptionInvoiceDraft,
+  updateSubscription,
+} from './actions'
 
 const leadId = '10000000-0000-4000-8000-000000000001'
 const clientId = '10000000-0000-4000-8000-000000000002'
@@ -43,7 +52,7 @@ describe('subscription lead ownership', () => {
     vi.clearAllMocks()
     clients = queryBuilder()
     subscriptions = queryBuilder()
-    mocks.requireRole.mockResolvedValue({ role: 'accountant' })
+    mocks.requireRole.mockResolvedValue({ role: 'accountant', id: leadId })
     mocks.from.mockImplementation((table: string) =>
       table === 'clients' ? clients : subscriptions,
     )
@@ -90,5 +99,27 @@ describe('subscription lead ownership', () => {
     const update = subscriptions.update.mock.calls[0]?.[0]
     expect(update).toMatchObject({ lead_id: leadId, project_id: projectId })
     expect(update).not.toHaveProperty('client_id')
+  })
+
+  it('creates an additional draft with the authenticated actor for a visible subscription', async () => {
+    subscriptions.maybeSingle.mockResolvedValue({ data: { id: subscriptionId } })
+    mocks.generateExtraSubscriptionInvoice.mockResolvedValue('invoice-id')
+
+    await expect(generateExtraSubscriptionInvoiceDraft({ id: subscriptionId })).resolves.toEqual({
+      ok: true,
+      invoiceId: 'invoice-id',
+    })
+    expect(mocks.generateExtraSubscriptionInvoice).toHaveBeenCalledWith(subscriptionId, leadId)
+  })
+
+  it('does not create an additional draft for an invisible or deleted subscription', async () => {
+    subscriptions.maybeSingle.mockResolvedValue({ data: null })
+
+    await expect(generateExtraSubscriptionInvoiceDraft({ id: subscriptionId })).resolves.toEqual({
+      ok: false,
+      error: 'Suscripción no encontrada',
+    })
+    expect(subscriptions.is).toHaveBeenCalledWith('deleted_at', null)
+    expect(mocks.generateExtraSubscriptionInvoice).not.toHaveBeenCalled()
   })
 })

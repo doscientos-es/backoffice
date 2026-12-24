@@ -87,13 +87,15 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
     if (params.clientId) query = query.eq('client_id', params.clientId)
     return query
   }
+  const sort = params.sort ?? 'issued_at'
+  const order = { ascending: params.dir === 'asc', nullsFirst: false }
+  const list = filtered(
+    'id, client_id, lead_id, billing_source, full_number, idfact, status, verifactu_status, total, issue_date, due_date, client_name, proposal_id, proposals(id, number, title), invoice_items(description, position)',
+  ).order(sort, order)
+  if (sort === 'issue_date') list.order('issued_at', order)
+
   const [listRes, pendingRes, overdueRes, paidMonthRes, verifactuKoRes] = await Promise.all([
-    filtered(
-      'id, client_id, lead_id, billing_source, full_number, idfact, status, verifactu_status, total, issue_date, due_date, client_name, proposal_id, proposals(id, number, title), invoice_items(description, position)',
-    )
-      .order(params.sort ?? 'issue_date', { ascending: params.dir === 'asc', nullsFirst: false })
-      .order('id')
-      .range(from, to),
+    list.order('id').range(from, to),
     notDeleted(supabase.from('invoices').select('total', { count: 'exact' })).eq(
       'status',
       'issued',

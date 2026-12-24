@@ -1,8 +1,11 @@
 import type { QuarterlyPeriod } from '@/lib/exports/quarterly-invoices'
 
+import { deductibleExpenseVat } from './expense-tax'
+
 export type VatRow = {
   tax_amount: number | string | null
   currency: string | null
+  vat_deductible_percent?: number | string | null
   is_rectification?: boolean | null
 }
 
@@ -33,12 +36,27 @@ export function calculateQuarterlyVat(
     )
 
   const charged = sumCents(invoices)
-  const paid = sumCents(expenses)
+  const supported = sumCents(expenses)
+  const paid = expenses.reduce(
+    (sum, row) =>
+      sum +
+      (isEur(row) && hasAmount(row)
+        ? Math.round(
+            deductibleExpenseVat(
+              Number(row.tax_amount),
+              Number(row.vat_deductible_percent ?? 100),
+            ) * 100,
+          )
+        : 0),
+    0,
+  )
   const balance = charged - paid
   const projectedBalance = Math.round((balance * totalDays) / elapsedDays)
   return {
     charged: charged / 100,
     paid: paid / 100,
+    supported: supported / 100,
+    nonDeductible: (supported - paid) / 100,
     balance: balance / 100,
     projectedBalance: projectedBalance / 100,
     reserve: Math.max(0, projectedBalance) / 100,
