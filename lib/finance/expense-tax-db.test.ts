@@ -11,7 +11,7 @@ it('validates the persisted breakdown and keeps legacy expenses compatible', asy
       tax_amount numeric(12,2) not null, total numeric(12,2) not null
     )`)
     await db.exec(
-      readFileSync('supabase/migrations/20261223180000_expense_vat_breakdown.sql', 'utf8'),
+      readFileSync('supabase/migrations/20261223170649_expense_vat_breakdown.sql', 'utf8'),
     )
     await db.exec(`insert into expenses values (100, 21, 21, 121, null, 100)`)
     await db.exec(`insert into expenses values

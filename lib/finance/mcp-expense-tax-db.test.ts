@@ -19,8 +19,8 @@ it('imports invoice and attachment atomically with non-deductible VAT lines', as
     `)
     for (const migration of [
       '20261220214540_mcp_expense_invoice_import',
-      '20261223180000_expense_vat_breakdown',
-      '20261223190000_mcp_expense_tax_lines',
+      '20261223170649_expense_vat_breakdown',
+      '20261223174710_mcp_expense_tax_lines',
     ]) {
       await db.exec(readFileSync('supabase/migrations/' + migration + '.sql', 'utf8'))
     }
