@@ -357,13 +357,19 @@ export async function POST(request: Request) {
       if (originalInvoiceHash === documentHash) {
         const original = await db
           .from('attachments')
-          .select('id')
+          .select('id,deleted_at')
           .eq('expense_id', input.entityId)
-          .is('deleted_at', null)
           .like('storage_path', 'expense/mcp/%')
+          .order('deleted_at', { ascending: true, nullsFirst: true })
           .limit(1)
           .maybeSingle()
         if (original.error) throw original.error
+        if (original.data?.deleted_at) {
+          return failed(
+            'Este adjunto fue eliminado. Revísalo desde el backoffice antes de volver a subirlo.',
+            409,
+          )
+        }
         if (original.data)
           return respond({ status: 'duplicate', attachmentId: original.data.id, url })
       }

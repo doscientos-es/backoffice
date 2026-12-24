@@ -31,9 +31,14 @@ vi.mock('@supabase/supabase-js', () => ({
       },
       from(table: string) {
         let originalImport = false
+        let excludeDeleted = false
         const builder = {
           select: () => builder,
-          is: () => builder,
+          is: (column: string, value: unknown) => {
+            if (column === 'deleted_at' && value === null) excludeDeleted = true
+            return builder
+          },
+          order: () => builder,
           eq: () => builder,
           like: () => {
             originalImport = true
@@ -51,7 +56,9 @@ vi.mock('@supabase/supabase-js', () => ({
                 ? { role: state.role, onboarded_at: '2026-01-01' }
                 : table === 'attachments'
                   ? originalImport
-                    ? state.importedAttachment
+                    ? excludeDeleted && state.importedAttachment?.deleted_at
+                      ? null
+                      : state.importedAttachment
                     : state.existingAttachment
                   : state.current,
             error: null,
@@ -309,6 +316,20 @@ describe('MCP expense import', () => {
       status: 'duplicate',
       attachmentId: 'imported-original',
     })
+    expect(state.upload).not.toHaveBeenCalled()
+  })
+
+  it('does not silently restore a deleted original import', async () => {
+    state.current = { id: expenseId, mcp_invoice_sha256: documentHash }
+    state.importedAttachment = { id: 'imported-original', deleted_at: '2026-12-23' }
+    const response = await run({
+      action: 'attach',
+      entityType: 'expense',
+      entityId: expenseId,
+      file,
+      confirm: true,
+    })
+    expect(response.status).toBe(409)
     expect(state.upload).not.toHaveBeenCalled()
   })
 
