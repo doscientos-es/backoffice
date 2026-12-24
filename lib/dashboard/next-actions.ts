@@ -3,7 +3,11 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { MemberRole } from '@/lib/auth'
 import { ACTIVE_LEAD_STATUSES, STAGE_ROT_DAYS } from '@/lib/leads/pipeline'
 import { can } from '@/lib/permissions'
-import { effectivePaymentPlan, parsePaymentPlan } from '@/lib/proposals/scope'
+import {
+  effectivePaymentPlan,
+  parsePaymentPlan,
+  splitItemsForPaymentPlan,
+} from '@/lib/proposals/scope'
 import type { LeadStatus } from '@/lib/status'
 import { mergeTaskMemberIds } from '@/lib/tasks/assignments'
 
@@ -116,6 +120,12 @@ type BillingLink = {
   proposal_payment_plan_item_id?: string | null
   subscription_id?: string | null
   subscription_period_start?: string | null
+}
+type OneTimeItem = {
+  proposal_id: string
+  quantity: number
+  unit_price: number
+  vat_rate: number
 }
 type HistoryRow = Parameters<typeof linkedContactSignals>[0][number]
 
@@ -369,92 +379,107 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
   const contactLeads = [
     ...new Map([...leads, ...customers].map((lead) => [lead.id, lead])).values(),
   ]
-  const [history, workspace, proposalLinks, paidMilestones, subscriptionLinks] = await Promise.all([
-    can(member.role, 'leads.read')
-      ? relatedRows<HistoryRow>(
-          contactLeads.map((lead) => lead.id),
-          (ids) =>
-            db
-              .from('lead_interactions')
-              .select(
-                'lead_id,type,created_at,source:payload->>source,campaign_id:payload->>campaign_id,sequence_step_id:payload->>sequence_step_id,marketing_send_id:payload->>marketing_send_id',
-              )
-              .in('lead_id', ids)
-              .in('type', ['email_sent', 'email_received'])
-              .order('created_at', { ascending: false })
-              .order('id')
-              .limit(LIMIT + 1),
-        )
-      : Promise.resolve({ state: 'not_permitted' as const, items: [] as HistoryRow[] }),
-    input.authEmail && member.id === input.actor.id
-      ? import('./next-action-workspace')
-          .then(({ readWorkspaceSignals }) =>
-            readWorkspaceSignals({
-              authEmail: input.authEmail,
-              memberEmail: input.actor.email,
-              day,
-              own: true,
-              allowGmail: can(member.role, 'leads.read'),
-              contacts: contactLeads
-                .filter((lead) => lead.assigned_to === member.id)
-                .map((lead) => ({ id: lead.id, email: lead.email })),
-            }),
+  const [history, workspace, proposalLinks, paidMilestones, oneTimeItems, subscriptionLinks] =
+    await Promise.all([
+      can(member.role, 'leads.read')
+        ? relatedRows<HistoryRow>(
+            contactLeads.map((lead) => lead.id),
+            (ids) =>
+              db
+                .from('lead_interactions')
+                .select(
+                  'lead_id,type,created_at,source:payload->>source,campaign_id:payload->>campaign_id,sequence_step_id:payload->>sequence_step_id,marketing_send_id:payload->>marketing_send_id',
+                )
+                .in('lead_id', ids)
+                .in('type', ['email_sent', 'email_received'])
+                .order('created_at', { ascending: false })
+                .order('id')
+                .limit(LIMIT + 1),
           )
-          .catch(() => ({
-            gmail: { state: 'unavailable' as const, items: [] as ContactSignal[] },
-            calendar: { state: 'unavailable' as const, items: [] as AgendaEvent[] },
-          }))
-      : Promise.resolve({
-          gmail: { state: 'not_permitted' as const, items: [] as ContactSignal[] },
-          calendar: { state: 'not_permitted' as const, items: [] as AgendaEvent[] },
-        }),
-    finance
-      ? relatedRows<BillingLink>(
-          accepted.map((p) => p.id),
-          (ids) =>
-            db
-              .from('invoices')
-              .select('proposal_id,proposal_payment_plan_item_id')
-              .in('proposal_id', ids)
-              .is('deleted_at', null)
-              .order('id')
-              .limit(LIMIT + 1),
-        )
-      : Promise.resolve({ state: 'not_permitted' as const, items: [] as BillingLink[] }),
-    finance
-      ? relatedRows<BillingLink>(
-          accepted.map((p) => p.id),
-          (ids) =>
-            db
-              .from('invoice_payments')
-              .select('proposal_id,proposal_payment_plan_item_id')
-              .in('proposal_id', ids)
-              .eq('status', 'confirmed')
-              .not('proposal_payment_plan_item_id', 'is', null)
-              .order('id')
-              .limit(LIMIT + 1),
-        )
-      : Promise.resolve({ state: 'not_permitted' as const, items: [] as BillingLink[] }),
-    finance
-      ? relatedRows<BillingLink>(
-          subscriptions.map((p) => p.id),
-          (ids) =>
-            db
-              .from('invoices')
-              .select('subscription_id,subscription_period_start')
-              .in('subscription_id', ids)
-              .is('deleted_at', null)
-              .order('id')
-              .limit(LIMIT + 1),
-        )
-      : Promise.resolve({ state: 'not_permitted' as const, items: [] as BillingLink[] }),
-  ])
+        : Promise.resolve({ state: 'not_permitted' as const, items: [] as HistoryRow[] }),
+      input.authEmail && member.id === input.actor.id
+        ? import('./next-action-workspace')
+            .then(({ readWorkspaceSignals }) =>
+              readWorkspaceSignals({
+                authEmail: input.authEmail,
+                memberEmail: input.actor.email,
+                day,
+                own: true,
+                allowGmail: can(member.role, 'leads.read'),
+                contacts: contactLeads
+                  .filter((lead) => lead.assigned_to === member.id)
+                  .map((lead) => ({ id: lead.id, email: lead.email })),
+              }),
+            )
+            .catch(() => ({
+              gmail: { state: 'unavailable' as const, items: [] as ContactSignal[] },
+              calendar: { state: 'unavailable' as const, items: [] as AgendaEvent[] },
+            }))
+        : Promise.resolve({
+            gmail: { state: 'not_permitted' as const, items: [] as ContactSignal[] },
+            calendar: { state: 'not_permitted' as const, items: [] as AgendaEvent[] },
+          }),
+      finance
+        ? relatedRows<BillingLink>(
+            accepted.map((p) => p.id),
+            (ids) =>
+              db
+                .from('invoices')
+                .select('proposal_id,proposal_payment_plan_item_id')
+                .in('proposal_id', ids)
+                .is('deleted_at', null)
+                .order('id')
+                .limit(LIMIT + 1),
+          )
+        : Promise.resolve({ state: 'not_permitted' as const, items: [] as BillingLink[] }),
+      finance
+        ? relatedRows<BillingLink>(
+            accepted.map((p) => p.id),
+            (ids) =>
+              db
+                .from('invoice_payments')
+                .select('proposal_id,proposal_payment_plan_item_id')
+                .in('proposal_id', ids)
+                .eq('status', 'confirmed')
+                .not('proposal_payment_plan_item_id', 'is', null)
+                .order('id')
+                .limit(LIMIT + 1),
+          )
+        : Promise.resolve({ state: 'not_permitted' as const, items: [] as BillingLink[] }),
+      finance && can(input.actor.role, 'proposals.prices') && can(member.role, 'proposals.prices')
+        ? relatedRows<OneTimeItem>(
+            accepted.map((p) => p.id),
+            (ids) =>
+              db
+                .from('proposal_items')
+                .select('proposal_id,quantity,unit_price,vat_rate')
+                .in('proposal_id', ids)
+                .eq('billing_cycle', 'none')
+                .order('id')
+                .limit(LIMIT + 1),
+          )
+        : Promise.resolve({ state: 'not_permitted' as const, items: [] as OneTimeItem[] }),
+      finance
+        ? relatedRows<BillingLink>(
+            subscriptions.map((p) => p.id),
+            (ids) =>
+              db
+                .from('invoices')
+                .select('subscription_id,subscription_period_start')
+                .in('subscription_id', ids)
+                .is('deleted_at', null)
+                .order('id')
+                .limit(LIMIT + 1),
+          )
+        : Promise.resolve({ state: 'not_permitted' as const, items: [] as BillingLink[] }),
+    ])
   sources.leadHistory = history.state
   sources.gmail = workspace.gmail.state
   sources.calendar = workspace.calendar.state
   sources.billingLinks =
     proposalLinks.state === 'ok' &&
     paidMilestones.state === 'ok' &&
+    oneTimeItems.state === 'ok' &&
     subscriptionLinks.state === 'ok'
       ? 'ok'
       : !finance
@@ -732,8 +757,8 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
       currency: invoice.currency,
     })
   }
-  // Only suggest proposal billing when both invoice links and confirmed milestone payments are known.
-  if (proposalLinks.state === 'ok' && paidMilestones.state === 'ok')
+  // Only suggest proposal billing when linked invoices, payments and one-time items are known.
+  if (proposalLinks.state === 'ok' && paidMilestones.state === 'ok' && oneTimeItems.state === 'ok')
     for (const proposal of accepted) {
       const existing = proposalLinks.items.filter((link) => link.proposal_id === proposal.id)
       const paidIds = new Set(
@@ -742,10 +767,19 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
           .map((link) => link.proposal_payment_plan_item_id),
       )
       if (existing.some((link) => !link.proposal_payment_plan_item_id)) continue // legacy invoice; human review
+      const billableItems = oneTimeItems.items
+        .filter((item) => item.proposal_id === proposal.id)
+        .map((item) => ({
+          description: null,
+          quantity: Number(item.quantity ?? 0),
+          unit_price: Number(item.unit_price ?? 0),
+          vat_rate: Number(item.vat_rate ?? 0),
+        }))
+      if (!billableItems.length) continue
       const configured = parsePaymentPlan(proposal.payment_plan)
       const plan = effectivePaymentPlan(proposal.payment_plan, proposal.payment_schedule)
       // The fallback 'full' plan does not prove a custom/per-module commitment is due.
-      for (const item of plan) {
+      for (const [index, item] of plan.entries()) {
         if (
           paidIds.has(item.id) ||
           existing.some((link) => link.proposal_payment_plan_item_id === item.id)
@@ -760,6 +794,7 @@ export async function getNextActions(db: SupabaseClient, input: BriefInput) {
         if (!explicitDue && !standardAcceptance && !delivered) continue
         if (item.due_date && item.due_date > day) continue
         if (!configured.length && !standardAcceptance && !delivered) continue
+        if (!splitItemsForPaymentPlan(billableItems, plan, index).length) continue
         shared.push({
           id: proposal.id + ':' + item.id,
           kind: 'proposal',

@@ -30,16 +30,17 @@ function fixture(data: Record<string, unknown[] | null>) {
     from(table: string) {
       calls.push(table)
       const filters: Array<(row: Record<string, unknown>) => boolean> = []
+      const filterBilling = table === 'invoice_payments' || table === 'proposal_items'
       const query = {
         select: () => query,
         is: () => query,
         in: (column: string, values: unknown[]) => {
-          if (table === 'invoice_payments') filters.push((row) => values.includes(row[column]))
+          if (filterBilling) filters.push((row) => values.includes(row[column]))
           return query
         },
         order: () => query,
         eq: (column: string, value: unknown) => {
-          if (table === 'invoice_payments') filters.push((row) => row[column] === value)
+          if (filterBilling) filters.push((row) => row[column] === value)
           return query
         },
         neq: () => query,
@@ -101,6 +102,7 @@ describe('next actions service', () => {
     expect(brief.sources.invoices).toBe('not_permitted')
     expect(calls).not.toContain('invoices')
     expect(calls).not.toContain('invoice_payments')
+    expect(calls).not.toContain('proposal_items')
     await expect(
       getNextActions(db, { actor: member, member: owner, includeBusiness: false, now }),
     ).rejects.toThrow('Forbidden')
@@ -220,6 +222,33 @@ describe('linked customer, schedule and billing signals', () => {
         accepted('existing'),
         accepted('paid-externally'),
         accepted('pending-payment'),
+        accepted('recurring-only'),
+        accepted('zero-price'),
+        accepted('no-items'),
+      ],
+      proposal_items: [
+        ...['new', 'existing', 'paid-externally', 'pending-payment'].map((proposal_id) => ({
+          proposal_id,
+          billing_cycle: 'none',
+          quantity: 1,
+          unit_price: 100,
+          vat_rate: 21,
+        })),
+        { proposal_id: 'new', billing_cycle: 'monthly', quantity: 1, unit_price: 50, vat_rate: 21 },
+        {
+          proposal_id: 'recurring-only',
+          billing_cycle: 'monthly',
+          quantity: 1,
+          unit_price: 50,
+          vat_rate: 21,
+        },
+        {
+          proposal_id: 'zero-price',
+          billing_cycle: 'none',
+          quantity: 1,
+          unit_price: 0,
+          vat_rate: 21,
+        },
       ],
       invoice_payments: [
         {
@@ -293,7 +322,45 @@ describe('linked customer, schedule and billing signals', () => {
           payment_schedule: 'upfront',
         },
       ],
+      proposal_items: [
+        { proposal_id: 'p', billing_cycle: 'none', quantity: 1, unit_price: 100, vat_rate: 21 },
+      ],
       invoice_payments: payments,
+      subscriptions: [{ id: 's', name: 'S', next_invoice_date: '2026-12-22', end_date: null }],
+    })
+    const brief = await getNextActions(db, {
+      actor: owner,
+      member: owner,
+      includeBusiness: true,
+      now,
+    })
+    expect(brief.billingReview.map((action) => action.id)).toEqual(['s'])
+    expect(brief.sources.billingLinks).toBe('truncated')
+  })
+  it.each([
+    { condition: 'unavailable', items: null },
+    {
+      condition: 'truncated',
+      items: Array.from({ length: 301 }, () => ({
+        proposal_id: 'p',
+        billing_cycle: 'none',
+        quantity: 1,
+        unit_price: 100,
+        vat_rate: 21,
+      })),
+    },
+  ])('withholds proposal billing when the one-time item scan is $condition', async ({ items }) => {
+    const { db } = fixture({
+      proposals: [
+        {
+          id: 'p',
+          title: 'P',
+          client_id: 'client',
+          responded_at: '2026-12-20T10:00:00Z',
+          payment_schedule: 'upfront',
+        },
+      ],
+      proposal_items: items,
       subscriptions: [{ id: 's', name: 'S', next_invoice_date: '2026-12-22', end_date: null }],
     })
     const brief = await getNextActions(db, {
@@ -315,6 +382,9 @@ describe('linked customer, schedule and billing signals', () => {
           responded_at: '2026-12-20T10:00:00Z',
           payment_schedule: 'upfront',
         },
+      ],
+      proposal_items: [
+        { proposal_id: 'p', billing_cycle: 'none', quantity: 1, unit_price: 100, vat_rate: 21 },
       ],
       invoices: null,
       subscriptions: [{ id: 's', name: 'S', next_invoice_date: '2026-12-22', end_date: null }],
