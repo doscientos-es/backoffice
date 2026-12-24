@@ -11,6 +11,9 @@ const state = vi.hoisted(() => ({
   upload: vi.fn(),
   remove: vi.fn(),
   rpc: vi.fn(),
+  insert: vi.fn(),
+  existingAttachment: null as Record<string, unknown> | null,
+  importedAttachment: null as Record<string, unknown> | null,
   extract: vi.fn(),
   document: {
     bytes: new Uint8Array([37, 80, 68, 70, 45, 49]).buffer,
@@ -27,15 +30,30 @@ vi.mock('@supabase/supabase-js', () => ({
         getClaims: async () => ({ data: { claims: { aal: state.aal } } }),
       },
       from(table: string) {
+        let originalImport = false
         const builder = {
           select: () => builder,
           is: () => builder,
           eq: () => builder,
+          like: () => {
+            originalImport = true
+            return builder
+          },
+          limit: () => builder,
+          insert: (row: unknown) => {
+            state.insert(row)
+            return builder
+          },
+          single: async () => ({ data: { id: 'test' }, error: null }),
           maybeSingle: async () => ({
             data:
               table === 'team_members'
                 ? { role: state.role, onboarded_at: '2026-01-01' }
-                : state.current,
+                : table === 'attachments'
+                  ? originalImport
+                    ? state.importedAttachment
+                    : state.existingAttachment
+                  : state.current,
             error: null,
           }),
         }
@@ -78,6 +96,8 @@ describe('MCP expense import', () => {
     state.aal = 'aal2'
     state.role = 'owner'
     state.current = null
+    state.existingAttachment = null
+    state.importedAttachment = null
     state.upload.mockResolvedValue({ error: null })
     state.remove.mockResolvedValue({ error: null })
     state.rpc.mockResolvedValue({
@@ -220,6 +240,101 @@ describe('MCP expense import', () => {
     expect(await response.json()).toMatchObject({ status: 'duplicate', id: expenseId })
     expect(state.upload).not.toHaveBeenCalled()
     expect(state.extract).not.toHaveBeenCalled()
+  })
+
+  it('attaches to an existing expense without changing totals or running OCR', async () => {
+    state.current = { id: expenseId }
+    const reply = await run({
+      action: 'attach',
+      entityType: 'expense',
+      entityId: expenseId,
+      file,
+      confirm: true,
+    })
+    expect(reply.status).toBe(201)
+    expect(await reply.json()).toMatchObject({ status: 'attached' })
+    expect(state.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        expense_id: expenseId,
+        is_client_visible: false,
+        uploaded_by: 'test-actor',
+      }),
+    )
+    expect(state.upload).toHaveBeenCalledTimes(1)
+    expect(state.rpc).not.toHaveBeenCalled()
+    expect(state.extract).not.toHaveBeenCalled()
+  })
+
+  it('rejects nonexistent records and unauthorized roles before uploading', async () => {
+    const body = {
+      action: 'attach',
+      entityType: 'expense',
+      entityId: expenseId,
+      file,
+      confirm: true,
+    }
+    expect((await run(body)).status).toBe(404)
+    state.current = { id: expenseId }
+    state.role = 'member'
+    expect((await run(body)).status).toBe(403)
+    expect(state.upload).not.toHaveBeenCalled()
+    expect(state.insert).not.toHaveBeenCalled()
+  })
+
+  it('recognizes repeat uploads without storing a duplicate', async () => {
+    state.current = { id: expenseId }
+    state.existingAttachment = { id: 'existing', deleted_at: null }
+    const reply = await run({
+      action: 'attach',
+      entityType: 'expense',
+      entityId: expenseId,
+      file,
+      confirm: true,
+    })
+    expect(await reply.json()).toMatchObject({ status: 'duplicate' })
+    expect(state.upload).not.toHaveBeenCalled()
+  })
+
+  it('recognizes the original document of an imported expense', async () => {
+    state.current = { id: expenseId, mcp_invoice_sha256: documentHash }
+    state.importedAttachment = { id: 'imported-original' }
+    const response = await run({
+      action: 'attach',
+      entityType: 'expense',
+      entityId: expenseId,
+      file,
+      confirm: true,
+    })
+    expect(await response.json()).toMatchObject({
+      status: 'duplicate',
+      attachmentId: 'imported-original',
+    })
+    expect(state.upload).not.toHaveBeenCalled()
+  })
+
+  it('requires explicit confirmation and does not restore deleted documents', async () => {
+    state.current = { id: expenseId }
+    const input = { action: 'attach', entityType: 'expense', entityId: expenseId, file }
+    expect((await run(input)).status).toBe(400)
+    state.existingAttachment = { id: 'deleted', deleted_at: '2026-12-23' }
+    expect((await run({ ...input, confirm: true })).status).toBe(409)
+    expect(state.upload).not.toHaveBeenCalled()
+  })
+
+  it('allows authorized project attachment without finance access', async () => {
+    state.role = 'member'
+    state.current = { id: expenseId }
+    const reply = await run({
+      action: 'attach',
+      entityType: 'project',
+      entityId: expenseId,
+      file,
+      confirm: true,
+    })
+    expect(reply.status).toBe(201)
+    expect(state.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ project_id: expenseId, is_client_visible: false }),
+    )
   })
 
   it('rejects a stale version when correcting a historical expense', async () => {

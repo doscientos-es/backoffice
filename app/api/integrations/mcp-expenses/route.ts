@@ -4,6 +4,7 @@ import { createClient } from '@supabase/supabase-js'
 import { revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
+import { attachmentIdentity, attachmentStoragePath, attachmentTargets } from '@/lib/attachments/mcp'
 import type { MemberRole } from '@/lib/auth'
 import { isGoogleEnabled, publicEnv, serverEnv } from '@/lib/env'
 import { expenseTaxTotals, parseExpenseTaxBreakdown } from '@/lib/finance/expense-tax'
@@ -63,6 +64,13 @@ const actionSchema = z.discriminatedUnion('action', [
     action: z.literal('prepare'),
     ...sourceFields,
     confirmLarge: z.boolean().optional(),
+  }),
+  z.object({
+    action: z.literal('attach'),
+    entityType: z.enum(['expense', 'project', 'client', 'lead', 'proposal']),
+    entityId: z.string().uuid(),
+    ...sourceFields,
+    confirm: z.literal(true),
   }),
   z.object({
     action: z.literal('import'),
@@ -160,8 +168,8 @@ export async function POST(request: Request) {
     .eq('id', user.id)
     .is('deleted_at', null)
     .maybeSingle()
-  if (!member?.onboarded_at || !can(member.role as MemberRole, 'finance.read')) {
-    return failed('Tu cuenta no tiene acceso a Finanzas.', 403)
+  if (!member?.onboarded_at) {
+    return failed('Tu cuenta no tiene acceso al backoffice.', 403)
   }
   const parsed = actionSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) {
@@ -169,6 +177,14 @@ export async function POST(request: Request) {
     return respond({ status: 'invalid_fields', fields }, 400)
   }
   const input = parsed.data
+  const role = member.role as MemberRole
+  if (input.action === 'attach') {
+    if (!can(role, attachmentTargets[input.entityType].permission)) {
+      return failed('Tu cuenta no tiene permiso para adjuntar archivos a este registro.', 403)
+    }
+  } else if (!can(role, 'finance.read')) {
+    return failed('Tu cuenta no tiene acceso a Finanzas.', 403)
+  }
 
   try {
     if (input.action === 'search') {
@@ -213,7 +229,7 @@ export async function POST(request: Request) {
       return respond({ expense: { ...data, url: urlFor(data.id) }, attachments })
     }
 
-    if (!can(member.role as MemberRole, 'finance.write')) {
+    if (input.action !== 'attach' && !can(role, 'finance.write')) {
       return failed('Tu cuenta no tiene permiso para gestionar gastos.', 403)
     }
 
@@ -298,10 +314,104 @@ export async function POST(request: Request) {
       const badLink = await validateLinks(db, input.fields)
       if (badLink) return badLink
     }
+    let originalInvoiceHash: string | null = null
+    if (input.action === 'attach') {
+      const target = attachmentTargets[input.entityType]
+      const parent = await db
+        .from(target.table)
+        .select(input.entityType === 'expense' ? 'id,mcp_invoice_sha256' : 'id')
+        .eq('id', input.entityId)
+        .is('deleted_at', null)
+        .maybeSingle()
+      if (parent.error) throw parent.error
+      if (!parent.data) return failed('No se encontró el registro o no tienes acceso.', 404)
+      originalInvoiceHash =
+        input.entityType === 'expense' && 'mcp_invoice_sha256' in parent.data
+          ? String(parent.data.mcp_invoice_sha256 ?? '')
+          : null
+    }
     const source = InvoiceSource.safeParse(input)
     if (!source.success) return failed('Indica un solo justificante por gasto.', 400)
     const file = await readInvoiceDocument(source.data, mailbox)
     const documentHash = createHash('sha256').update(new Uint8Array(file.bytes)).digest('hex')
+    if (input.action === 'attach') {
+      const target = attachmentTargets[input.entityType]
+      const id = attachmentIdentity(input.entityType, input.entityId, documentHash)
+      const lookup = () =>
+        db
+          .from('attachments')
+          .select('id,deleted_at,storage_path')
+          .eq('id', id)
+          .eq(target.column, input.entityId)
+          .maybeSingle()
+      const current = await lookup()
+      if (current.error) throw current.error
+      const url = `https://app.doscientos.es${target.path}/${input.entityId}`
+      if (current.data?.deleted_at) {
+        return failed(
+          'Este adjunto fue eliminado. Revísalo desde el backoffice antes de volver a subirlo.',
+          409,
+        )
+      }
+      if (current.data) return respond({ status: 'duplicate', attachmentId: id, url })
+      if (originalInvoiceHash === documentHash) {
+        const original = await db
+          .from('attachments')
+          .select('id')
+          .eq('expense_id', input.entityId)
+          .is('deleted_at', null)
+          .like('storage_path', 'expense/mcp/%')
+          .limit(1)
+          .maybeSingle()
+        if (original.error) throw original.error
+        if (original.data)
+          return respond({ status: 'duplicate', attachmentId: original.data.id, url })
+      }
+
+      const storage = getStorage()
+      const path = attachmentStoragePath(input.entityType, input.entityId)
+      const uploaded = await storage.upload('documents', path, file.bytes, {
+        contentType: file.mimeType,
+      })
+      if (uploaded.error) throw new Error('Attachment upload failed')
+      const inserted = await db
+        .from('attachments')
+        .insert({
+          id,
+          name: file.filename,
+          mime_type: file.mimeType,
+          size_bytes: file.bytes.byteLength,
+          storage_path: path,
+          uploaded_by: user.id,
+          is_client_visible: false,
+          [target.column]: input.entityId,
+        })
+        .select('id')
+        .single()
+      if (inserted.error) {
+        // Reconcile ambiguous responses before removing any uploaded object.
+        const existing = await lookup()
+        if (!existing.error && existing.data && !existing.data.deleted_at) {
+          if (existing.data.storage_path !== path) await storage.remove('documents', [path])
+          revalidatePath(`${target.path}/${input.entityId}`)
+          return respond({
+            status: existing.data.storage_path === path ? 'attached' : 'duplicate',
+            attachmentId: id,
+            url,
+          })
+        }
+        // Only remove on a definite rejection; a network failure may have committed.
+        if (/^(22|23|42|PGRST202)/.test(inserted.error.code))
+          await storage.remove('documents', [path])
+        if (existing.data?.deleted_at)
+          return failed('Este adjunto fue eliminado. Revísalo desde el backoffice.', 409)
+        if (inserted.error.code === '42501')
+          return failed('No tienes permiso para guardar el adjunto.', 403)
+        throw inserted.error
+      }
+      revalidatePath(`${target.path}/${input.entityId}`)
+      return respond({ status: 'attached', attachmentId: id, url }, 201)
+    }
     if (input.action === 'import' && input.documentHash !== documentHash) {
       return failed('El archivo cambió. Vuelve a extraer sus datos antes de guardar.', 409)
     }
