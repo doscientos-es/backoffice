@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.290",
+      "date": "2026-12-24",
+      "title": "v0.1.290",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Adjuntos MCP en registros existentes y reconciliación de migraciones (#48)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "92355a76c0f16c74377a4bcff16d8eec32e17499",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Adjuntos MCP en registros existentes y reconciliación de migraciones (#48)"
+        }
+      ]
+    },
+    {
       "version": "0.1.288",
       "date": "2026-12-22",
       "title": "v0.1.288",
