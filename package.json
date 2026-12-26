@@ -44,7 +44,6 @@
     "@doscientos/ui": "0.3.21",
     "@doscientos/verifactu": "^0.1.29",
     "@hcaptcha/react-hcaptcha": "^2.0.2",
-    "@react-email/components": "latest",
     "@react-pdf/renderer": "^4.5.1",
     "@simplewebauthn/browser": "^13.3.0",
     "@simplewebauthn/server": "^13.3.2",
@@ -70,7 +69,8 @@
     "radix-ui": "^1.4.3",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
-    "recharts": "^2.15.0",
+    "react-email": "6.11.23",
+    "recharts": "^3.11.3",
     "resend": "^4.0.1",
     "shadcn": "^4.13.0",
     "sileo": "^0.1.5",
@@ -93,8 +93,8 @@
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.0.3",
     "@types/web-push": "^3.6.4",
-    "@vitest/coverage-v8": "3.2.4",
-    "happy-dom": "^16.3.0",
+    "@vitest/coverage-v8": "4.1.12",
+    "happy-dom": "^21.0.4",
     "knip": "^6.44.1",
     "oxfmt": "^0.65.0",
     "oxlint": "^1.75.0",
@@ -103,7 +103,7 @@
     "tailwindcss": "^4.0.0",
     "tsx": "^4.22.4",
     "typescript": "^5.7.3",
-    "vitest": "^3.0.0"
+    "vitest": "4.1.12"
   },
   "engines": {
     "node": "26.x",
