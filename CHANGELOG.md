@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-26 — v0.1.292
+
+### Nuevas funciones
+
+- Upgrade to Node 26 with portable VeriFactu validation (#49)
+
 ## 2026-12-26 — v0.1.291
 
 ### Nuevas funciones

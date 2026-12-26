@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.292",
+      "date": "2026-12-26",
+      "title": "v0.1.292",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Upgrade to Node 26 with portable VeriFactu validation (#49)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "6417812fe8b5970cbf0736b96fc323c3eefb355f",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Upgrade to Node 26 with portable VeriFactu validation (#49)"
+        }
+      ]
+    },
+    {
       "version": "0.1.291",
       "date": "2026-12-26",
       "title": "v0.1.291",
