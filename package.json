@@ -42,7 +42,7 @@
     "@dnd-kit/sortable": "^8.0.0",
     "@dnd-kit/utilities": "^3.2.2",
     "@doscientos/ui": "0.3.21",
-    "@doscientos/verifactu": "^0.1.25",
+    "@doscientos/verifactu": "file:..\\doscientos-verifactu-0.1.28.tgz",
     "@hcaptcha/react-hcaptcha": "^2.0.2",
     "@react-email/components": "latest",
     "@react-pdf/renderer": "^4.5.1",
@@ -88,7 +88,7 @@
     "@tailwindcss/postcss": "^4.0.0",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^16.1.0",
-    "@types/node": "^22.10.5",
+    "@types/node": "^26.0.0",
     "@types/qrcode": "^1.5.5",
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.0.3",
@@ -106,7 +106,7 @@
     "vitest": "^3.0.0"
   },
   "engines": {
-    "node": "22.x",
+    "node": "26.x",
     "pnpm": ">=9.0.0"
   },
   "packageManager": "pnpm@9.15.2"

@@ -30,7 +30,7 @@ Usuarios externos (clientes): acceso por URL con token UUID, sin login, sin cuen
 | --------------- | ------------------------------ | -------- |
 | Framework       | Next.js App Router             | 16.2.x   |
 | Bundler         | Turbopack (default en Next 16) | —        |
-| Runtime         | Node.js                        | 22.x LTS |
+| Runtime         | Node.js                        | 26.x LTS |
 | Lenguaje        | TypeScript strict              | 5.7+     |
 | Base de datos   | Supabase PostgreSQL 17         | latest   |
 | Auth            | Supabase Auth                  | -        |
@@ -2951,7 +2951,7 @@ jobs:
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26'
           cache: 'pnpm'
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
