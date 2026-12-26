@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.291",
+      "date": "2026-12-26",
+      "title": "v0.1.291",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Prioridades con correo, agenda y señales de negocio (#41)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "5391050b73f5faaa148b1a89e4f348d21814737d",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Prioridades con correo, agenda y señales de negocio (#41)"
+        }
+      ]
+    },
+    {
       "version": "0.1.290",
       "date": "2026-12-24",
       "title": "v0.1.290",

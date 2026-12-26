@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-26 — v0.1.291
+
+### Nuevas funciones
+
+- Prioridades con correo, agenda y señales de negocio (#41)
+
 ## 2026-12-24 — v0.1.290
 
 ### Nuevas funciones
