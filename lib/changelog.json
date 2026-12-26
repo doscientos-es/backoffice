@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.294",
+      "date": "2026-12-27",
+      "title": "v0.1.294",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Recognize recorded production migration in deployment history (#51)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4851ab60d2d5ea15b7ea2d9d75221ac1dbebcf03",
+          "type": "fix",
+          "scope": null,
+          "breaking": false,
+          "description": "Recognize recorded production migration in deployment history (#51)"
+        }
+      ]
+    },
+    {
       "version": "0.1.292",
       "date": "2026-12-26",
       "title": "v0.1.292",
