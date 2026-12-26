@@ -34,6 +34,19 @@ y permiso de catálogo completo antes de permitir consultas de otros miembros o
 datos de empresa. Las fuentes inaccesibles o truncadas se identifican explícitamente.
 Los borradores de facturas y las delegaciones son candidatos para revisión, no acciones automáticas.
 
+El briefing cruza tareas compartidas, eventos, historial de contactos, plazos aceptados
+e intervalos de suscripción. Con Google Workspace ya configurado consulta en lectura
+el calendario principal propio y metadatos de Gmail de hasta 40 contactos propios
+no ambiguos (últimos 14 días), sin descargar cuerpos/adjuntos, crear correos, tareas o
+eventos, ni acceder a buzones o calendarios ajenos. El sujeto de Google debe coincidir
+exactamente con el correo confirmado de Auth y el miembro; jamás usa el fallback
+administrativo. Los fallos y límites de las fuentes se devuelven explícitamente.
+La ventana 09:00–18:00 Madrid es orientativa; solo propone huecos si las fuentes de
+agenda son completas y los eventos tienen duración. Los plazos comerciales y
+mantenimientos se revisan contra todas sus facturas vinculadas antes de recomendar
+un nuevo borrador. El MCP conserva el mismo contrato de entrada y no necesita
+nuevos scopes, herramientas, migraciones o configuración.
+
 ## Salud del negocio
 
 En Finanzas → Salud y previsiones se muestran las bases netas de facturas
