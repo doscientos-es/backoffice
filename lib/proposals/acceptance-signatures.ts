@@ -2,6 +2,22 @@ import type { PortalLanguage } from '@/lib/portal/language'
 
 import { HandwrittenSignatureSchema, ProviderSignatureSchema } from './handwritten-signature'
 
+export const COUNTERSIGNATURE_SELECT = 'proposal_provider_countersignatures(signature, signed_at)'
+
+export function readProviderCountersignature(record: unknown, acceptedAt: string) {
+  const entry = record as { signature?: unknown; signed_at?: unknown } | null
+  const signature = ProviderSignatureSchema.safeParse(entry?.signature).data
+  const signedAt = entry?.signed_at
+  if (
+    !signature ||
+    typeof signedAt !== 'string' ||
+    !(Date.parse(signedAt) >= Date.parse(acceptedAt))
+  ) {
+    return null
+  }
+  return { signature, signedAt }
+}
+
 export function readAcceptanceDrawings(snapshot: unknown) {
   const evidence = snapshot as {
     handwritten_signature?: unknown
