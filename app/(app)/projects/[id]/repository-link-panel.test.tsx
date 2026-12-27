@@ -113,7 +113,8 @@ describe('RepositoryLinkPanel', () => {
       target: { value: 'missing-repository' },
     })
     expect(await screen.findByText('No hay repositorios que coincidan')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'URL personalizada…' }))
+    fireEvent.keyDown(input, { key: 'Escape' })
+    fireEvent.click(await screen.findByRole('button', { name: 'URL personalizada…' }))
     expect(
       await screen.findByPlaceholderText('https://github.com/organizacion/repositorio'),
     ).toBeTruthy()
