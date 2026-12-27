@@ -15,11 +15,12 @@ jobs:
   bump:
     runs-on: ubuntu-latest
     # The generated commit must not start another bump.
-    if: github.actor != 'github-actions[bot]'
+    if: "!startsWith(github.event.head_commit.message, 'chore(release): v')"
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          ref: main
 
       - uses: pnpm/action-setup@v4
         with:
@@ -27,7 +28,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26'
 
       - name: Bump patch version
         run: npm version patch --no-git-tag-version --ignore-scripts
