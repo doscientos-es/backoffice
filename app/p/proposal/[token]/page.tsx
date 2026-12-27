@@ -14,7 +14,12 @@ import { computeLineSubtotal, computeProposalTotals, type DiscountType } from '@
 import { scopedLogger } from '@/lib/logger'
 import { isPortalUnlocked } from '@/lib/portal/access'
 import { formatPortalDate, formatPortalEUR, resolvePortalLanguage } from '@/lib/portal/language'
-import { providerIssueDate, readAcceptanceDrawings } from '@/lib/proposals/acceptance-signatures'
+import {
+  COUNTERSIGNATURE_SELECT,
+  providerIssueDate,
+  readAcceptanceDrawings,
+  readProviderCountersignature,
+} from '@/lib/proposals/acceptance-signatures'
 import { parseKeyPoints } from '@/lib/proposals/key-points'
 import { parseMaintenanceOffer } from '@/lib/proposals/maintenance'
 import { effectiveProposalTerms } from '@/lib/proposals/proposal-acceptance'
@@ -331,7 +336,9 @@ export default async function PortalProposalPage({
   if (status === 'accepted' && respondedAt) {
     const { data: acceptance, error } = await admin
       .from('proposal_acceptances')
-      .select('signer_name, signer_role, accepted_at, document_snapshot')
+      .select(
+        `signer_name, signer_role, accepted_at, document_snapshot, ${COUNTERSIGNATURE_SELECT}`,
+      )
       .eq('proposal_id', proposal.id as string)
       .eq('accepted_at', respondedAt)
       .limit(1)
@@ -340,6 +347,10 @@ export default async function PortalProposalPage({
     if (acceptance) {
       const { document_snapshot: snapshot, accepted_at: acceptedAt } = acceptance
       const drawings = readAcceptanceDrawings(snapshot)
+      const countersignature = drawings.provider
+        ? null
+        : readProviderCountersignature(acceptance.proposal_provider_countersignatures, acceptedAt)
+      const provider = drawings.provider ?? countersignature?.signature
       signatures = {
         client: {
           name: acceptance.signer_name,
@@ -347,12 +358,17 @@ export default async function PortalProposalPage({
           date: acceptedAt,
           drawing: drawings.client,
         },
-        provider: drawings.provider && {
-          name: drawings.provider.name,
-          role: drawings.provider.job_title,
-          date: providerIssueDate(snapshot, proposal.sent_at, acceptedAt),
-          drawing: drawings.provider.drawing,
-        },
+        provider: provider
+          ? {
+              name: provider.name,
+              role: provider.job_title,
+              date:
+                countersignature?.signedAt ??
+                providerIssueDate(snapshot, proposal.sent_at, acceptedAt),
+              drawing: provider.drawing,
+            }
+          : null,
+        countersigned: countersignature !== null,
       }
     }
   }

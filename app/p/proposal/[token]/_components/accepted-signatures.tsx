@@ -16,6 +16,7 @@ type Signer = {
 export type AcceptedSignaturesData = {
   client: Signer
   provider: Signer | null
+  countersigned?: boolean
 }
 
 function SignatureCard({
@@ -81,7 +82,11 @@ export function AcceptedSignatures({
       <SignatureCard
         title={tr('Firma de Doscientos', 'Signatura de Doscientos', 'Doscientos signature')}
         signer={signatures.provider}
-        dateLabel={tr('Emitida el', 'Emesa el', 'Issued on')}
+        dateLabel={
+          signatures.countersigned
+            ? tr('Contrafirmada el', 'Contrasignada el', 'Countersigned on')
+            : tr('Emitida el', 'Emesa el', 'Issued on')
+        }
         missing={tr(
           'Esta versión no tiene una firma de Doscientos registrada.',
           'Aquesta versió no té cap signatura de Doscientos registrada.',

@@ -31,6 +31,23 @@ describe('AcceptedSignatures', () => {
     expect(markup).toContain('12:02 UTC')
   })
 
+  it('labels a later countersignature with its own date', () => {
+    const markup = renderToStaticMarkup(
+      <AcceptedSignatures
+        signatures={{
+          ...signatures,
+          provider: { ...signatures.provider!, date: '2026-12-27T09:10:00Z' },
+          countersigned: true,
+        }}
+        language="es"
+      />,
+    )
+    expect(markup).toContain('Contrafirmada el')
+    expect(markup).toContain('2026-12-27T09:10:00Z')
+    expect(markup).toContain('2026-12-24T12:02:00Z')
+    expect(markup).not.toContain('Emitida el')
+  })
+
   it('keeps the typed client signature when there are no recorded drawings', () => {
     const markup = renderToStaticMarkup(
       <AcceptedSignatures

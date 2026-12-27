@@ -273,6 +273,7 @@ export type ProposalPdfData = {
   iban: string | null
   providerSignature?: ProviderSignature | null
   providerIssuedAt?: string | null
+  providerCountersignedAt?: string | null
   acceptance?: {
     signerName: string
     signerRole: string | null
@@ -1045,7 +1046,12 @@ function ProposalPdfDocument({ data }: { data: ProposalPdfData }) {
                         ? ` · ${data.providerSignature.job_title}`
                         : ''}
                     </Text>
-                    {data.providerIssuedAt ? (
+                    {data.providerCountersignedAt ? (
+                      <Text style={styles.body}>
+                        {tr('Contrafirmada el', 'Contrasignada el', 'Countersigned on')}{' '}
+                        {formatSignatureDate(data.providerCountersignedAt, language)} UTC
+                      </Text>
+                    ) : data.providerIssuedAt ? (
                       <Text style={styles.body}>
                         {tr('Emitida el', 'Emesa el', 'Issued on')}{' '}
                         {formatSignatureDate(data.providerIssuedAt, language)} UTC

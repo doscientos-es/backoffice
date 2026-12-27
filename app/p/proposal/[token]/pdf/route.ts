@@ -12,7 +12,12 @@ import {
 } from '@/lib/finance'
 import { isPortalUnlocked } from '@/lib/portal/access'
 import { resolvePortalLanguage } from '@/lib/portal/language'
-import { providerIssueDate, readAcceptanceDrawings } from '@/lib/proposals/acceptance-signatures'
+import {
+  COUNTERSIGNATURE_SELECT,
+  providerIssueDate,
+  readAcceptanceDrawings,
+  readProviderCountersignature,
+} from '@/lib/proposals/acceptance-signatures'
 import { recordProposalEngagement } from '@/lib/proposals/engagement'
 import { ProviderSignatureSchema } from '@/lib/proposals/handwritten-signature'
 import { parseKeyPoints } from '@/lib/proposals/key-points'
@@ -172,7 +177,7 @@ export async function GET(
     admin
       .from('proposal_acceptances')
       .select(
-        'signer_name, signer_role, accepted_at, document_hash, consent_text, document_snapshot',
+        `signer_name, signer_role, accepted_at, document_hash, consent_text, document_snapshot, ${COUNTERSIGNATURE_SELECT}`,
       )
       .eq('proposal_id', proposal.id as string)
   const responseSource = revision?.proposal ?? proposal
@@ -207,6 +212,13 @@ export async function GET(
   } | null
   const signedProposal = signedSnapshot?.proposal
   const drawings = readAcceptanceDrawings(signedSnapshot)
+  const countersignature =
+    acceptance && !drawings.provider
+      ? readProviderCountersignature(
+          acceptance.proposal_provider_countersignatures,
+          acceptance.accepted_at,
+        )
+      : null
   if (acceptance && (!signedProposal || !Array.isArray(signedProposal.items))) {
     return NextResponse.json({ error: 'Documento histórico no disponible' }, { status: 404 })
   }
@@ -382,8 +394,9 @@ export async function GET(
         ? (revision.provider?.iban ?? null)
         : ((settings?.iban as string | null) ?? null),
     providerSignature: signedProposal
-      ? drawings.provider
+      ? (drawings.provider ?? countersignature?.signature ?? null)
       : (ProviderSignatureSchema.safeParse(documentSource.provider_signature).data ?? null),
+    providerCountersignedAt: countersignature?.signedAt ?? null,
     providerIssuedAt: acceptance
       ? providerIssueDate(
           signedSnapshot,

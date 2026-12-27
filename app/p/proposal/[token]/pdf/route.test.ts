@@ -486,6 +486,33 @@ describe('GET /p/proposal/[token]/pdf', () => {
     )
   })
 
+  it('renders a later provider countersignature alongside the original acceptance', async () => {
+    const { GET } = await import('./route')
+    const acceptedAt = '2026-09-10T12:34:56.000Z'
+    const signedAt = '2026-09-11T09:10:00.000Z'
+    const signature = {
+      member_id: '00000000-0000-4000-8000-000000000001',
+      name: 'Responsable',
+      job_title: 'Director',
+      drawing: { version: 1, strokes: [[{ x: 10, y: 20 }]] },
+    }
+    state.proposal = { ...state.proposal, status: 'accepted', responded_at: acceptedAt }
+    state.acceptance = {
+      signer_name: 'Cliente',
+      accepted_at: acceptedAt,
+      document_snapshot: { proposal: { items: [] } },
+      proposal_provider_countersignatures: { signature, signed_at: signedAt },
+    }
+    expect((await GET(request(), context)).status).toBe(200)
+    expect(renderProposalPdf).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        providerSignature: signature,
+        providerCountersignedAt: signedAt,
+        acceptance: expect.objectContaining({ signerName: 'Cliente', acceptedAt }),
+      }),
+    )
+  })
+
   it('keeps historical acceptances unavailable to clients, non-admins and unverified admins', async () => {
     const { GET } = await import('./route')
     const historicalRequest = request('?acceptance=acceptance-1')
