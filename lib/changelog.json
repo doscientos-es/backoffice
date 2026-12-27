@@ -1,8 +1,30 @@
 {
   "releases": [
     {
-      "version": "0.1.294",
+      "version": "0.1.295",
       "date": "2026-12-27",
+      "title": "v0.1.295",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Build production once after release versioning (#52)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "1065b199de9b1a99f240c1a371f6491cd4f3824c",
+          "type": "fix",
+          "scope": null,
+          "breaking": false,
+          "description": "Build production once after release versioning (#52)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.294",
+      "date": "2026-12-26",
       "title": "v0.1.294",
       "sections": [
         {
