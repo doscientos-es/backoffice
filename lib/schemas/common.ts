@@ -22,8 +22,7 @@ export const optionalUuid = z.guid().optional().or(emptyToUndef)
  * `<select>` clears the relation instead of leaving it untouched.
  */
 export const assignableUuid = z
-  .string()
-  .uuid()
+  .guid()
   .nullable()
   .or(z.literal('').transform(() => null))
 
