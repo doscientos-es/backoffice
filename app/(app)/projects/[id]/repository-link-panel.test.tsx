@@ -75,8 +75,8 @@ describe('RepositoryLinkPanel', () => {
     fireEvent.focus(input)
     fireEvent.keyDown(input, { key: 'ArrowDown' })
     const options = await screen.findAllByRole('option')
-    expect(options[0].textContent).toContain('202-ES/new-project')
-    expect(options[1].textContent).toContain('202-ES/project')
+    expect(options[0]?.textContent).toContain('202-ES/new-project')
+    expect(options[1]?.textContent).toContain('202-ES/project')
     fireEvent.change(input, { target: { value: '202-es new' } })
     expect(screen.queryByRole('option', { name: /202-ES\/project/ })).toBeNull()
     fireEvent.keyDown(input, { key: 'ArrowDown' })
@@ -84,7 +84,7 @@ describe('RepositoryLinkPanel', () => {
     expect(new FormData(input.closest('form')!).get('github_repo')).toBe(
       'https://github.com/202-ES/new-project',
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Enlazar repositorio', exact: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Enlazar repositorio' }))
     await waitFor(() =>
       expect(action).toHaveBeenCalledWith({
         projectId: 'project-1',

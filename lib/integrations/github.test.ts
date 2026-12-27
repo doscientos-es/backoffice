@@ -45,7 +45,7 @@ test('loads repositories beyond the first page before sorting by creation date',
   const result = await listInstallationRepos(1)
   expect(result).toHaveLength(101)
   expect(result[0]).toEqual(newest)
-  expect(fetchMock.mock.calls[2][0]).toBe(
+  expect(fetchMock.mock.calls[2]?.[0]).toBe(
     'https://api.github.com/installation/repositories?per_page=100&page=2',
   )
 })
