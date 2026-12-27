@@ -8,13 +8,17 @@ El proyecto utiliza Next.js, React y Supabase.
 
 ## Desarrollo
 
-Requiere Node.js 22 y pnpm.
+Requiere Node.js 26 y pnpm.
 
 - Instalar dependencias: pnpm install
 - Iniciar el entorno local: pnpm dev
 - Ejecutar pruebas: pnpm test
 
 ## Publicación y migraciones
+
+Cada push a `main` ejecuta `.github/workflows/version.yml`, que publica la versión y el changelog. Vercel omite la compilación del commit anterior y compila una sola vez el commit `chore(release): vX.Y.Z [skip ci]`. Las previews siguen compilándose normalmente. Un registro `CANCELED` del merge, seguido de una publicación de versión, es el comportamiento esperado.
+
+Si falla el workflow de versión, producción conserva la publicación anterior: corrige o vuelve a ejecutar ese workflow. Para una recuperación manual, usa **Redeploy** en Vercel y desmarca **Use project's Ignore Build Step**. No omitas el paso de migraciones. Los despliegues sin metadatos Git y las ramas distintas de `main` mantienen el comportamiento habitual de Vercel.
 
 En Vercel, configura `SUPABASE_MIGRATION_DB_URL` como secreto del entorno **Production**. Usa la conexión PostgreSQL directa o el **Session pooler** del proyecto `hnzyllbksqvamqfubhri` en el puerto 5432. Las previews solo compilan la app.
 
