@@ -463,9 +463,10 @@ describe('proposal PDF helpers', () => {
           ...data,
           acceptance: { ...data.acceptance, handwrittenSignature: null },
         })
-        expect(await countPaths(pdf)).toBeGreaterThan(await countPaths(withoutDrawing))
+        const signedPathCount = await countPaths(pdf)
+        expect(signedPathCount).toBeGreaterThan(await countPaths(withoutDrawing))
         const withoutProvider = await renderProposalPdf({ ...data, providerSignature: null })
-        expect(await countPaths(pdf)).toBeGreaterThan(await countPaths(withoutProvider))
+        expect(signedPathCount).toBeGreaterThan(await countPaths(withoutProvider))
         expect(fullText).toContain('RESPONSABLEFICTICIO')
         expect(fullText).toContain(heading)
         expect(fullText).toContain('REVISIÓNSEMANALCONELCLIENTE.')
