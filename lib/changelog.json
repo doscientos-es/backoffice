@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.300",
+      "date": "2026-12-27",
+      "title": "v0.1.300",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Search and distinguish leads when creating projects (#58)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "3525e154f109cdbba23bfd6a1b7ef081238f2200",
+          "type": "feat",
+          "scope": "projects",
+          "breaking": false,
+          "description": "Search and distinguish leads when creating projects (#58)"
+        }
+      ]
+    },
+    {
       "version": "0.1.299",
       "date": "2026-12-27",
       "title": "v0.1.299",
