@@ -4,6 +4,7 @@ import { ProposalPaymentOptions } from '@/components/portal/proposal-payment-opt
 import { formatPortalDate, formatPortalEUR } from '@/lib/portal/language'
 
 import { type PortalLanguage, makeTr } from '../_lib/i18n'
+import { AcceptedSignatures, type AcceptedSignaturesData } from './accepted-signatures'
 
 type ConfirmedPayment = { id: string; amount: number }
 
@@ -17,6 +18,7 @@ export function ResponseArea({
   status,
   isTeam,
   respondedAt,
+  signatures,
   proposalId,
   proposalNumber,
   signalPaid,
@@ -37,6 +39,7 @@ export function ResponseArea({
   /** Where a declined or expired lead can ask for a new version. */
   contactEmail: string | null
   respondedAt: string | null
+  signatures: AcceptedSignaturesData | null
   proposalId: string
   proposalNumber: string
   signalPaid: boolean
@@ -138,7 +141,9 @@ export function ResponseArea({
           </a>
         ) : null}
       </div>
-      {respondedAt && !expired ? (
+      {accepted && signatures ? (
+        <AcceptedSignatures signatures={signatures} language={language} />
+      ) : respondedAt && !expired ? (
         <p className="text-center text-xs text-zinc-600 dark:text-zinc-400">
           {tr('Respondida el ', 'Resposta el ', 'Answered on ')}
           {formatPortalDate(respondedAt, language)}.

@@ -14,6 +14,7 @@ import { computeLineSubtotal, computeProposalTotals, type DiscountType } from '@
 import { scopedLogger } from '@/lib/logger'
 import { isPortalUnlocked } from '@/lib/portal/access'
 import { formatPortalDate, formatPortalEUR, resolvePortalLanguage } from '@/lib/portal/language'
+import { providerIssueDate, readAcceptanceDrawings } from '@/lib/proposals/acceptance-signatures'
 import { parseKeyPoints } from '@/lib/proposals/key-points'
 import { parseMaintenanceOffer } from '@/lib/proposals/maintenance'
 import { effectiveProposalTerms } from '@/lib/proposals/proposal-acceptance'
@@ -28,6 +29,7 @@ import { parseTimeline } from '@/lib/proposals/timeline'
 import type { ProposalStatus } from '@/lib/status'
 import { createAdminClient } from '@/lib/supabase/admin'
 
+import type { AcceptedSignaturesData } from './_components/accepted-signatures'
 import { DecisionBrief } from './_components/decision-brief'
 import { DecisionSummary } from './_components/decision-summary'
 import { DemoLink } from './_components/demo-link'
@@ -324,6 +326,36 @@ export default async function PortalProposalPage({
       />
     )
   }
+  let signatures: AcceptedSignaturesData | null = null
+  const respondedAt = (proposal.responded_at as string | null) ?? null
+  if (status === 'accepted' && respondedAt) {
+    const { data: acceptance, error } = await admin
+      .from('proposal_acceptances')
+      .select('signer_name, signer_role, accepted_at, document_snapshot')
+      .eq('proposal_id', proposal.id as string)
+      .eq('accepted_at', respondedAt)
+      .limit(1)
+      .maybeSingle()
+    if (error) log.error({ err: error, proposalId: proposal.id }, 'portal_acceptance_lookup_failed')
+    if (acceptance) {
+      const { document_snapshot: snapshot, accepted_at: acceptedAt } = acceptance
+      const drawings = readAcceptanceDrawings(snapshot)
+      signatures = {
+        client: {
+          name: acceptance.signer_name,
+          role: acceptance.signer_role,
+          date: acceptedAt,
+          drawing: drawings.client,
+        },
+        provider: drawings.provider && {
+          name: drawings.provider.name,
+          role: drawings.provider.job_title,
+          date: providerIssueDate(snapshot, proposal.sent_at, acceptedAt),
+          drawing: drawings.provider.drawing,
+        },
+      }
+    }
+  }
   const hasScope = scopeModules.length > 0 || Boolean(deliverables) || Boolean(acceptanceCriteria)
   const hasNarrative = Boolean(contextMarkdown) || problems.length > 0 || solutions.length > 0
   const navItems: NavItem[] = [
@@ -561,7 +593,8 @@ export default async function PortalProposalPage({
                 isTeam={isTeam}
                 expired={expired}
                 contactEmail={contact?.email ?? null}
-                respondedAt={(proposal.responded_at as string | null) ?? null}
+                respondedAt={respondedAt}
+                signatures={signatures}
                 proposalId={proposal.id as string}
                 proposalNumber={proposalNumber}
                 signalPaid={signalPaid}

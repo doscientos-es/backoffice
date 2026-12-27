@@ -15,6 +15,7 @@ import { marked, type Token, type Tokens } from 'marked'
 import { create as createQrCode } from 'qrcode'
 
 import { formatPortalDate, formatPortalEUR, type PortalLanguage } from '@/lib/portal/language'
+import { formatSignatureDate } from '@/lib/proposals/acceptance-signatures'
 import {
   type HandwrittenSignature,
   handwrittenStrokePath,
@@ -210,6 +211,8 @@ const styles = StyleSheet.create({
     textDecoration: 'underline',
   },
   acceptance: { borderTopColor: RULE, borderTopWidth: 1, marginTop: 21, paddingTop: 12 },
+  signatureRow: { flexDirection: 'row', gap: 12, marginTop: 8, marginBottom: 8 },
+  signatureCard: { flex: 1, borderWidth: 1, borderColor: RULE, padding: 10 },
   acceptanceHash: { color: MUTED, fontSize: 8, lineHeight: 1.4, marginTop: 8 },
   legalClause: { marginBottom: 10 },
   legalTitle: { color: INK, fontFamily: 'Helvetica-Bold', fontSize: 10, lineHeight: 1.3 },
@@ -269,6 +272,7 @@ export type ProposalPdfData = {
   companyAddress?: string | null
   iban: string | null
   providerSignature?: ProviderSignature | null
+  providerIssuedAt?: string | null
   acceptance?: {
     signerName: string
     signerRole: string | null
@@ -317,14 +321,6 @@ function AcceptanceQr({ url }: { url: string }) {
       <Path d={cells.join(' ')} fill="#000000" />
     </Svg>
   )
-}
-
-function dateTime(value: string, language: PortalLanguage): string {
-  return new Intl.DateTimeFormat(`${language}-${language === 'en' ? 'GB' : 'ES'}`, {
-    dateStyle: 'long',
-    timeStyle: 'short',
-    timeZone: 'UTC',
-  }).format(new Date(value))
 }
 
 function cycleLabel(cycle: string | null, language: 'es' | 'ca' | 'en'): string {
@@ -643,7 +639,7 @@ function ProposalPdfDocument({ data }: { data: ProposalPdfData }) {
     client: ca ? 'Client' : en ? 'Client' : 'Cliente',
     taxId: ca ? 'NIF' : en ? 'Tax ID' : 'NIF',
     address: ca ? 'Adreça' : en ? 'Address' : 'Domicili',
-    capacity: ca ? 'Capacitat del client' : en ? 'Client capacity' : 'Condició del cliente',
+    capacity: ca ? 'Capacitat del client' : en ? 'Client capacity' : 'Condición del cliente',
     business: ca
       ? 'Empresa o professional'
       : en
@@ -1032,30 +1028,57 @@ function ProposalPdfDocument({ data }: { data: ProposalPdfData }) {
         {data.acceptance ? (
           <View style={styles.acceptance} break>
             <SectionTitle>{copy.signed}</SectionTitle>
-            {data.acceptance.handwrittenSignature ? (
-              <SignatureDrawing signature={data.acceptance.handwrittenSignature} />
-            ) : null}
-            <Text style={styles.body}>
-              {`${tr('Firmante', 'Signant', 'Signer')}: ${data.acceptance.signerName}${data.acceptance.signerRole ? ` · ${data.acceptance.signerRole}` : ''}`}
-            </Text>
-            <Text
-              style={styles.body}
-            >{`${tr('Fecha y hora', 'Data i hora', 'Date and time')} (UTC): ${dateTime(data.acceptance.acceptedAt, language)}`}</Text>
             <Text style={styles.body}>
               {`${tr('Emisor', 'Emissor', 'Issuer')}: ${data.companyName ?? 'doscientos'}${data.companyNif ? ` · ${copy.taxId} ${data.companyNif}` : ''}`}
             </Text>
-            {data.providerSignature ? (
-              <View wrap={false}>
-                <Text style={[styles.pointTitle, { marginTop: 10 }]}>
-                  {tr('Firma del proveedor', 'Signatura del proveïdor', 'Provider signature')}
+            <View style={styles.signatureRow} wrap={false}>
+              <View style={styles.signatureCard}>
+                <Text style={styles.pointTitle}>
+                  {tr('Firma de Doscientos', 'Signatura de Doscientos', 'Doscientos signature')}
                 </Text>
-                <SignatureDrawing signature={data.providerSignature.drawing} />
+                {data.providerSignature ? (
+                  <>
+                    <SignatureDrawing signature={data.providerSignature.drawing} />
+                    <Text style={styles.body}>
+                      {data.providerSignature.name}
+                      {data.providerSignature.job_title
+                        ? ` · ${data.providerSignature.job_title}`
+                        : ''}
+                    </Text>
+                    {data.providerIssuedAt ? (
+                      <Text style={styles.body}>
+                        {tr('Emitida el', 'Emesa el', 'Issued on')}{' '}
+                        {formatSignatureDate(data.providerIssuedAt, language)} UTC
+                      </Text>
+                    ) : null}
+                  </>
+                ) : (
+                  <Text style={styles.body}>
+                    {tr(
+                      'Esta versión no tiene una firma de Doscientos registrada.',
+                      'Aquesta versió no té cap signatura de Doscientos registrada.',
+                      'This version has no recorded Doscientos signature.',
+                    )}
+                  </Text>
+                )}
+              </View>
+              <View style={styles.signatureCard}>
+                <Text style={styles.pointTitle}>
+                  {tr('Firma del cliente', 'Signatura del client', 'Client signature')}
+                </Text>
+                {data.acceptance.handwrittenSignature ? (
+                  <SignatureDrawing signature={data.acceptance.handwrittenSignature} />
+                ) : null}
                 <Text style={styles.body}>
-                  {data.providerSignature.name}
-                  {data.providerSignature.job_title ? ` · ${data.providerSignature.job_title}` : ''}
+                  {data.acceptance.signerName}
+                  {data.acceptance.signerRole ? ` · ${data.acceptance.signerRole}` : ''}
+                </Text>
+                <Text style={styles.body}>
+                  {tr('Firmada el', 'Signada el', 'Signed on')}{' '}
+                  {formatSignatureDate(data.acceptance.acceptedAt, language)} UTC
                 </Text>
               </View>
-            ) : null}
+            </View>
             {data.acceptance.clientCapacity ? (
               <Text style={styles.body}>
                 {`${copy.capacity}: ${data.acceptance.clientCapacity === 'consumer' ? copy.consumer : copy.business}`}
