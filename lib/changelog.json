@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.298",
+      "date": "2026-12-27",
+      "title": "v0.1.298",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Show both recorded signatures on accepted proposals (#55)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "66be8020ad88b017e54f12d4691fcdae6cdb4fc3",
+          "type": "fix",
+          "scope": "proposals",
+          "breaking": false,
+          "description": "Show both recorded signatures on accepted proposals (#55)"
+        }
+      ]
+    },
+    {
       "version": "0.1.297",
       "date": "2026-12-27",
       "title": "v0.1.297",
