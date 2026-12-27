@@ -3,10 +3,12 @@ import { FormRow } from '@/components/ui/form-row'
 import { Input } from '@/components/ui/input'
 import { Select } from '@/components/ui/select'
 import { Textarea } from '@/components/ui/textarea'
+import type { ProjectLeadOption } from '@/lib/projects/lead-options'
 
 import { BillingSection, type ProjectBillingType } from './billing-section'
 import type { GitHubSyncMode } from './github-sync-section'
 import { GitHubSyncSection } from './github-sync-section'
+import { ProjectLeadPicker } from './project-lead-picker'
 
 const PROJECT_STATUS_OPTIONS = [
   { value: 'planning', label: 'Planificación' },
@@ -33,7 +35,7 @@ type ProjectFormDefaults = {
 }
 
 interface Props {
-  leads: Array<{ id: string; name: string }>
+  leads: ProjectLeadOption[]
   defaults?: ProjectFormDefaults
   /** Avoids `id` collisions when create and edit forms coexist on the page. */
   idPrefix?: string
@@ -60,22 +62,12 @@ export function ProjectFormFields({
   return (
     <>
       <div className="grid gap-5 sm:grid-cols-2">
-        <FormRow
-          label="Lead"
-          htmlFor={`${idPrefix}-lead_id`}
-          required
-          description="Lead al que pertenece el proyecto. No necesita datos fiscales."
-        >
-          <Select id={`${idPrefix}-lead_id`} name="lead_id" required defaultValue={d.lead_id ?? ''}>
-            <option value="" disabled>
-              — Selecciona lead —
-            </option>
-            {leads.map((lead) => (
-              <option key={lead.id} value={lead.id}>
-                {lead.name}
-              </option>
-            ))}
-          </Select>
+        <FormRow label="Lead" htmlFor={`${idPrefix}-lead_id`} required>
+          <ProjectLeadPicker
+            id={`${idPrefix}-lead_id`}
+            leads={leads}
+            defaultValue={d.lead_id ?? ''}
+          />
         </FormRow>
         <FormRow label="Nombre del proyecto" htmlFor={`${idPrefix}-name`} required>
           <Input
@@ -88,7 +80,11 @@ export function ProjectFormFields({
             placeholder="Rediseño web 2026"
           />
         </FormRow>
-        <FormRow label="Estado" htmlFor={`${idPrefix}-status`} description="Puedes cambiarlo más tarde.">
+        <FormRow
+          label="Estado"
+          htmlFor={`${idPrefix}-status`}
+          description="Puedes cambiarlo más tarde."
+        >
           <Select id={`${idPrefix}-status`} name="status" defaultValue={d.status ?? 'planning'}>
             {PROJECT_STATUS_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
