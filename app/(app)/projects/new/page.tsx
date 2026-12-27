@@ -8,6 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { requireUser } from '@/lib/auth'
 import { githubDefaultInstallationId } from '@/lib/env'
+import { loadProjectLeadOptions } from '@/lib/projects/lead-options'
 import { createServerClient } from '@/lib/supabase/server'
 import { addDaysIsoLocal, todayIsoLocal } from '@/lib/utils/date'
 
@@ -26,8 +27,8 @@ export default async function NewProjectPage({
   const { lead_id, client_id } = await searchParams
   const supabase = await createServerClient()
 
-  const [{ data: leads }, { data: templates }, legacyRecipient] = await Promise.all([
-    supabase.from('leads').select('id, name').is('deleted_at', null).order('name'),
+  const [leadOptions, { data: templates }, legacyRecipient] = await Promise.all([
+    loadProjectLeadOptions(supabase),
     supabase
       .from('onboarding_templates')
       .select('id, name, description')
@@ -37,7 +38,6 @@ export default async function NewProjectPage({
       ? supabase.from('clients').select('lead_id').eq('id', client_id).maybeSingle()
       : null,
   ])
-  const leadOptions = (leads ?? []) as Array<{ id: string; name: string }>
   const recipient = lead_id ?? legacyRecipient?.data?.lead_id
 
   type Template = { id: string; name: string; description: string | null }

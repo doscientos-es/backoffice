@@ -17,6 +17,7 @@ import { FormFeedback, useFormFeedback } from '@/components/ui/form-feedback'
 import { SubmitButton } from '@/components/ui/submit-button'
 import { VersionConflictDialog } from '@/components/ui/version-conflict-dialog'
 import { useFormDirty } from '@/lib/hooks/use-form-dirty'
+import type { ProjectLeadOption } from '@/lib/projects/lead-options'
 import type { GithubSyncModeType, ProjectStatusType } from '@/lib/schemas/project'
 
 import { updateProject } from '../actions'
@@ -44,7 +45,7 @@ type Project = {
 
 interface Props {
   project: Project
-  leads: Array<{ id: string; name: string }>
+  leads: ProjectLeadOption[]
   /** Installation ID de la org, fallback cuando el proyecto no tiene uno propio. */
   orgDefaultInstallationId?: number | null
 }
