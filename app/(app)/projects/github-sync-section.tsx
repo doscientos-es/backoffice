@@ -3,16 +3,13 @@
 import { GitBranch as Github, Link as Link2, RefreshCw } from 'lucide-react'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 
+import { RepositoryCombobox } from '@/components/github/repository-combobox'
 import { RecordTable } from '@/components/layout/record-table'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import type { GitHubRepositoryOption } from '@/lib/integrations/github-repositories'
 import { cn } from '@/lib/utils'
 
-interface OrgRepo {
-  id: number
-  name: string
-  html_url: string
-}
+type OrgRepo = GitHubRepositoryOption
 
 type RepoLoadState = 'idle' | 'loading' | 'ok' | 'error'
 
@@ -76,7 +73,10 @@ export function GitHubSyncSection({
     fetchedRef.current = true
     setRepoLoadState('loading')
     fetch('/api/github/repos')
-      .then((r) => r.json() as Promise<{ repos: OrgRepo[] }>)
+      .then((r) => {
+        if (!r.ok) throw new Error('No se pudieron cargar los repositorios.')
+        return r.json() as Promise<{ repos: OrgRepo[] }>
+      })
       .then(({ repos }) => {
         setOrgRepos(repos)
         setRepoLoadState('ok')
@@ -145,30 +145,18 @@ export function GitHubSyncSection({
           <Field label="Repositorio" htmlFor={`${idPrefix}-repo`} required>
             {/* ── Loading state ── */}
             {(repoLoadState === 'idle' || repoLoadState === 'loading') && (
-              <Select id={`${idPrefix}-repo`} disabled value="">
-                <option value="">Cargando repositorios de la org…</option>
-              </Select>
+              <Input id={`${idPrefix}-repo`} disabled placeholder="Cargando repositorios…" />
             )}
 
             {/* ── Org selector ── */}
             {repoLoadState === 'ok' && !isManualEntry && (
               <>
-                <input type="hidden" name="github_repo" value={selectedRepoUrl} />
-                <Select
+                <RepositoryCombobox
                   id={`${idPrefix}-repo`}
+                  repos={orgRepos}
                   value={selectedRepoUrl}
-                  onChange={(e) => setSelectedRepoUrl(e.target.value)}
-                  required
-                >
-                  <option value="" disabled>
-                    Seleccionar repositorio…
-                  </option>
-                  {orgRepos.map((r) => (
-                    <option key={r.id} value={r.html_url}>
-                      {r.name}
-                    </option>
-                  ))}
-                </Select>
+                  onChange={setSelectedRepoUrl}
+                />
                 <button
                   type="button"
                   className="self-start text-[11px] text-muted-foreground hover:text-foreground"

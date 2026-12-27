@@ -14,6 +14,8 @@ import { createHmac, createSign } from 'node:crypto'
 
 import { serverEnv } from '@/lib/env'
 
+import { newestRepositoriesFirst } from './github-repositories'
+
 // ---------------------------------------------------------------------------
 // JWT / App auth
 // ---------------------------------------------------------------------------
@@ -121,20 +123,26 @@ export interface GitHubRepo {
   full_name: string
   html_url: string
   private: boolean
+  created_at?: string
 }
 
 /**
- * Lists all repositories accessible to a given installation (up to 100).
+ * Lists every page of repositories accessible to a given installation, newest first.
  * Uses the installation access token, so only repos the App can see are returned.
  */
 export async function listInstallationRepos(installationId: number): Promise<GitHubRepo[]> {
   const token = await getInstallationToken(installationId)
-  const data = await ghFetch<{ repositories: GitHubRepo[] }>(
-    token,
-    'GET',
-    '/installation/repositories?per_page=100',
-  )
-  return data.repositories ?? []
+  const repos = new Map<number, GitHubRepo>()
+  for (let page = 1; ; page++) {
+    const data = await ghFetch<{ repositories: GitHubRepo[] }>(
+      token,
+      'GET',
+      `/installation/repositories?per_page=100&page=${page}`,
+    )
+    const batch = data.repositories ?? []
+    for (const repo of batch) repos.set(repo.id, repo)
+    if (batch.length < 100) return newestRepositoriesFirst([...repos.values()])
+  }
 }
 
 export interface GitHubCommitActivity {
