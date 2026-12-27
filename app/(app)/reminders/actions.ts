@@ -43,7 +43,7 @@ export async function createReminder(input: unknown): Promise<CreateReminderResu
   const user = await requireUser()
   const parsed = CreateReminderInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
   const { title, actionType, remindAt, notes, leadId, clientId, projectId, assigneeId } =
     parsed.data

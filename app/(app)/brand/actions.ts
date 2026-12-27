@@ -37,7 +37,7 @@ export async function deleteAsset(id: string): Promise<{ error?: string }> {
 // ---- Token actions ----
 
 const TokenInput = z.object({
-  id: z.string().uuid().optional(),
+  id: z.guid().optional(),
   token_group: z.enum(['color', 'typography', 'spacing', 'radius', 'shadow']),
   key: z.string().min(1).max(80),
   value: z.string().min(1).max(400),
@@ -47,7 +47,7 @@ const TokenInput = z.object({
 })
 
 const GuideInput = z.object({
-  id: z.string().uuid().optional(),
+  id: z.guid().optional(),
   slug: z
     .string()
     .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)
@@ -88,7 +88,7 @@ export const upsertToken = defineAction({
 
 export const deleteToken = defineAction({
   name: 'brand.tokens.delete',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin'],
   revalidate: () => ['/brand'],
   handler: async (input) => {
@@ -128,7 +128,7 @@ export const upsertGuide = defineAction({
 
 export const deleteGuide = defineAction({
   name: 'brand.guides.delete',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin'],
   revalidate: () => ['/brand'],
   handler: async ({ id }) => {

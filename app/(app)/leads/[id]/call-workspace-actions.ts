@@ -9,7 +9,7 @@ import { getLeadDetail } from '@/lib/leads/queries'
 import { can } from '@/lib/permissions'
 import { createServerClient } from '@/lib/supabase/server'
 
-const Input = z.object({ leadId: z.string().uuid() })
+const Input = z.object({ leadId: z.guid() })
 
 /** Read-only. Uses the signed-in user's RLS, never the public mobile token or admin client. */
 export const getLeadCallBriefing = defineAction<typeof Input, CallWorkspaceData>({

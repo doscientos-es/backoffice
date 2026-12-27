@@ -7,7 +7,7 @@ export const PayrollMonth = z
   .date()
 export const PayrollAmount = z
   .union([z.number(), z.string().trim().min(1)])
-  .pipe(z.coerce.number().finite().min(0).max(9999999999.99))
+  .pipe(z.coerce.number<string | number>().finite().min(0).max(9999999999.99))
   .refine(
     (value) => Math.abs(value * 100 - Math.round(value * 100)) < 0.0001,
     'Usa hasta dos decimales',
@@ -37,7 +37,7 @@ export const PayrollDocument = z
     cost: optionalMoney,
     expenseId: z.preprocess(
       (value) => (value === '' || value === null ? undefined : value),
-      z.string().uuid().optional(),
+      z.guid().optional(),
     ),
   })
   .refine(

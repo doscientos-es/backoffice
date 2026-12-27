@@ -223,7 +223,7 @@ export async function runAIObject<S extends z.ZodType>(
   const generateObject = async (system: string): Promise<z.infer<S>> => {
     const { output, usage } = await generateText({
       model,
-      output: Output.object({ schema: input.schema }),
+      output: Output.object<z.infer<S>>({ schema: input.schema }),
       system,
       prompt: input.user,
       ...generationOptions(input.model, input.temperature, input.maxOutputTokens),

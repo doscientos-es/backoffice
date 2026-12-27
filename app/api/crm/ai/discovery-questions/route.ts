@@ -16,7 +16,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 45
 
 const log = scopedLogger('ai.discovery-questions')
-const BodySchema = z.object({ lead_id: z.string().uuid() })
+const BodySchema = z.object({ lead_id: z.guid() })
 const CATEGORIES = [
   'workflow',
   'users',

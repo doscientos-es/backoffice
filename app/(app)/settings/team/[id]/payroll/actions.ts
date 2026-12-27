@@ -20,7 +20,7 @@ import { createServerClient } from '@/lib/supabase/server'
 
 async function context(member: string) {
   const user = await requireRole(['owner', 'admin'])
-  if (!z.string().uuid().safeParse(member).success) redirect('/settings/team')
+  if (!z.guid().safeParse(member).success) redirect('/settings/team')
   const db = await createServerClient()
   const { data: admin, error } = await db.rpc('can_use_mcp_full_catalog')
   if (error || admin !== true) redirect('/settings/security')
@@ -165,8 +165,8 @@ export async function accountPayroll(member: string, document: string, data: For
   if (
     !cost.success ||
     cost.data <= 0 ||
-    !z.string().uuid().safeParse(document).success ||
-    (expense && !z.string().uuid().safeParse(expense).success)
+    !z.guid().safeParse(document).success ||
+    (expense && !z.guid().safeParse(expense).success)
   )
     return finish(member, 'invalid')
   const { data: doc } = await db

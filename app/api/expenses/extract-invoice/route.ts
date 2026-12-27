@@ -12,7 +12,7 @@ export const runtime = 'nodejs'
 
 const log = scopedLogger('expenses.extract-invoice')
 const BodySchema = z.object({
-  attachment_id: z.string().uuid(),
+  attachment_id: z.guid(),
   confirm_large: z.boolean().optional().default(false),
 })
 

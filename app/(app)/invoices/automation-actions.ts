@@ -9,7 +9,7 @@ import {
 } from '@/lib/invoices/payment-follow-ups'
 import { createServerClient } from '@/lib/supabase/server'
 
-const InvoiceAutomationInput = z.object({ invoiceId: z.string().uuid() })
+const InvoiceAutomationInput = z.object({ invoiceId: z.guid() })
 const RescheduleInput = InvoiceAutomationInput.extend({
   runAt: z.string().datetime({ offset: true }),
 })

@@ -229,7 +229,7 @@ export async function updateProjectPortalAccess(
 }
 
 const PublishProjectPortalInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   message: z.string().trim().max(1000, 'El mensaje es demasiado largo').optional(),
   resend: z.boolean().optional(),
 })
@@ -238,7 +238,7 @@ export async function publishProjectPortal(input: unknown) {
   const user = await requireRole(['owner', 'admin'])
   const parsed = PublishProjectPortalInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false as const, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false as const, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
 
   const supabase = await createServerClient()
@@ -320,7 +320,7 @@ export async function publishProjectPortal(input: unknown) {
 }
 
 const ProjectPortalEmailInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   to: z.string().trim().email('El email no es válido').optional(),
   message: z.string().trim().max(1000, 'El mensaje es demasiado largo').optional(),
 })
@@ -394,7 +394,7 @@ export async function previewProjectPortalEmail(input: unknown) {
   await requirePermission('projects.write')
   const parsed = ProjectPortalEmailInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false as const, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false as const, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
 
   const project = await findProjectPortalEmailData(parsed.data.id)
@@ -419,7 +419,7 @@ export async function sendProjectPortalEmail(input: unknown) {
   const user = await requirePermission('projects.write')
   const parsed = ProjectPortalEmailInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false as const, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false as const, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
 
   const project = await findProjectPortalEmailData(parsed.data.id)

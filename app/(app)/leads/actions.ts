@@ -155,7 +155,7 @@ export const createLead = defineAction<typeof CreateLeadInput, { id: string }>({
 
 export const deleteLead = defineAction({
   name: 'leads.delete',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin'],
   revalidate: () => ['/leads'],
   handler: async (input) => {
@@ -360,7 +360,7 @@ export const updateLeadStatus = defineAction({
 /** Assigns several leads to the current member from the list view. */
 export const bulkAssignLeadsToMe = defineAction({
   name: 'leads.bulkAssignToMe',
-  schema: z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }),
+  schema: z.object({ ids: z.array(z.guid()).min(1).max(100) }),
   roles: ['owner', 'admin', 'member'],
   revalidate: ['/leads', '/inicio'],
   handler: async ({ ids }, { user }) => {
@@ -378,7 +378,7 @@ export const bulkAssignLeadsToMe = defineAction({
 export const bulkUpdateLeadStatus = defineAction({
   name: 'leads.bulkUpdateStatus',
   schema: z.object({
-    ids: z.array(z.string().uuid()).min(1).max(100),
+    ids: z.array(z.guid()).min(1).max(100),
     status: LeadStatus,
   }),
   roles: ['owner', 'admin', 'member'],
@@ -423,7 +423,7 @@ export const bulkUpdateLeadStatus = defineAction({
 /** Creates a one-day follow-up task for every selected lead. */
 export const bulkCreateLeadTasks = defineAction({
   name: 'leads.bulkCreateTasks',
-  schema: z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }),
+  schema: z.object({ ids: z.array(z.guid()).min(1).max(100) }),
   roles: ['owner', 'admin', 'member'],
   revalidate: ['/leads', '/tasks', '/inicio'],
   handler: async ({ ids }, { user }) => {
@@ -450,7 +450,7 @@ export const bulkCreateLeadTasks = defineAction({
 /** Schedules a durable reminder for every selected lead for the next working day. */
 export const bulkScheduleLeadReminders = defineAction({
   name: 'leads.bulkScheduleReminders',
-  schema: z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }),
+  schema: z.object({ ids: z.array(z.guid()).min(1).max(100) }),
   roles: ['owner', 'admin', 'member'],
   revalidate: ['/leads', '/reminders', '/inicio'],
   handler: async ({ ids }, { user }) => {
@@ -481,7 +481,7 @@ export const bulkScheduleLeadReminders = defineAction({
  */
 export const archiveRecoveryLead = defineAction({
   name: 'leads.archiveRecovery',
-  schema: z.object({ leadId: z.string().uuid() }),
+  schema: z.object({ leadId: z.guid() }),
   revalidate: (_payload, input) => ['/leads', '/leads/recovery', `/leads/${input.leadId}`],
   handler: async (data, { user }) => {
     const supabase = await createServerClient()
@@ -518,7 +518,7 @@ export const archiveRecoveryLead = defineAction({
 export const updateLeadEstimatedValue = defineAction({
   name: 'leads.updateEstimatedValue',
   schema: z.object({
-    leadId: z.string().uuid(),
+    leadId: z.guid(),
     value: z.number().min(0).max(99_999_999.99).nullable(),
   }),
   revalidate: (_payload, input) => ['/leads', `/leads/${input.leadId}`],
@@ -563,7 +563,7 @@ export const updateLeadMomTestSignal = defineAction({
 })
 
 const DiscoveryQuestionInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   question: z.string().trim().min(3).max(500),
   category: z.string().trim().min(1).max(40).default('other'),
   rationale: z.string().trim().max(500).default(''),
@@ -594,8 +594,8 @@ export const createLeadDiscoveryQuestion = defineAction({
 export const saveLeadDiscoveryQuestion = defineAction({
   name: 'leads.discoveryQuestion.save',
   schema: z.object({
-    leadId: z.string().uuid(),
-    questionId: z.string().uuid(),
+    leadId: z.guid(),
+    questionId: z.guid(),
     question: z.string().trim().min(3).max(500),
     answer: z.string().trim().max(2000),
     rationale: z.string().trim().max(500),
@@ -651,7 +651,7 @@ export const saveLeadDiscoveryQuestion = defineAction({
 
 export const acceptLeadDiscoverySuggestion = defineAction({
   name: 'leads.discoveryQuestion.acceptSuggestion',
-  schema: z.object({ leadId: z.string().uuid(), questionId: z.string().uuid() }),
+  schema: z.object({ leadId: z.guid(), questionId: z.guid() }),
   roles: ['owner', 'admin', 'member'],
   revalidate: (_payload, input) => [`/leads/${input.leadId}`],
   handler: async (input, { user }) => {
@@ -690,7 +690,7 @@ export const acceptLeadDiscoverySuggestion = defineAction({
 
 export const dismissLeadDiscoverySuggestion = defineAction({
   name: 'leads.discoveryQuestion.dismissSuggestion',
-  schema: z.object({ leadId: z.string().uuid(), questionId: z.string().uuid() }),
+  schema: z.object({ leadId: z.guid(), questionId: z.guid() }),
   roles: ['owner', 'admin', 'member'],
   revalidate: (_payload, input) => [`/leads/${input.leadId}`],
   handler: async (input, { user }) => {
@@ -713,8 +713,8 @@ export const dismissLeadDiscoverySuggestion = defineAction({
 export const setLeadDiscoveryQuestionStatus = defineAction({
   name: 'leads.discoveryQuestion.setStatus',
   schema: z.object({
-    leadId: z.string().uuid(),
-    questionId: z.string().uuid(),
+    leadId: z.guid(),
+    questionId: z.guid(),
     status: z.enum(['deferred', 'not_applicable', 'archived', 'open']),
   }),
   roles: ['owner', 'admin', 'member'],
@@ -741,7 +741,7 @@ export const setLeadDiscoveryQuestionStatus = defineAction({
  */
 export const claimLead = defineAction({
   name: 'leads.claim',
-  schema: z.object({ leadId: z.string().uuid() }),
+  schema: z.object({ leadId: z.guid() }),
   roles: ['owner', 'admin', 'member'],
   revalidate: () => ['/leads', '/inicio'],
   handler: async (input, { user }) => {

@@ -29,7 +29,7 @@ export function computeHoursFromRange(start: string, end: string): number | null
  */
 export const AddWorkLogInput = z
   .object({
-    project_id: z.string().uuid(),
+    project_id: z.guid(),
     work_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Fecha no válida'),
     start_time: TimeString.optional(),
     end_time: TimeString.optional(),
@@ -70,8 +70,8 @@ export const AddWorkLogInput = z
  */
 export const UpdateWorkLogInput = z
   .object({
-    id: z.string().uuid(),
-    project_id: z.string().uuid(),
+    id: z.guid(),
+    project_id: z.guid(),
     start_time: TimeString.optional(),
     end_time: TimeString.optional(),
     note: z.string().max(500).optional(),
@@ -101,6 +101,6 @@ export const UpdateWorkLogInput = z
  * revalidate the owning project page without an extra read.
  */
 export const DeleteWorkLogInput = z.object({
-  id: z.string().uuid(),
-  project_id: z.string().uuid(),
+  id: z.guid(),
+  project_id: z.guid(),
 })

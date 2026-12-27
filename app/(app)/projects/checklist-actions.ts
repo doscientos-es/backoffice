@@ -7,12 +7,12 @@ import { uuidIdInput } from '@/lib/schemas/common'
 import { createServerClient } from '@/lib/supabase/server'
 
 const ChecklistItemInput = z.object({
-  project_id: z.string().uuid(),
+  project_id: z.guid(),
   label: z.string().min(1, 'El texto es obligatorio').max(300),
 })
 
 const ToggleInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   is_done: z.coerce.boolean(),
 })
 

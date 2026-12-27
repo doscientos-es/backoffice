@@ -22,9 +22,9 @@ export const CreateReminderInput = z.object({
     .min(1, 'Indica fecha y hora')
     .refine((v) => !Number.isNaN(Date.parse(v)), { message: 'Fecha no válida' }),
   notes: z.string().trim().max(4000).optional(),
-  leadId: z.string().uuid().optional(),
-  clientId: z.string().uuid().optional(),
-  projectId: z.string().uuid().optional(),
+  leadId: z.guid().optional(),
+  clientId: z.guid().optional(),
+  projectId: z.guid().optional(),
   /** ID of the team member to assign this reminder to. Defaults to the current user. */
-  assigneeId: z.string().uuid().optional(),
+  assigneeId: z.guid().optional(),
 })

@@ -36,7 +36,7 @@ const ProjectWorkspacePath = z
   })
 
 export const UpdateProjectWorkspacePathsInput = z.object({
-  id: z.string().uuid('ID de proyecto inválido'),
+  id: z.guid('ID de proyecto inválido'),
   expected_version: z.coerce.number().int().positive(),
   workspace_paths: z
     .array(ProjectWorkspacePath)
@@ -48,11 +48,11 @@ export const UpdateProjectWorkspacePathsInput = z.object({
 const ProjectBillingType = z.enum(['fixed', 'hourly'])
 
 const ProjectBase = z.object({
-  lead_id: z.string().uuid('Lead inválido').optional().or(emptyToUndef),
-  client_id: z.string().uuid('Ficha fiscal inválida').optional().or(emptyToUndef),
+  lead_id: z.guid('Lead inválido').optional().or(emptyToUndef),
+  client_id: z.guid('Ficha fiscal inválida').optional().or(emptyToUndef),
   name: requiredText(160, 'El nombre es obligatorio'),
   /** Template to clone as onboarding checklist (only used on create). */
-  template_id: z.string().uuid().optional().or(emptyToUndef),
+  template_id: z.guid().optional().or(emptyToUndef),
   description: optionalText(4000),
   status: ProjectStatus.default('planning'),
 
@@ -121,6 +121,6 @@ const projectRefinement = (d: z.infer<typeof ProjectBase>, ctx: z.RefinementCtx)
 export const ProjectInput = ProjectBase.superRefine(projectRefinement)
 
 export const UpdateProjectInput = ProjectBase.extend({
-  id: z.string().uuid('ID de proyecto inválido'),
+  id: z.guid('ID de proyecto inválido'),
   expected_version: z.coerce.number().int().positive(),
 }).superRefine(projectRefinement)

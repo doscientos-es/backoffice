@@ -8,8 +8,8 @@ import { dispatchNotifications } from '@/lib/notifications/dispatch'
 import { createServerClient } from '@/lib/supabase/server'
 
 const UpdateProjectTeamInput = z.object({
-  projectId: z.string().uuid(),
-  memberIds: z.array(z.string().uuid()).max(100),
+  projectId: z.guid(),
+  memberIds: z.array(z.guid()).max(100),
 })
 
 export const updateProjectTeam = defineAction({

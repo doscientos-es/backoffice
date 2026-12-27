@@ -19,7 +19,7 @@ const optionalText = (max: number) =>
     .transform((value) => value || null)
 
 const CreateNdaInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   counterpartyName: z.string().trim().min(2, 'Indica el nombre de la empresa o persona').max(160),
   counterpartyNif: optionalText(32),
   counterpartyAddress: optionalText(300),
@@ -101,7 +101,7 @@ export const createNda = defineAction<typeof CreateNdaInput, { token: string }>(
   },
 })
 
-const VoidNdaInput = z.object({ id: z.string().uuid(), leadId: z.string().uuid() })
+const VoidNdaInput = z.object({ id: z.guid(), leadId: z.guid() })
 
 /** Voids a pending NDA so its public link stops working. Signed NDAs stay. */
 export const voidNda = defineAction({

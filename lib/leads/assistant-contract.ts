@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 const HistoryItemSchema = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   type: z.string(),
   subject: z.string().nullable(),
   body: z.string().nullable(),
@@ -17,7 +17,7 @@ export const HistoryPageSchema = z.object({
 })
 
 export const AssistantRequestSchema = z.object({
-  lead_id: z.string().uuid(),
+  lead_id: z.guid(),
   message: z.string().trim().min(1).max(2000),
   history: z
     .array(

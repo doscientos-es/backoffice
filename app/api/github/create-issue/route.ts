@@ -28,7 +28,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const BodySchema = z.object({
-  task_id: z.string().uuid(),
+  task_id: z.guid(),
 })
 
 export async function POST(req: NextRequest) {

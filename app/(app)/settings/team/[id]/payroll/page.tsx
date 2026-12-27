@@ -22,7 +22,7 @@ export default async function MemberPayrollPage({
 }) {
   await requirePageRole(['owner', 'admin'])
   const { id } = await params
-  if (!z.string().uuid().safeParse(id).success) notFound()
+  if (!z.guid().safeParse(id).success) notFound()
   const db = await createServerClient()
   const { data: authorized, error } = await db.rpc('can_use_mcp_full_catalog')
   if (error || authorized !== true)

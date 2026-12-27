@@ -8,7 +8,7 @@ import { createAdminClient } from '@/lib/supabase/admin'
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
-const Params = z.object({ token: z.string().uuid() })
+const Params = z.object({ token: z.guid() })
 const Input = z.object({ action: z.enum(['dial', 'finish']) })
 
 type RouteContext = { params: Promise<{ token: string }> }

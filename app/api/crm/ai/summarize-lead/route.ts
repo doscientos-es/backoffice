@@ -41,7 +41,7 @@ function timestamp(value: unknown): number {
 }
 
 const BodySchema = z.object({
-  lead_id: z.string().uuid(),
+  lead_id: z.guid(),
   force: z.boolean().optional().default(false),
 })
 

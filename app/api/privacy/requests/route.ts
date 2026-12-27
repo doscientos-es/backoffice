@@ -9,7 +9,7 @@ export const runtime = 'nodejs'
 
 const requestSchema = z.object({
   subjectType: z.enum(PRIVACY_SUBJECT_TYPES),
-  subjectId: z.string().uuid(),
+  subjectId: z.guid(),
   requesterEmail: z.string().email().optional(),
   requestType: z.enum(['access', 'erasure']),
   identityVerified: z.boolean(),

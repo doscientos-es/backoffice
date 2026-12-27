@@ -21,7 +21,7 @@ export const CreateTaskInput = z.object({
   lead_id: optionalUuid,
   client_id: optionalUuid,
   /** Multi-member assignment. First entry becomes the primary assignee_id. */
-  member_ids: z.array(z.string().uuid()).optional().default([]),
+  member_ids: z.array(z.guid()).optional().default([]),
   status: TaskStatus.default('todo'),
   priority: TaskPriority.default('medium'),
   due_date: optionalDate,
@@ -29,14 +29,14 @@ export const CreateTaskInput = z.object({
 })
 
 export const UpdateTaskInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   expected_version: z.coerce.number().int().positive(),
   title: requiredText(200, 'El título es obligatorio'),
   description: optionalText(8000),
   client_title: optionalText(200),
   client_summary: optionalText(8000),
   /** Multi-member assignment. First entry becomes the primary assignee_id. */
-  member_ids: z.array(z.string().uuid()).optional().default([]),
+  member_ids: z.array(z.guid()).optional().default([]),
   status: TaskStatus,
   priority: TaskPriority,
   due_date: optionalDate,
@@ -44,15 +44,15 @@ export const UpdateTaskInput = z.object({
 })
 
 export const UpdateTaskStatusInput = z.object({
-  taskId: z.string().uuid(),
+  taskId: z.guid(),
   status: TaskStatus,
 })
 
 export const MoveTaskInput = z.object({
-  taskId: z.string().uuid(),
+  taskId: z.guid(),
   status: TaskStatus,
   /** Task id immediately above the dropped position (null = top). */
-  beforeId: z.string().uuid().nullable().optional(),
+  beforeId: z.guid().nullable().optional(),
   /** Task id immediately below the dropped position (null = bottom). */
-  afterId: z.string().uuid().nullable().optional(),
+  afterId: z.guid().nullable().optional(),
 })

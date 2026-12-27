@@ -14,7 +14,7 @@ export const runtime = 'nodejs'
 
 const log = scopedLogger('ai.next-best-action')
 const BodySchema = z
-  .object({ lead_id: z.string().uuid().optional(), proposal_id: z.string().uuid().optional() })
+  .object({ lead_id: z.guid().optional(), proposal_id: z.guid().optional() })
   .refine((value) => Boolean(value.lead_id || value.proposal_id), 'Falta el recurso a analizar')
 const ResultSchema = z.object({
   headline: z.string().min(1).max(160),

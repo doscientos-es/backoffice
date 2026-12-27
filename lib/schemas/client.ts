@@ -30,14 +30,14 @@ export const CreateClientInput = z.object({
 })
 
 export const UpdateClientInput = CreateClientInput.extend({
-  id: z.string().uuid(),
+  id: z.guid(),
   expected_version: z.coerce.number().int().positive(),
 })
 
 export const CreateLeadBillingInput = CreateClientInput.extend({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
 })
 
 export const ValidateClientFiscalIdentityInput = z.object({
-  clientId: z.string().uuid(),
+  clientId: z.guid(),
 })

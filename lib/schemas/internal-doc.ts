@@ -33,7 +33,7 @@ export const InternalDocIdInput = uuidIdInput
 export const InternalDocDriveBackupInput = InternalDocIdInput
 
 const InternalDocEmailFields = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   recipientName: z.string().trim().max(120).optional(),
   subject: requiredText(200, 'El asunto es obligatorio'),
   message: z.string().trim().max(1000).optional(),
@@ -65,7 +65,7 @@ export const INTERNAL_DOC_ACTIONS = ['created', 'updated', 'file_replaced', 'del
  * replaced through `/api/internal-docs/[id]/replace`, not via this action.
  */
 export const UpdateInternalDocInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   name: requiredText(200, 'El nombre es obligatorio'),
   description: z.string().max(2000).optional().or(emptyToUndef),
   category: InternalDocCategorySchema,

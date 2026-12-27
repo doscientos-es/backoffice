@@ -18,8 +18,8 @@ describe('formatProposalValidationIssues', () => {
   it('removes duplicated messages from repeated validation attempts', () => {
     expect(
       formatProposalValidationIssues([
-        { path: ['title'], message: 'Required' },
-        { path: ['title'], message: 'Required' },
+        { path: ['title'], message: 'Invalid input: expected string, received undefined' },
+        { path: ['title'], message: 'Invalid input: expected string, received undefined' },
       ]),
     ).toEqual(['Título: Dato obligatorio o no válido'])
   })
@@ -27,8 +27,8 @@ describe('formatProposalValidationIssues', () => {
   it('explains generic schema limits in Spanish', () => {
     expect(
       formatProposalValidationIssues([
-        { path: ['items', 0, 'vat_rate'], message: 'Number must be less than or equal to 100' },
-        { path: ['title'], message: 'String must contain at most 200 character(s)' },
+        { path: ['items', 0, 'vat_rate'], message: 'Too big: expected number to be <=100' },
+        { path: ['title'], message: 'Too big: expected string to have <=200 characters' },
       ]),
     ).toEqual(['Línea 1 · IVA: Debe ser como máximo 100', 'Título: Máximo 200 caracteres'])
   })

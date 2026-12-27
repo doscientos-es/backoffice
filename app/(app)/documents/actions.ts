@@ -12,7 +12,7 @@ import { getStorage } from '@/lib/storage'
 import { createServerClient } from '@/lib/supabase/server'
 
 const SendDocumentInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   to: z.string().trim().email(),
   recipientName: z.string().trim().max(160).optional(),
   subject: z.string().trim().min(1).max(200),

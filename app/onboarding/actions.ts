@@ -53,7 +53,7 @@ export async function completeOnboarding(formData: FormData): Promise<ActionResu
     phone: formData.get('phone')?.toString() ?? '',
   })
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
 
   // Use the admin client (bypasses RLS) because the RLS UPDATE policy on

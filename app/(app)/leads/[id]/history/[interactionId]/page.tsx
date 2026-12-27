@@ -21,11 +21,7 @@ export default async function LeadHistorySource({
   const user = await requireUser()
   if (!can(user.role, 'leads.read')) notFound()
   const { id, interactionId } = await params
-  if (
-    !z.string().uuid().safeParse(id).success ||
-    !z.string().uuid().safeParse(interactionId).success
-  )
-    notFound()
+  if (!z.guid().safeParse(id).success || !z.guid().safeParse(interactionId).success) notFound()
   const db = await createServerClient()
   const [leadResult, interactionResult] = await Promise.all([
     db.from('leads').select('id, name').eq('id', id).is('deleted_at', null).maybeSingle(),

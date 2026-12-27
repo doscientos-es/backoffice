@@ -84,7 +84,7 @@ export async function createClient(formData: FormData): Promise<void> {
     logo_url: formData.get('logo_url')?.toString() ?? '',
   }
   const parsed = CreateClientInput.safeParse(raw)
-  if (!parsed.success) throw new Error(parsed.error.errors[0]?.message ?? 'Datos no válidos')
+  if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Datos no válidos')
 
   const supabase = await createServerClient()
   const { data, error } = await supabase

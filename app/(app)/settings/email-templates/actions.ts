@@ -53,7 +53,7 @@ export async function createEmailTemplate(
   const user = await requireRole(['owner', 'admin'])
   const parsed = TemplateInput.safeParse(input)
   if (!parsed.success)
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
 
   const variables = extractVariables(parsed.data.body_html)
   const supabase = await createServerClient()
@@ -75,7 +75,7 @@ export async function updateEmailTemplate(
   await requireRole(['owner', 'admin'])
   const parsed = TemplateInput.safeParse(input)
   if (!parsed.success)
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
 
   const variables = extractVariables(parsed.data.body_html)
   const supabase = await createServerClient()

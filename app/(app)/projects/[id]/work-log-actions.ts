@@ -46,11 +46,11 @@ export const addWorkLog = defineAction({
 })
 
 const SaveGithubWorkEstimatesInput = z.object({
-  project_id: z.string().uuid(),
+  project_id: z.guid(),
   entries: z
     .array(
       z.object({
-        member_id: z.string().uuid(),
+        member_id: z.guid(),
         work_date: z.string().date(),
         hours: z.number().positive().max(8),
         note: z.string().max(500),

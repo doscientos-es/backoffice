@@ -1,15 +1,15 @@
 import { z } from 'zod'
 
 export const SetTaskBlockerInput = z.object({
-  taskId: z.string().uuid(),
+  taskId: z.guid(),
   expectedVersion: z.number().int().positive(),
   reason: z.string().trim().min(1, 'Indica qué impide avanzar').max(1000).nullable(),
-  ownerId: z.string().uuid().nullable().default(null),
+  ownerId: z.guid().nullable().default(null),
   reviewOn: z.string().date().nullable().default(null),
 })
 
 export const LinkProjectRepositoryInput = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   expectedVersion: z.number().int().positive(),
   repository: z
     .string()

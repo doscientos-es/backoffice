@@ -1,5 +1,5 @@
+import { render } from '@react-email/render'
 import type { ReactElement } from 'react'
-import { render } from 'react-email'
 
 /**
  * Renders a React Email component tree into an HTML string ready to be

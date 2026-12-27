@@ -9,7 +9,7 @@ import { distributedRateLimit } from '@/lib/ratelimit'
 
 const schema = z
   .object({
-    memberId: z.string().uuid().optional(),
+    memberId: z.guid().optional(),
     memberName: z.string().trim().min(1).max(120).optional(),
     date: z.string().date().optional(),
     availableMinutes: z.number().int().min(1).max(480).optional(),

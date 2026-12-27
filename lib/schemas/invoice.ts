@@ -28,7 +28,7 @@ export const SendInvoiceInput = uuidIdInput
  * `attachPdf` attaches the generated invoice PDF to the email.
  */
 export const SendInvoiceEmailInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   to: z.string().email().optional(),
   message: z.string().max(1000).optional(),
   attachPdf: z.boolean().optional(),
@@ -42,12 +42,12 @@ export const PreviewInvoiceEmailInput = SendInvoiceEmailInput.pick({ id: true, m
  * happens in WhatsApp itself, so only the recipient phone is recorded.
  */
 export const LogInvoiceWhatsappShareInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   phone: z.string().min(6).max(30),
 })
 
 export const CreateInvoiceFromProposalInput = z.object({
-  proposalId: z.string().uuid(),
+  proposalId: z.guid(),
 })
 
 /** Creates the missing draft invoices for the proposal's configured payment plan. */
@@ -58,14 +58,14 @@ export const CreateInvoicesFromProposalPlanInput = CreateInvoiceFromProposalInpu
  * given calendar month. `month` is `YYYY-MM`.
  */
 export const CreateMonthlyHourlyInvoiceInput = z.object({
-  projectId: z.string().uuid(),
+  projectId: z.guid(),
   month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, 'Mes no válido (YYYY-MM)'),
 })
 
 export const INVOICE_TITLE_MAX_LENGTH = 160
 
 export const UpdateInvoiceInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   expected_version: z.coerce.number().int().positive(),
   title: z.string().trim().max(INVOICE_TITLE_MAX_LENGTH).nullable().optional(),
   issue_date: z.string().optional(),
@@ -88,19 +88,19 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethodType, string> = {
 }
 
 export const UpdateInvoiceStatusInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   status: InvoiceStatus,
   paymentMethod: PaymentMethod.optional(),
 })
 
 export const RecordInvoicePaymentInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   amount: z.coerce.number().finite().positive(),
   paymentMethod: PaymentMethod,
 })
 
 export const MarkUncollectibleInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
 })
 
 /**
@@ -111,7 +111,7 @@ export const MarkUncollectibleInput = z.object({
 const RectificationType = z.enum(['R1', 'R4'])
 
 export const CreateRectificationInput = z.object({
-  originalInvoiceId: z.string().uuid(),
+  originalInvoiceId: z.guid(),
   rectificationType: RectificationType,
   reason: z.string().min(1, 'El motivo es obligatorio').max(500),
 })
