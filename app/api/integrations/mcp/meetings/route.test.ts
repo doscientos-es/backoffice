@@ -34,10 +34,10 @@ const input = {
   idempotencyKey: '22222222-2222-4222-8222-222222222222',
   confirm: true,
 }
-const request = (body: string, token = 'a'.repeat(48)) =>
+const request = (body: string, headers = { authorization: 'Bearer member-token' }) =>
   new Request('https://app.example.test/api/integrations/mcp/meetings', {
     method: 'POST',
-    headers: { 'x-mcp-api-key': token },
+    headers,
     body,
   })
 
@@ -49,10 +49,18 @@ beforeEach(() => {
 })
 
 describe('MCP meetings endpoint', () => {
-  it('rejects missing or invalid credentials before any scheduling', async () => {
-    expect((await POST(request(JSON.stringify(input), ''))).status).toBe(401)
-    state.authorized = false
-    expect((await POST(request(JSON.stringify(input)))).status).toBe(401)
+  it('requires a valid member token before checking access or scheduling', async () => {
+    const body = JSON.stringify(input)
+    expect((await POST(request(body, { authorization: '' }))).status).toBe(401)
+    const legacy = new Request('https://app.example.test/api/integrations/mcp/meetings', {
+      method: 'POST',
+      headers: { 'x-mcp-api-key': 'a'.repeat(48) },
+      body,
+    })
+    expect((await POST(legacy)).status).toBe(401)
+    state.user.mockResolvedValueOnce({ data: { user: null }, error: new Error('No session') })
+    expect((await POST(request(body))).status).toBe(401)
+    expect(state.rpc).not.toHaveBeenCalled()
     expect(state.schedule).not.toHaveBeenCalled()
   })
 
@@ -66,23 +74,23 @@ describe('MCP meetings endpoint', () => {
     const response = await POST(request(JSON.stringify(input)))
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ ok: true, data: { eventId: 'event' } })
-    expect(state.schedule).toHaveBeenCalledWith(input)
+    expect(state.schedule).toHaveBeenCalledWith(input, 'mcp-operator', expect.any(Object))
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
   })
 
-  it('requires current administrator access and attributes an OAuth invitation to its user', async () => {
-    const oauthRequest = () =>
-      new Request('https://app.example.test/api/integrations/mcp/meetings', {
-        method: 'POST',
-        headers: { authorization: 'Bearer member-token' },
-        body: JSON.stringify(input),
-      })
+  it('requires current administrator access before scheduling', async () => {
     state.authorized = false
-    expect((await POST(oauthRequest())).status).toBe(401)
+    expect((await POST(request(JSON.stringify(input)))).status).toBe(403)
     expect(state.schedule).not.toHaveBeenCalled()
-    state.authorized = true
-    expect((await POST(oauthRequest())).status).toBe(200)
     expect(state.rpc).toHaveBeenLastCalledWith('can_use_mcp_full_catalog')
     expect(state.user).toHaveBeenLastCalledWith('member-token')
-    expect(state.schedule).toHaveBeenCalledWith(input, 'mcp-operator')
+  })
+
+  it('contains unexpected provider errors in a private, generic response', async () => {
+    state.schedule.mockRejectedValueOnce(new Error('Provider detail: customer@example.test'))
+    const response = await POST(request(JSON.stringify(input)))
+    expect(response.status).toBe(502)
+    expect(response.headers.get('Cache-Control')).toBe('private, no-store')
+    expect(await response.json()).toEqual({ error: 'No se pudo crear la reunión.' })
   })
 })

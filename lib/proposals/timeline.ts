@@ -17,7 +17,7 @@ const dateInput = z
 
 export const timelineItemInput = z
   .object({
-    id: z.string().uuid(),
+    id: z.guid(),
     title: z.string().trim().min(1, 'Indica qué haremos').max(120),
     description: z.string().trim().max(500),
     start_date: dateInput,

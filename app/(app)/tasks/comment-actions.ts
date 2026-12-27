@@ -45,7 +45,7 @@ async function notifyRecipients({
 // ── Add comment ───────────────────────────────────────────────────────────────
 
 const AddInput = z.object({
-  taskId: z.string().uuid(),
+  taskId: z.guid(),
   body: z.string().min(1).max(10000),
 })
 
@@ -116,9 +116,7 @@ export async function deleteComment(
   input: unknown,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireUser()
-  const parsed = z
-    .object({ commentId: z.string().uuid(), taskId: z.string().uuid() })
-    .safeParse(input)
+  const parsed = z.object({ commentId: z.guid(), taskId: z.guid() }).safeParse(input)
   if (!parsed.success) return { ok: false, error: 'ID inválido' }
 
   const supabase = await createServerClient()
@@ -141,7 +139,7 @@ export async function markNotificationsRead(
   input: unknown,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireUser()
-  const parsed = z.object({ ids: z.array(z.string().uuid()).optional() }).safeParse(input ?? {})
+  const parsed = z.object({ ids: z.array(z.guid()).optional() }).safeParse(input ?? {})
   if (!parsed.success) return { ok: false, error: 'IDs inválidos' }
 
   const supabase = await createServerClient()

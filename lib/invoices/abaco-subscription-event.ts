@@ -12,8 +12,8 @@ const recipient = z.object({
 
 const payment = z
   .object({
-    paymentId: z.string().uuid(),
-    tenantId: z.string().uuid(),
+    paymentId: z.guid(),
+    tenantId: z.guid(),
     order: z.string().regex(/^\d{4}[A-Za-z0-9]{4,8}$/),
     paidAt: z.string().datetime({ offset: true }),
     startsAt: z.string().datetime({ offset: true }),
@@ -49,7 +49,7 @@ const payment = z
   )
 
 export const abacoSubscriptionEvent = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('prepare'), tenantId: z.string().uuid(), recipient }),
+  z.object({ action: z.literal('prepare'), tenantId: z.guid(), recipient }),
   z.object({ action: z.literal('issue'), payment }),
 ])
 

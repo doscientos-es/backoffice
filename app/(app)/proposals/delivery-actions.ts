@@ -14,7 +14,7 @@ const log = scopedLogger('proposals.delivery')
 
 type ActionResult = { ok: true } | { ok: false; error: string }
 
-const IdInput = z.object({ id: z.string().uuid() })
+const IdInput = z.object({ id: z.guid() })
 
 /**
  * Issues the delivery note (albarán) of an accepted proposal. Any pending

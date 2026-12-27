@@ -64,10 +64,10 @@ const ExpenseBase = z.object({
   vat_deductible_percent: z.coerce.number().min(0).max(100).default(100),
   vendor_nif: z.string().max(20).optional().or(emptyToUndef),
   invoice_reference: z.string().max(80).optional().or(emptyToUndef),
-  project_id: z.string().uuid().optional().or(emptyToUndef),
+  project_id: z.guid().optional().or(emptyToUndef),
   notes: z.string().max(4000).optional().or(emptyToUndef),
   payment_source: ExpensePaymentSource.default(EXPENSE_FORM_DEFAULTS.payment_source),
-  paid_by_member_id: z.string().uuid().optional().or(emptyToUndef),
+  paid_by_member_id: z.guid().optional().or(emptyToUndef),
 })
 
 /** A non-company expense must record which partner paid it. */
@@ -96,6 +96,6 @@ export const ExpenseIdInput = uuidIdInput
  * the action receives a fully typed object.
  */
 export const UpdateExpenseInput = ExpenseBase.extend({
-  id: z.string().uuid('ID inválido'),
+  id: z.guid('ID inválido'),
   expected_version: z.coerce.number().int().positive(),
 }).refine(hasPayer, payerRefinement)

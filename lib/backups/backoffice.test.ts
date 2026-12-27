@@ -1,6 +1,17 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { buildBackofficeBackupPayload, getBackofficeBackupSetup } from './backoffice'
+import { serverEnv } from '@/lib/env'
+
+import {
+  buildBackofficeBackupPayload,
+  getBackofficeBackupSetup,
+  runBackofficeBackup,
+} from './backoffice'
+
+vi.mock('@/lib/env', () => ({
+  publicEnv: { NEXT_PUBLIC_SUPABASE_URL: 'https://db.example.test' },
+  serverEnv: vi.fn(),
+}))
 
 const baseEnv = {
   BACKUP_RUNNER_URL: 'https://backup.example.test/run',
@@ -34,5 +45,39 @@ describe('backoffice backup setup', () => {
       retention: { keepDaily: 14 },
       supabase: { includeStorage: true },
     })
+  })
+})
+
+describe('backoffice backup transport', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('only submits backup credentials to a direct HTTPS endpoint', async () => {
+    const fetch = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+    vi.stubGlobal('fetch', fetch)
+    vi.mocked(serverEnv).mockReturnValue({
+      ...baseEnv,
+      BACKUP_RUNNER_URL: 'http://backup.example.test/run',
+    } as ReturnType<typeof serverEnv>)
+    await expect(runBackofficeBackup()).rejects.toThrow('HTTPS')
+    expect(fetch).not.toHaveBeenCalled()
+
+    vi.mocked(serverEnv).mockReturnValue(baseEnv as ReturnType<typeof serverEnv>)
+    await runBackofficeBackup()
+    expect(fetch).toHaveBeenCalledWith(
+      new URL(baseEnv.BACKUP_RUNNER_URL),
+      expect.objectContaining({
+        redirect: 'error',
+        cache: 'no-store',
+      }),
+    )
+  })
+
+  it('does not propagate a runner error body to cron logs', async () => {
+    vi.mocked(serverEnv).mockReturnValue(baseEnv as ReturnType<typeof serverEnv>)
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(Response.json({ error: 'sensitive detail' }, { status: 500 })),
+    )
+    await expect(runBackofficeBackup()).rejects.toThrow('El backup ha fallado (HTTP 500).')
   })
 })

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 
+import type { SupabaseClient } from '@supabase/supabase-js'
 import { z } from 'zod'
 
 import { isGoogleEnabled, serverEnv } from '@/lib/env'
@@ -10,19 +11,28 @@ import { createAdminClient } from '@/lib/supabase/admin'
 
 export const McpMeetingInput = z
   .object({
-    leadId: z.string().uuid(),
+    leadId: z.guid(),
     kind: z.enum(['phone', 'meet']),
     title: z.string().trim().min(1).max(200),
     description: z.string().trim().max(4000).optional(),
     start: z.string().datetime({ offset: true }),
     end: z.string().datetime({ offset: true }),
-    idempotencyKey: z.string().uuid(),
+    idempotencyKey: z.guid(),
     confirm: z.literal(true),
   })
   .strict()
 
 type MeetingInput = z.infer<typeof McpMeetingInput>
 const SALES_EMAIL = 'sales@doscientos.es'
+
+export class McpMeetingError extends Error {
+  constructor(
+    message: string,
+    readonly status: 400 | 404,
+  ) {
+    super(message)
+  }
+}
 
 function stableUuid(key: string, purpose: string): string {
   const hex = createHash('sha256')
@@ -32,7 +42,11 @@ function stableUuid(key: string, purpose: string): string {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-8${hex.slice(17, 20)}-${hex.slice(20)}`
 }
 
-export async function scheduleMcpMeeting(input: MeetingInput, actorId?: string) {
+export async function scheduleMcpMeeting(
+  input: MeetingInput,
+  actorId: string,
+  client: SupabaseClient,
+) {
   const start = new Date(input.start)
   const end = new Date(input.end)
   if (
@@ -40,27 +54,27 @@ export async function scheduleMcpMeeting(input: MeetingInput, actorId?: string) 
     end <= start ||
     end.getTime() - start.getTime() > 8 * 3600_000
   ) {
-    throw new Error('La reunión debe ser futura y durar entre 1 minuto y 8 horas.')
+    throw new McpMeetingError('La reunión debe ser futura y durar entre 1 minuto y 8 horas.', 400)
   }
   if (end.getTime() - start.getTime() < 60_000)
-    throw new Error('La reunión debe durar al menos 1 minuto.')
+    throw new McpMeetingError('La reunión debe durar al menos 1 minuto.', 400)
   const calendarId = serverEnv().GOOGLE_CALENDAR_ID
   if (!isGoogleEnabled() || !calendarId) {
     throw new Error('Google Calendar no está configurado en el backoffice.')
   }
-  const db = createAdminClient()
-  const { data: lead, error } = await db
+  const { data: lead, error } = await client
     .from('leads')
     .select('id, name, alias, company, email, phone, assigned_to')
     .eq('id', input.leadId)
     .is('deleted_at', null)
     .maybeSingle()
-  if (error || !lead) throw new Error('No se ha encontrado el lead.')
+  if (error) throw new Error('MCP meeting lead lookup failed')
+  if (!lead) throw new McpMeetingError('No se ha encontrado el lead.', 404)
   const email = z.string().trim().email().safeParse(lead.email)
   if (!email.success)
-    throw new Error('El lead necesita un correo válido para recibir la invitación.')
+    throw new McpMeetingError('El lead necesita un correo válido para recibir la invitación.', 400)
   if (input.kind === 'phone' && !String(lead.phone ?? '').trim()) {
-    throw new Error('El lead necesita un teléfono para agendar una llamada.')
+    throw new McpMeetingError('El lead necesita un teléfono para agendar una llamada.', 400)
   }
   const title = sanitizeLeadSharedText(input.title, lead)
   const sharedDescription = input.description
@@ -110,6 +124,7 @@ export async function scheduleMcpMeeting(input: MeetingInput, actorId?: string) 
   // overwrite a reminder or interaction that somebody has since edited.
   // Meet links may be generated asynchronously. Do not persist a permanently
   // empty URL: the CRM artifact importer only processes meetings with a URL.
+  const db = createAdminClient()
   const meetLinkPending = input.kind === 'meet' && !event.meetUrl
   const interactionResult = meetLinkPending
     ? null
@@ -120,7 +135,7 @@ export async function scheduleMcpMeeting(input: MeetingInput, actorId?: string) 
           type: 'meeting',
           subject: title,
           body: description ?? null,
-          performed_by: actorId ?? lead.assigned_to ?? null,
+          performed_by: actorId,
           payload: {
             calendar_event_id: event.id,
             calendar_html_link: event.htmlLink,
@@ -143,7 +158,7 @@ export async function scheduleMcpMeeting(input: MeetingInput, actorId?: string) 
       description: description ?? null,
       start_at: start.toISOString(),
       lead_id: input.leadId,
-      created_by: actorId ?? lead.assigned_to ?? null,
+      created_by: actorId,
       assignee_id: lead.assigned_to ?? null,
       status: 'todo',
       priority: 'medium',

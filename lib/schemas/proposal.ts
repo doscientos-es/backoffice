@@ -104,7 +104,7 @@ export const DuplicateProposalInput = uuidIdInput
  * them. When `items` is present the entire line set is replaced atomically.
  */
 export const UpdateProposalInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   expected_version: z.coerce.number().int().positive(),
   title: z.string().min(1).max(200).optional(),
   client_capacity: z.enum(['business', 'consumer']).optional(),
@@ -148,18 +148,18 @@ export const UpdateProposalInput = z.object({
 
 /** Calendar-only update allowed after acceptance for unbilled future payments. */
 export const UpdateProposalPaymentPlanInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   expected_version: z.coerce.number().int().positive(),
   payment_plan: paymentPlanInput,
 })
 
 export const UpdateProposalTeamInput = z.object({
-  proposal_id: z.string().uuid(),
-  member_ids: z.array(z.string().uuid()).max(20),
+  proposal_id: z.guid(),
+  member_ids: z.array(z.guid()).max(20),
 })
 
 export const SendProposalPreviewInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   to: z.string().email().optional(),
   message: z.string().max(1000).optional(),
 })
@@ -167,14 +167,14 @@ export const SendProposalPreviewInput = z.object({
 // ---------------- Proposal specs ----------------
 
 export const UpdateProposalSpecInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   expected_version: z.coerce.number().int().positive(),
   title: z.string().min(1).max(200).optional(),
   body_markdown: z.string().min(1).max(60_000).optional(),
 })
 
 export const ToggleProposalSpecVisibilityInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   expected_version: z.coerce.number().int().positive(),
   is_client_visible: z.boolean(),
 })
@@ -214,7 +214,7 @@ export const AcceptProposalSignature = z.object({
   signer_name: requiredText(160, 'Indica tu nombre completo'),
   signer_role: optionalText(160),
   accepts_terms: z.literal(true, {
-    errorMap: () => ({ message: 'Debes aceptar las condiciones para firmar la propuesta' }),
+    error: 'Debes aceptar las condiciones para firmar la propuesta',
   }),
 })
 

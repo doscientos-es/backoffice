@@ -85,5 +85,5 @@ export const WebProjectInput = z.object({
 })
 
 export const UpdateWebProjectInput = WebProjectInput.extend({
-  id: z.string().uuid(),
+  id: z.guid(),
 })

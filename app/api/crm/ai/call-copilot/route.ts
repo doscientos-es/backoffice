@@ -15,7 +15,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 60
 
 const log = scopedLogger('ai.call-copilot')
-const BodySchema = z.object({ lead_id: z.string().uuid() })
+const BodySchema = z.object({ lead_id: z.guid() })
 const TaskSchema = z.object({
   title: z.string().min(1).max(200),
   description: z.string().max(800).default(''),
@@ -28,7 +28,7 @@ const ResultSchema = z.object({
   discovery_updates: z
     .array(
       z.object({
-        question_id: z.string().uuid(),
+        question_id: z.guid(),
         suggested_answer: z.string().trim().min(1).max(1200),
         evidence_excerpt: z.string().max(700).default(''),
         confidence: z.number().min(0).max(1),

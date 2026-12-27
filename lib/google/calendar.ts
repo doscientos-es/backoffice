@@ -98,6 +98,12 @@ export async function listEvents(opts: {
     }))
 }
 
+export class CalendarEventConflictError extends Error {
+  constructor() {
+    super('La clave de idempotencia ya corresponde a otra reunión o fue cancelada.')
+  }
+}
+
 /** Crea un evento en el calendario indicado. Lanza si la API falla. */
 export async function insertEvent(input: InsertEventInput): Promise<InsertedEvent> {
   const tz = input.timeZone ?? 'Europe/Madrid'
@@ -181,7 +187,7 @@ export async function insertEvent(input: InsertEventInput): Promise<InsertedEven
       data.status === 'cancelled' ||
       data.extendedProperties?.private?.mcpFingerprint !== input.idempotency.fingerprint
     ) {
-      throw new Error('La clave de idempotencia ya corresponde a otra reunión o fue cancelada.')
+      throw new CalendarEventConflictError()
     }
   }
 

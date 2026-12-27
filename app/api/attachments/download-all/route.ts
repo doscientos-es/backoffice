@@ -9,7 +9,7 @@ import { createServerClient } from '@/lib/supabase/server'
 export const dynamic = 'force-dynamic'
 
 const MAX_TOTAL_BYTES = 200 * 1024 * 1024
-const bodySchema = z.object({ ids: z.array(z.string().uuid()).min(1).max(100) })
+const bodySchema = z.object({ ids: z.array(z.guid()).min(1).max(100) })
 
 function uniqueFilename(name: string, used: Set<string>): string {
   const safe =

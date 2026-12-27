@@ -31,31 +31,29 @@ type FieldMeta = {
   hint: string // e.g. "url", "enum: mock|test|prod"
 }
 
-function describeField(schema: z.ZodTypeAny): FieldMeta {
+function describeField(schema: z.core.$ZodType): FieldMeta {
   if (schema instanceof z.ZodDefault) {
-    const inner = describeField(schema._def.innerType as z.ZodTypeAny)
-    const raw: unknown = schema._def.defaultValue()
+    const inner = describeField(schema.unwrap())
+    const raw: unknown = schema.def.defaultValue
     const defaultVal = raw === '' ? undefined : String(raw)
     return { ...inner, required: false, defaultVal }
   }
   if (schema instanceof z.ZodOptional) {
-    return { ...describeField(schema._def.innerType as z.ZodTypeAny), required: false }
+    return { ...describeField(schema.unwrap()), required: false }
   }
-  if (schema instanceof z.ZodEffects) {
-    return describeField(schema._def.schema as z.ZodTypeAny)
+  if (schema instanceof z.ZodPipe) {
+    return describeField(schema.out)
   }
   if (schema instanceof z.ZodString) {
-    const checks = (schema._def.checks ?? []) as Array<{ kind: string; value?: number }>
+    const info = z.toJSONSchema(schema, { unrepresentable: 'any' })
     const parts: string[] = []
-    for (const c of checks) {
-      if (c.kind === 'url') parts.push('url')
-      if (c.kind === 'email') parts.push('email')
-      if (c.kind === 'min' && c.value) parts.push(`min(${c.value})`)
-    }
+    if (info.format === 'uri') parts.push('url')
+    if (info.format === 'email') parts.push('email')
+    if (info.minLength) parts.push(`min(${info.minLength})`)
     return { required: true, hint: parts.join(', ') }
   }
   if (schema instanceof z.ZodEnum) {
-    return { required: true, hint: `enum: ${(schema._def.values as string[]).join(' | ')}` }
+    return { required: true, hint: `enum: ${schema.options.join(' | ')}` }
   }
   if (schema instanceof z.ZodUnion) {
     return { required: true, hint: 'url (or empty)' }

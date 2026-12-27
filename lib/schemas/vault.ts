@@ -47,7 +47,7 @@ export const CreateVaultItemInput = z.object({
 })
 
 export const UpdateVaultItemInput = CreateVaultItemInput.extend({
-  id: z.string().uuid(),
+  id: z.guid(),
   /** Empty string means "keep existing secret" (don't re-encrypt). */
   secret: z
     .string()

@@ -18,11 +18,14 @@ type ActionResult = { ok: true } | { ok: false; error: string }
 const SignNdaInput = z.object({
   signer_name: z.string().trim().min(3, 'Escribe tu nombre completo').max(120),
   signer_role: z
-    .string({ required_error: 'Indica tu cargo o en calidad de qué firmas' })
+    .string({
+      error: (issue) =>
+        issue.input === undefined ? 'Indica tu cargo o en calidad de qué firmas' : undefined,
+    })
     .trim()
     .min(2, 'Indica tu cargo o en calidad de qué firmas')
     .max(120),
-  accepts_terms: z.literal(true, { errorMap: () => ({ message: 'Debes aceptar el acuerdo' }) }),
+  accepts_terms: z.literal(true, { error: 'Debes aceptar el acuerdo' }),
   handwritten_signature: HandwrittenSignatureSchema.optional(),
 })
 

@@ -42,7 +42,7 @@ export const CreateLeadInput = z.object({
 })
 
 export const UpdateLeadInput = CreateLeadInput.extend({
-  id: z.string().uuid(),
+  id: z.guid(),
   expected_version: z.coerce.number().int().positive(),
   estimated_value: z.number().min(0).max(99_999_999.99).nullable().optional(),
   logo_url: z
@@ -63,10 +63,10 @@ export const UpdateLeadInput = CreateLeadInput.extend({
 })
 
 /** Imports emails that already exist in the configured Gmail mailboxes. */
-export const SyncLeadGmailInput = z.object({ leadId: z.string().uuid() })
+export const SyncLeadGmailInput = z.object({ leadId: z.guid() })
 
 export const ConvertLeadInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   name: requiredText(160, 'El nombre es obligatorio'),
   /** Carried over from the lead's alias and stored as `clients.label`. */
   alias: optionalText(100),
@@ -80,7 +80,7 @@ export const ConvertLeadInput = z.object({
 
 export const UpdateLeadStatusInput = z
   .object({
-    leadId: z.string().uuid(),
+    leadId: z.guid(),
     status: LeadStatus,
     lostReason: optionalText(500),
     wonProduct: z
@@ -153,21 +153,21 @@ const CallDate = z
   )
 
 export const StartLeadCallInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   source: z.enum(['desktop', 'qr', 'mobile']).default('desktop'),
 })
 
 export const CallSessionInput = z.object({
-  leadId: z.string().uuid(),
-  sessionId: z.string().uuid(),
+  leadId: z.guid(),
+  sessionId: z.guid(),
 })
 
 export const LogCallInput = z
   .object({
-    leadId: z.string().uuid(),
+    leadId: z.guid(),
     notes: optionalText(8000),
     transcript: optionalText(50000),
-    callSessionId: z.string().uuid().optional(),
+    callSessionId: z.guid().optional(),
     durationMinutes: z.coerce.number().int().min(0).max(600).optional(),
     outcome: z.enum(CALL_OUTCOMES).optional(),
     relatedContact: z
@@ -198,8 +198,8 @@ export const LogCallInput = z
 
 export const UpdateLeadCallInput = z
   .object({
-    interactionId: z.string().uuid(),
-    leadId: z.string().uuid(),
+    interactionId: z.guid(),
+    leadId: z.guid(),
     notes: optionalText(8000),
     transcript: optionalText(50000),
     durationMinutes: z.coerce.number().int().min(0).max(600).optional(),
@@ -218,7 +218,7 @@ export const UpdateLeadCallInput = z
   )
 
 export const LogEmailInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   direction: z.enum(['incoming', 'outgoing']),
   subject: requiredText(300, 'El asunto es obligatorio'),
   bodyHtml: optionalText(50000),
@@ -226,17 +226,17 @@ export const LogEmailInput = z.object({
 })
 
 export const LogNoteInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   content: requiredText(8000, 'La nota no puede estar vacía'),
 })
 
 export const DismissMeetingNoShowInput = z.object({
-  leadId: z.string().uuid(),
-  interactionId: z.string().uuid(),
+  leadId: z.guid(),
+  interactionId: z.guid(),
 })
 
 export const LeadContactInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   name: requiredText(160, 'El nombre es obligatorio'),
   email: optionalEmail,
   phone: optionalText(40),
@@ -248,17 +248,17 @@ export const LeadContactInput = z.object({
 })
 
 export const UpdateLeadContactInput = LeadContactInput.extend({
-  contactId: z.string().uuid(),
+  contactId: z.guid(),
   expectedVersion: z.coerce.number().int().positive(),
 })
 
 export const ArchiveLeadContactInput = z.object({
-  leadId: z.string().uuid(),
-  contactId: z.string().uuid(),
+  leadId: z.guid(),
+  contactId: z.guid(),
 })
 
 export const DismissLeadMeetContactSuggestionInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   suggestionKey: requiredText(320, 'Sugerencia no válida'),
   name: requiredText(160, 'El nombre es obligatorio'),
   email: optionalEmail,
@@ -266,17 +266,17 @@ export const DismissLeadMeetContactSuggestionInput = z.object({
 })
 
 export const LogWhatsAppInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   content: requiredText(8000, 'El mensaje no puede estar vacío'),
 })
 
 export const DeleteLeadInteractionInput = z.object({
-  interactionId: z.string().uuid(),
-  leadId: z.string().uuid(),
+  interactionId: z.guid(),
+  leadId: z.guid(),
 })
 
 export const SendEmailToLeadInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   templateSlug: z.string().min(1).optional(),
   ccAdmins: z.boolean().default(false),
   subject: z.string().min(1),
@@ -286,13 +286,13 @@ export const SendEmailToLeadInput = z.object({
 })
 
 export const AssignLeadOwnerInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   assigneeId: assignableUuid,
 })
 
 /** Schedule a meeting on the shared calendar and log it as an interaction. */
 export const ScheduleLeadMeetingInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   start: z.string().datetime({ offset: true }),
   end: z.string().datetime({ offset: true }),
   title: requiredText(200, 'El título es obligatorio'),
@@ -302,7 +302,7 @@ export const ScheduleLeadMeetingInput = z.object({
   /** Attach a Google Meet link. Default true. */
   withMeet: z.boolean().default(true),
   /** Optional project this meeting is linked to. */
-  projectId: z.string().uuid().optional(),
+  projectId: z.guid().optional(),
 })
 
 /**
@@ -322,7 +322,7 @@ export const MOM_TEST_SIGNALS = [
 export type MomTestSignal = (typeof MOM_TEST_SIGNALS)[number]
 
 export const UpdateLeadMomTestInput = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   signal: z.enum(MOM_TEST_SIGNALS),
   value: z.boolean().nullable(),
 })

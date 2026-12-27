@@ -144,7 +144,7 @@ async function acceptWithFiscal(
   if (!parsedSignature.success) {
     return {
       ok: false,
-      error: parsedSignature.error.errors[0]?.message ?? 'La firma no es válida',
+      error: parsedSignature.error.issues[0]?.message ?? 'La firma no es válida',
     }
   }
 
@@ -205,7 +205,7 @@ async function acceptWithFiscal(
     if (!parsedFiscal.success) {
       return {
         ok: false,
-        error: parsedFiscal.error.errors[0]?.message ?? 'Datos fiscales no válidos',
+        error: parsedFiscal.error.issues[0]?.message ?? 'Datos fiscales no válidos',
       }
     }
     fiscal = parsedFiscal.data
@@ -534,7 +534,7 @@ export async function initiateProposalPayment(
   proposalId: string,
   token: string,
 ): Promise<PaymentInitResult> {
-  const parsedProposalId = z.string().uuid().safeParse(proposalId)
+  const parsedProposalId = z.guid().safeParse(proposalId)
   const parsedToken = ProposalPortalToken.safeParse(token)
   if (!parsedProposalId.success || !parsedToken.success) {
     return { ok: false, error: 'Propuesta no disponible para pago' }

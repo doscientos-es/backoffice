@@ -25,7 +25,7 @@ export const runtime = 'nodejs'
 export const maxDuration = 45
 
 const log = scopedLogger('ai.suggest-price')
-const BodySchema = z.object({ lead_id: z.string().uuid() })
+const BodySchema = z.object({ lead_id: z.guid() })
 const ResultSchema = z.object({
   scope_summary: z.string().min(1).max(500),
   items: z

@@ -71,7 +71,7 @@ export default async function InvoicesPage({
   const status = parseStringParam(sp, 'status')
   const verifactu = parseStringParam(sp, 'verifactu')
   const leadId = parseStringParam(sp, 'lead')
-  const clientId = z.string().uuid().safeParse(parseStringParam(sp, 'client')).data
+  const clientId = z.guid().safeParse(parseStringParam(sp, 'client')).data
   const billingSource = parseInvoiceBillingSource(parseStringParam(sp, 'origin'))
   const page = parsePage(sp)
   const { sort, dir } = parseSortParam(sp, INVOICE_SORT_COLUMNS, 'issued_at', 'desc')

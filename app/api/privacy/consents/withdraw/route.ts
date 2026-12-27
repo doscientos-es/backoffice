@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const bodySchema = z.object({
-  leadId: z.string().uuid(),
+  leadId: z.guid(),
   source: z.string().trim().min(1).max(100),
 })
 

@@ -10,7 +10,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
   const user = await getCurrentUser()
   if (!user.ok || !user.user.onboardedAt) return new Response(null, { status: 401 })
   const { id } = await params
-  if (!z.string().uuid().safeParse(id).success) return new Response(null, { status: 404 })
+  if (!z.guid().safeParse(id).success) return new Response(null, { status: 404 })
   const db = await createServerClient()
   const { data: document, error } = await db
     .from('payroll_documents')

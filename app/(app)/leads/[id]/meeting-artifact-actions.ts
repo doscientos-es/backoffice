@@ -8,8 +8,8 @@ import { createServerClient } from '@/lib/supabase/server'
 export const loadMeetingArtifact = defineAction({
   name: 'leads.loadMeetingArtifact',
   schema: z.object({
-    leadId: z.string().uuid(),
-    interactionId: z.string().uuid(),
+    leadId: z.guid(),
+    interactionId: z.guid(),
     kind: z.enum(['transcript', 'notes']),
   }),
   handler: async ({ leadId, interactionId, kind }) => {

@@ -87,7 +87,7 @@ const LeadIntakeSchema = z.object({
   /** Authenticated product adapters can dedupe by an immutable account ID, not an email. */
   exactIdentityOnly: z.boolean().optional(),
   /** Signed-webhook-only escape hatch to enrich a known existing lead. */
-  mergeIntoLeadId: z.string().uuid().optional().nullable(),
+  mergeIntoLeadId: z.guid().optional().nullable(),
   utm: utmSchema.optional(),
   context: contextSchema.optional(),
   /** Raw provider payload for audit / debugging. Stored as jsonb. */
@@ -223,8 +223,8 @@ export async function ingestLead(input: LeadIntake): Promise<LeadIntakeResult> {
   // ── 1. Validate & normalize ────────────────────────────────────────────
   const parsed = LeadIntakeSchema.safeParse(input)
   if (!parsed.success) {
-    const firstError = parsed.error.errors[0]?.message ?? 'invalid input'
-    log.warn({ errors: parsed.error.errors }, 'ingestLead validation failed')
+    const firstError = parsed.error.issues[0]?.message ?? 'invalid input'
+    log.warn({ errors: parsed.error.issues }, 'ingestLead validation failed')
     return { ok: false, error: firstError }
   }
   const norm = parsed.data
