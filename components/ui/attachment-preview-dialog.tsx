@@ -3,6 +3,7 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@doscientos/ui'
 import { useEffect, useState } from 'react'
 
+import { AttachmentPdfPreview } from './attachment-pdf-preview'
 import type { AttachmentItem } from './attachment-section'
 
 export function AttachmentPreviewDialog({
@@ -15,6 +16,7 @@ export function AttachmentPreviewDialog({
   const [preview, setPreview] = useState<{
     id: string
     url?: string
+    pdf?: ArrayBuffer
     text?: string
     error?: string
   } | null>(null)
@@ -37,6 +39,11 @@ export function AttachmentPreviewDialog({
         if (attachment.mime_type === 'text/plain') {
           const text = await response.text()
           if (!controller.signal.aborted) setPreview({ id: attachment.id, text })
+          return
+        }
+        if (attachment.mime_type === 'application/pdf') {
+          const pdf = await response.arrayBuffer()
+          if (!controller.signal.aborted) setPreview({ id: attachment.id, pdf })
           return
         }
         const blob = await response.blob()
@@ -71,14 +78,9 @@ export function AttachmentPreviewDialog({
             {current.text}
           </pre>
         )}
-        {current?.url && attachment?.mime_type === 'application/pdf' ? (
-          <iframe
-            title={`Vista previa de ${attachment.name}`}
-            src={current.url}
-            sandbox="allow-scripts"
-            className="h-[65vh] w-full rounded-md border"
-          />
-        ) : null}
+        {current?.pdf && attachment && (
+          <AttachmentPdfPreview key={attachment.id} bytes={current.pdf} name={attachment.name} />
+        )}
         {current?.url && attachment?.mime_type?.startsWith('image/') ? (
           <div className="flex max-h-[65vh] justify-center overflow-auto rounded-md bg-muted/30 p-2">
             {/* biome-ignore lint/performance/noImgElement: previews use a temporary authenticated blob URL. */}
