@@ -190,7 +190,7 @@ export async function createSubscriptionFromProposal(
   input: unknown,
 ): Promise<{ ok: true; id: string } | { ok: false; error: string }> {
   const user = await requirePermission('finance.write')
-  const parsed = z.object({ id: z.string().uuid() }).safeParse(input)
+  const parsed = z.object({ id: z.guid() }).safeParse(input)
   if (!parsed.success) return { ok: false, error: 'ID de propuesta no válido' }
 
   const supabase = await createServerClient()
@@ -215,7 +215,7 @@ export async function createProposalAction(
 
   const parsed = CreateProposalInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
 
   const supabase = await createServerClient()
@@ -240,7 +240,7 @@ export async function duplicateProposal(
 
   const parsed = DuplicateProposalInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Identificador no válido' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Identificador no válido' }
   }
 
   const supabase = await createServerClient()
@@ -425,7 +425,7 @@ export async function linkProposalToProject(
   await requireUser()
 
   const parsed = z
-    .object({ proposal_id: z.string().uuid(), project_id: z.string().uuid().nullable() })
+    .object({ proposal_id: z.guid(), project_id: z.guid().nullable() })
     .safeParse(input)
   if (!parsed.success) return { ok: false, error: 'Datos no válidos' }
 
@@ -461,7 +461,7 @@ export async function deleteProposal(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireUser()
   const id = formData.get('id')?.toString() ?? ''
-  if (!z.string().uuid().safeParse(id).success) return { ok: false, error: 'ID inválido' }
+  if (!z.guid().safeParse(id).success) return { ok: false, error: 'ID inválido' }
 
   const supabase = await createServerClient()
   const { error } = await supabase
@@ -487,7 +487,7 @@ export async function restoreProposal(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireUser()
   const id = formData.get('id')?.toString() ?? ''
-  if (!z.string().uuid().safeParse(id).success) return { ok: false, error: 'ID inválido' }
+  if (!z.guid().safeParse(id).success) return { ok: false, error: 'ID inválido' }
 
   const supabase = await createServerClient()
   const { error } = await supabase.from('proposals').update({ deleted_at: null }).eq('id', id)
@@ -515,7 +515,7 @@ export async function updateProposalPortalAccess(
   await requireUser()
   const parsed = UpdatePortalAccessInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
   const patch = buildPortalAccessPatch(parsed.data)
   if (Object.keys(patch).length === 0) return { ok: true }
@@ -541,7 +541,7 @@ export async function markProposalAsSent(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requireUser()
 
-  const parsed = z.object({ id: z.string().uuid() }).safeParse(input)
+  const parsed = z.object({ id: z.guid() }).safeParse(input)
   if (!parsed.success) return { ok: false, error: 'ID inválido' }
   const { id } = parsed.data
 
@@ -697,7 +697,7 @@ export async function previewProposalEmail(input: unknown): Promise<ProposalEmai
 
   const parsed = SendProposalPreviewInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
 
   const supabase = await createServerClient()
@@ -748,7 +748,7 @@ export async function sendPreviewLink(input: unknown): Promise<SendPreviewResult
 
   const parsed = SendProposalPreviewInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
   const { id, to: overrideTo, message } = parsed.data
 
@@ -850,7 +850,7 @@ export async function markProposalAsRejected(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requirePermission('proposals.write')
 
-  const parsed = z.object({ id: z.string().uuid() }).safeParse(input)
+  const parsed = z.object({ id: z.guid() }).safeParse(input)
   if (!parsed.success) return { ok: false, error: 'ID inválido' }
   const { id } = parsed.data
 
@@ -895,7 +895,7 @@ export async function markProposalAsAccepted(
   const user = await requirePermission('proposals.write')
 
   const parsed = z
-    .object({ id: z.string().uuid(), fiscal: AcceptProposalFiscalData.optional() })
+    .object({ id: z.guid(), fiscal: AcceptProposalFiscalData.optional() })
     .safeParse(input)
   if (!parsed.success) return { ok: false, error: 'ID inválido' }
   const { id } = parsed.data
@@ -929,7 +929,7 @@ export async function markProposalAsAccepted(
     if (!fiscalResult.success) {
       return {
         ok: false,
-        error: fiscalResult.error.errors[0]?.message ?? 'Datos fiscales no válidos',
+        error: fiscalResult.error.issues[0]?.message ?? 'Datos fiscales no válidos',
       }
     }
     fiscal = fiscalResult.data
@@ -1007,7 +1007,7 @@ export async function reopenProposal(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const user = await requirePermission('proposals.write')
 
-  const parsed = z.object({ id: z.string().uuid() }).safeParse(input)
+  const parsed = z.object({ id: z.guid() }).safeParse(input)
   if (!parsed.success) return { ok: false, error: 'ID inválido' }
   const { id } = parsed.data
 

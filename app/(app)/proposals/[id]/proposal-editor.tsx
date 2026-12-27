@@ -262,7 +262,7 @@ export function ProposalEditor(props: ProposalEditorProps) {
       const errors = parsed.error.issues.map((issue) => ({
         message: formatProposalValidationIssues([issue])[0] ?? issue.message,
         step: stepForField(issue.path[0]),
-        path: issue.path,
+        path: issue.path.filter((segment) => typeof segment !== 'symbol'),
       }))
       setValidationErrors(errors)
       saveFeedback.setError('Revisa los campos indicados antes de guardar.')

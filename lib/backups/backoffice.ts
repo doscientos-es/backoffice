@@ -93,11 +93,16 @@ export async function runBackofficeBackup(): Promise<void> {
   if (!setup.configured) {
     throw new Error(`Falta configurar: ${setup.missing.join(', ')}`)
   }
+  const runnerUrl = URL.parse(setup.runnerUrl)
+  if (!runnerUrl || runnerUrl.protocol !== 'https:' || runnerUrl.username || runnerUrl.password) {
+    throw new Error('El servidor de backups requiere una URL HTTPS sin credenciales.')
+  }
 
   let response: Response
   try {
-    response = await fetch(setup.runnerUrl, {
+    response = await fetch(runnerUrl, {
       method: 'POST',
+      redirect: 'error',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${setup.runnerToken}`,
@@ -105,14 +110,13 @@ export async function runBackofficeBackup(): Promise<void> {
       body: JSON.stringify(buildBackofficeBackupPayload(setup)),
       cache: 'no-store',
     })
-  } catch (error) {
-    log.error({ err: error }, 'backoffice_backup_runner_unreachable')
+  } catch {
+    log.error('backoffice_backup_runner_unreachable')
     throw new Error('No se pudo contactar con el servidor de backups.')
   }
 
   if (!response.ok) {
-    const detail = (await response.json().catch(() => null)) as { error?: string } | null
-    throw new Error(detail?.error ?? `El backup ha fallado (HTTP ${response.status}).`)
+    throw new Error(`El backup ha fallado (HTTP ${response.status}).`)
   }
 
   log.info({ retentionDays: setup.retentionDays }, 'backoffice_backup_completed')

@@ -1,6 +1,204 @@
 {
   "releases": [
     {
+      "version": "0.1.300",
+      "date": "2026-12-27",
+      "title": "v0.1.300",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Search and distinguish leads when creating projects (#58)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "3525e154f109cdbba23bfd6a1b7ef081238f2200",
+          "type": "feat",
+          "scope": "projects",
+          "breaking": false,
+          "description": "Search and distinguish leads when creating projects (#58)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.299",
+      "date": "2026-12-27",
+      "title": "v0.1.299",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Show recorded provider countersignatures (#56)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "e0fa8040451faa96c233155939299df5375c57aa",
+          "type": "feat",
+          "scope": "proposals",
+          "breaking": false,
+          "description": "Show recorded provider countersignatures (#56)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.298",
+      "date": "2026-12-27",
+      "title": "v0.1.298",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Show both recorded signatures on accepted proposals (#55)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "66be8020ad88b017e54f12d4691fcdae6cdb4fc3",
+          "type": "fix",
+          "scope": "proposals",
+          "breaking": false,
+          "description": "Show both recorded signatures on accepted proposals (#55)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.297",
+      "date": "2026-12-27",
+      "title": "v0.1.297",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Render PDF previews inside the dialog (#54)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "b29224d965c721980c77d5bc63334888dd17670b",
+          "type": "fix",
+          "scope": "attachments",
+          "breaking": false,
+          "description": "Render PDF previews inside the dialog (#54)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.295",
+      "date": "2026-12-27",
+      "title": "v0.1.295",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Build production once after release versioning (#52)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "1065b199de9b1a99f240c1a371f6491cd4f3824c",
+          "type": "fix",
+          "scope": null,
+          "breaking": false,
+          "description": "Build production once after release versioning (#52)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.294",
+      "date": "2026-12-26",
+      "title": "v0.1.294",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Recognize recorded production migration in deployment history (#51)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "4851ab60d2d5ea15b7ea2d9d75221ac1dbebcf03",
+          "type": "fix",
+          "scope": null,
+          "breaking": false,
+          "description": "Recognize recorded production migration in deployment history (#51)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.292",
+      "date": "2026-12-26",
+      "title": "v0.1.292",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Upgrade to Node 26 with portable VeriFactu validation (#49)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "6417812fe8b5970cbf0736b96fc323c3eefb355f",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Upgrade to Node 26 with portable VeriFactu validation (#49)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.291",
+      "date": "2026-12-26",
+      "title": "v0.1.291",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Prioridades con correo, agenda y señales de negocio (#41)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "5391050b73f5faaa148b1a89e4f348d21814737d",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Prioridades con correo, agenda y señales de negocio (#41)"
+        }
+      ]
+    },
+    {
+      "version": "0.1.290",
+      "date": "2026-12-24",
+      "title": "v0.1.290",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Adjuntos MCP en registros existentes y reconciliación de migraciones (#48)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "92355a76c0f16c74377a4bcff16d8eec32e17499",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Adjuntos MCP en registros existentes y reconciliación de migraciones (#48)"
+        }
+      ]
+    },
+    {
       "version": "0.1.288",
       "date": "2026-12-22",
       "title": "v0.1.288",

@@ -5,7 +5,8 @@ import { z } from 'zod'
 export const SardaIssueKey = z.string().regex(/^DEV-(?:18[1-9]|19[0-3])$/)
 const JiraTimestamp = z
   .string()
-  .datetime({ offset: true })
+  .transform((value) => value.replace(/([+-]\d{2})(\d{2})$/, '$1:$2'))
+  .pipe(z.iso.datetime({ offset: true }))
   .refine((value) => Number.isFinite(Date.parse(value)))
 
 const WebhookEvent = z.object({

@@ -7,7 +7,7 @@ import { scopedLogger } from '@/lib/logger'
 import { can } from '@/lib/permissions'
 
 const log = scopedLogger('leads.recent-activity')
-const leadId = z.string().uuid()
+const leadId = z.guid()
 const headers = { 'Cache-Control': 'private, no-store' }
 
 export async function GET(_request: Request, { params }: { params: Promise<{ id: string }> }) {

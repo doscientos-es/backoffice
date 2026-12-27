@@ -179,7 +179,7 @@ export const updateWebProject = defineAction({
  */
 export const triggerWebBackup = defineAction({
   name: 'webs.backup',
-  schema: z.object({ id: z.string().uuid(), slug: z.string().nullable().optional() }),
+  schema: z.object({ id: z.guid(), slug: z.string().nullable().optional() }),
   roles: ['owner', 'admin'],
   handler: async (input) => {
     const env = serverEnv()

@@ -23,7 +23,7 @@ export const dynamic = 'force-dynamic'
 const MAX_BODY_BYTES = 32_768
 
 const Input = z.object({
-  leadId: z.string().uuid().optional().nullable(),
+  leadId: z.guid().optional().nullable(),
   email: z.string().email(),
   company: z.string().trim().max(160).optional().nullable(),
   name: z.string().trim().max(160).optional().nullable(),
@@ -47,7 +47,7 @@ const Input = z.object({
     risk: z.string().max(40),
     primaryOpportunity: z.string().max(500),
   }),
-  attribution: z.record(z.unknown()).optional().default({}),
+  attribution: z.record(z.string(), z.unknown()).optional().default({}),
 })
 
 function normalizeOrigin(value: string): string {

@@ -24,7 +24,7 @@ export const PortalToken = z
  *     string → set a new password (hashed server-side).
  */
 export const UpdatePortalAccessInput = z.object({
-  id: z.string().uuid(),
+  id: z.guid(),
   is_client_visible: z.boolean().optional(),
   password: z.string().max(200).nullable().optional(),
 })

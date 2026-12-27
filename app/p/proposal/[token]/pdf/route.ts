@@ -12,11 +12,14 @@ import {
 } from '@/lib/finance'
 import { isPortalUnlocked } from '@/lib/portal/access'
 import { resolvePortalLanguage } from '@/lib/portal/language'
-import { recordProposalEngagement } from '@/lib/proposals/engagement'
 import {
-  HandwrittenSignatureSchema,
-  ProviderSignatureSchema,
-} from '@/lib/proposals/handwritten-signature'
+  COUNTERSIGNATURE_SELECT,
+  providerIssueDate,
+  readAcceptanceDrawings,
+  readProviderCountersignature,
+} from '@/lib/proposals/acceptance-signatures'
+import { recordProposalEngagement } from '@/lib/proposals/engagement'
+import { ProviderSignatureSchema } from '@/lib/proposals/handwritten-signature'
 import { parseKeyPoints } from '@/lib/proposals/key-points'
 import {
   maintenancePlanAsLineItem,
@@ -174,7 +177,7 @@ export async function GET(
     admin
       .from('proposal_acceptances')
       .select(
-        'signer_name, signer_role, accepted_at, document_hash, consent_text, document_snapshot',
+        `signer_name, signer_role, accepted_at, document_hash, consent_text, document_snapshot, ${COUNTERSIGNATURE_SELECT}`,
       )
       .eq('proposal_id', proposal.id as string)
   const responseSource = revision?.proposal ?? proposal
@@ -196,8 +199,6 @@ export async function GET(
 
   const signedSnapshot = acceptance?.document_snapshot as {
     version?: string
-    handwritten_signature?: unknown
-    provider_signature?: unknown
     proposal?: Record<string, unknown>
     fiscal_data?: { name?: string } | null
     parties?: {
@@ -210,6 +211,14 @@ export async function GET(
     } | null
   } | null
   const signedProposal = signedSnapshot?.proposal
+  const drawings = readAcceptanceDrawings(signedSnapshot)
+  const countersignature =
+    acceptance && !drawings.provider
+      ? readProviderCountersignature(
+          acceptance.proposal_provider_countersignatures,
+          acceptance.accepted_at,
+        )
+      : null
   if (acceptance && (!signedProposal || !Array.isArray(signedProposal.items))) {
     return NextResponse.json({ error: 'Documento histórico no disponible' }, { status: 404 })
   }
@@ -384,10 +393,17 @@ export async function GET(
       : revision
         ? (revision.provider?.iban ?? null)
         : ((settings?.iban as string | null) ?? null),
-    providerSignature:
-      ProviderSignatureSchema.safeParse(
-        signedProposal ? signedSnapshot?.provider_signature : documentSource.provider_signature,
-      ).data ?? null,
+    providerSignature: signedProposal
+      ? (drawings.provider ?? countersignature?.signature ?? null)
+      : (ProviderSignatureSchema.safeParse(documentSource.provider_signature).data ?? null),
+    providerCountersignedAt: countersignature?.signedAt ?? null,
+    providerIssuedAt: acceptance
+      ? providerIssueDate(
+          signedSnapshot,
+          acceptance.accepted_at === responseSource.responded_at ? responseSource.sent_at : null,
+          acceptance.accepted_at,
+        )
+      : null,
     acceptance:
       (responseSource.status === 'accepted' || acceptanceId !== null) && acceptance
         ? {
@@ -399,9 +415,7 @@ export async function GET(
             clientCapacity: signedSnapshot?.contract?.client_capacity ?? null,
             consumerEarlyStartRequested:
               signedSnapshot?.contract?.consumer_early_start_requested ?? false,
-            handwrittenSignature:
-              HandwrittenSignatureSchema.safeParse(signedSnapshot?.handwritten_signature).data ??
-              null,
+            handwrittenSignature: drawings.client,
           }
         : null,
     acceptedWithoutSignature: responseSource.status === 'accepted' && !acceptance,

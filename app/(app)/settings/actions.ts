@@ -49,7 +49,7 @@ export async function updateProfile(
   }
   const parsed = ProfileInput.safeParse(raw)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
 
   const supabase = await createServerClient()
@@ -78,7 +78,7 @@ export async function updateProfile(
 // ---------- Owner: edit any member's profile ----------
 
 const MemberProfileInput = z.object({
-  member_id: z.string().uuid('ID no válido'),
+  member_id: z.guid('ID no válido'),
   name: z.string().trim().min(1, 'El nombre es obligatorio').max(160),
   github_handle: z
     .string()
@@ -129,7 +129,7 @@ export async function updateMemberProfile(
   }
   const parsed = MemberProfileInput.safeParse(raw)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
 
   const supabase = await createServerClient()
@@ -194,7 +194,7 @@ export async function updateGmailSyncMailboxes(
   await requireRole(['owner', 'admin'])
   const parsed = GmailSyncMailboxesInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
 
   const domain = serverEnv().GOOGLE_WORKSPACE_DOMAIN.toLowerCase()
@@ -236,7 +236,7 @@ export async function updateCompanySettings(
   }
   const parsed = CompanyInput.safeParse(raw)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
   // Compute the legacy freeform field so the PDF query keeps working without changes.
   const { formatAddress } = await import('@/lib/address')

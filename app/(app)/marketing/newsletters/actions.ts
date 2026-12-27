@@ -164,7 +164,7 @@ export const createEmailMarketingList = defineAction({
 export const updateEmailMarketingList = defineAction({
   name: 'emailMarketing.updateList',
   schema: z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
     name: z.string().trim().min(2).max(120),
     description: z.string().trim().max(500).optional(),
   }),
@@ -196,7 +196,7 @@ export const updateEmailMarketingList = defineAction({
 export const updateEmailMarketingContact = defineAction({
   name: 'emailMarketing.updateContact',
   schema: z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
     email: z.string().trim().email('Indica un email válido.').max(320).toLowerCase(),
     name: z.string().trim().max(200).optional(),
     company: z.string().trim().max(200).optional(),
@@ -232,7 +232,7 @@ export const updateEmailMarketingContact = defineAction({
 
 export const removeEmailMarketingContact = defineAction({
   name: 'emailMarketing.removeContact',
-  schema: z.object({ listId: z.string().uuid(), contactId: z.string().uuid() }),
+  schema: z.object({ listId: z.guid(), contactId: z.guid() }),
   roles: ['owner', 'admin', 'member'],
   revalidate: () => [PATH],
   handler: async ({ listId, contactId }) => {
@@ -250,7 +250,7 @@ export const removeEmailMarketingContact = defineAction({
 
 export const unsubscribeMarketingContact = defineAction({
   name: 'emailMarketing.unsubscribeContact',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin', 'member'],
   revalidate: () => [PATH, `${PATH}/unsubscribed`],
   handler: async ({ id }) => {
@@ -380,7 +380,7 @@ const confirmPermission = z
 export const importEmailMarketingContacts = defineAction({
   name: 'emailMarketing.importContacts',
   schema: z.object({
-    listId: z.string().uuid(),
+    listId: z.guid(),
     csv: z.string().trim().min(3).max(2_000_000),
     consentSource: z.string().trim().min(3).max(200),
   }),
@@ -393,7 +393,7 @@ export const importEmailMarketingContacts = defineAction({
 export const addEmailMarketingContact = defineAction({
   name: 'emailMarketing.addContact',
   schema: z.object({
-    listId: z.string().uuid(),
+    listId: z.guid(),
     email: z.string().trim().email('Indica un email válido.').max(320).toLowerCase(),
     name: z.string().trim().max(200).optional(),
     company: z.string().trim().max(200).optional(),
@@ -426,7 +426,7 @@ export const addEmailMarketingContact = defineAction({
 export const createEmailMarketingSequence = defineAction({
   name: 'emailMarketing.createSequence',
   schema: z.object({
-    listId: z.string().uuid(),
+    listId: z.guid(),
     name: z.string().trim().min(2).max(160),
   }),
   roles: ['owner', 'admin', 'member'],
@@ -452,7 +452,7 @@ export const createEmailMarketingSequence = defineAction({
 
 export const updateEmailMarketingSequence = defineAction({
   name: 'emailMarketing.updateSequence',
-  schema: z.object({ id: z.string().uuid(), name: z.string().trim().min(2).max(160) }),
+  schema: z.object({ id: z.guid(), name: z.string().trim().min(2).max(160) }),
   roles: ['owner', 'admin', 'member'],
   revalidate: () => [PATH],
   handler: async ({ id, name }) => {
@@ -470,7 +470,7 @@ export const updateEmailMarketingSequence = defineAction({
 
 export const deleteEmailMarketingSequence = defineAction({
   name: 'emailMarketing.deleteSequence',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin', 'member'],
   revalidate: () => [PATH],
   handler: async ({ id }) => {
@@ -509,7 +509,7 @@ export const deleteEmailMarketingSequence = defineAction({
 export const addEmailMarketingStep = defineAction({
   name: 'emailMarketing.addStep',
   schema: z.object({
-    sequenceId: z.string().uuid(),
+    sequenceId: z.guid(),
     title: z.string().trim().min(2).max(140),
     subject: z.string().trim().min(2).max(160),
     previewText: z.string().trim().max(220).optional(),
@@ -585,7 +585,7 @@ export const sendEmailMarketingTest = defineAction({
 
 export const sendSavedEmailMarketingTest = defineAction({
   name: 'emailMarketing.sendSavedTest',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin', 'member'],
   handler: async ({ id }, { user }) => {
     const supabase = await createServerClient()
@@ -615,7 +615,7 @@ export const sendSavedEmailMarketingTest = defineAction({
 export const setEmailMarketingSequenceStatus = defineAction({
   name: 'emailMarketing.setSequenceStatus',
   schema: z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
     status: z.enum(['active', 'paused']),
   }),
   roles: ['owner', 'admin', 'member'],
@@ -636,7 +636,7 @@ export const setEmailMarketingSequenceStatus = defineAction({
 
 export const sendEmailMarketingStepNow = defineAction({
   name: 'emailMarketing.sendStepNow',
-  schema: z.object({ id: z.string().uuid(), confirm: z.literal(true) }),
+  schema: z.object({ id: z.guid(), confirm: z.literal(true) }),
   roles: ['owner', 'admin', 'member'],
   revalidate: () => [PATH],
   handler: async ({ id }) => {
@@ -684,7 +684,7 @@ export const sendEmailMarketingStepNow = defineAction({
 export const updateEmailMarketingStep = defineAction({
   name: 'emailMarketing.updateStep',
   schema: z.object({
-    id: z.string().uuid(),
+    id: z.guid(),
     title: z.string().trim().min(2).max(140),
     subject: z.string().trim().min(2).max(160),
     previewText: z.string().trim().max(220).optional(),
@@ -729,7 +729,7 @@ export const updateEmailMarketingStep = defineAction({
 
 export const retryEmailMarketingStep = defineAction({
   name: 'emailMarketing.retryStep',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin'],
   revalidate: () => [PATH],
   handler: async ({ id }) => {
@@ -762,7 +762,7 @@ export const retryEmailMarketingStep = defineAction({
 
 export const deleteEmailMarketingStep = defineAction({
   name: 'emailMarketing.deleteStep',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin'],
   revalidate: () => [PATH],
   handler: async ({ id }) => {
@@ -792,7 +792,7 @@ export const deleteEmailMarketingStep = defineAction({
 
 export const deleteEmailMarketingList = defineAction({
   name: 'emailMarketing.deleteList',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin', 'member'],
   revalidate: () => [PATH],
   handler: async ({ id }) => {

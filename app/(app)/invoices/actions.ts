@@ -261,7 +261,7 @@ export const recordInvoicePayment = defineAction<
 /** Marks selected issued invoices as fully paid using a confirmed transfer payment. */
 export const bulkMarkInvoicesPaid = defineAction({
   name: 'invoices.bulkMarkPaid',
-  schema: z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }),
+  schema: z.object({ ids: z.array(z.guid()).min(1).max(100) }),
   roles: ['owner', 'admin'],
   revalidate: ['/invoices', '/finance', '/inicio'],
   handler: async ({ ids }) => {
@@ -558,7 +558,7 @@ export const createInvoicesFromProposalPlan = defineAction<
 /** Creates one editable draft for a selected proposal payment-plan item or records an external payment. */
 export const createInvoiceFromProposalPlanItem = defineAction<
   z.ZodObject<{
-    proposalId: z.ZodString
+    proposalId: z.ZodGUID
     planItemId: z.ZodString
     markPaidExternally: z.ZodOptional<z.ZodBoolean>
   }>,

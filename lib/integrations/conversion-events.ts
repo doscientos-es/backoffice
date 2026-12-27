@@ -61,7 +61,7 @@ const PUBLIC_TRACKABLE_EVENT_NAMES = [
 const ConversionEventInput = z.object({
   event_id: z.string().trim().max(120).optional().nullable(),
   visitor_id: z.string().trim().max(120).optional().nullable(),
-  lead_id: z.string().uuid().optional().nullable(),
+  lead_id: z.guid().optional().nullable(),
   event_name: z.enum(CONVERSION_EVENT_NAMES),
   conversion_step: z.string().trim().max(120).optional().nullable(),
   landing_path: z.string().trim().max(500).optional().nullable(),
@@ -72,7 +72,7 @@ const ConversionEventInput = z.object({
   utm_campaign: z.string().trim().max(200).optional().nullable(),
   utm_term: z.string().trim().max(200).optional().nullable(),
   utm_content: z.string().trim().max(200).optional().nullable(),
-  payload: z.record(z.unknown()).optional().nullable(),
+  payload: z.record(z.string(), z.unknown()).optional().nullable(),
 })
 
 export type ConversionEventInputType = z.infer<typeof ConversionEventInput>

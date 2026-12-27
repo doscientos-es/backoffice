@@ -144,7 +144,7 @@ async function acceptWithFiscal(
   if (!parsedSignature.success) {
     return {
       ok: false,
-      error: parsedSignature.error.errors[0]?.message ?? 'La firma no es válida',
+      error: parsedSignature.error.issues[0]?.message ?? 'La firma no es válida',
     }
   }
 
@@ -152,7 +152,7 @@ async function acceptWithFiscal(
   const { data: proposal, error: fetchError } = await admin
     .from('proposals')
     .select(
-      'id, number, status, document_revision, provider_signature, client_capacity, title, currency, subtotal, tax_amount, total, discount_type, discount_value, discount_reason, valid_until, context_markdown, problems, solutions, terms, legal_terms, scope_modules, timeline, deliverables, acceptance_criteria, payment_schedule, payment_plan, payment_terms, change_management_terms, maintenance_options, maintenance_selected_plan_id, is_client_visible, portal_password_hash, client_id, lead_id, clients(name, nif, billing_address_street), leads(name, email, phone, company)',
+      'id, number, status, document_revision, provider_signature, sent_at, client_capacity, title, currency, subtotal, tax_amount, total, discount_type, discount_value, discount_reason, valid_until, context_markdown, problems, solutions, terms, legal_terms, scope_modules, timeline, deliverables, acceptance_criteria, payment_schedule, payment_plan, payment_terms, change_management_terms, maintenance_options, maintenance_selected_plan_id, is_client_visible, portal_password_hash, client_id, lead_id, clients(name, nif, billing_address_street), leads(name, email, phone, company)',
     )
     .eq('portal_token', parsed.data)
     .is('deleted_at', null)
@@ -205,7 +205,7 @@ async function acceptWithFiscal(
     if (!parsedFiscal.success) {
       return {
         ok: false,
-        error: parsedFiscal.error.errors[0]?.message ?? 'Datos fiscales no válidos',
+        error: parsedFiscal.error.issues[0]?.message ?? 'Datos fiscales no válidos',
       }
     }
     fiscal = parsedFiscal.data
@@ -534,7 +534,7 @@ export async function initiateProposalPayment(
   proposalId: string,
   token: string,
 ): Promise<PaymentInitResult> {
-  const parsedProposalId = z.string().uuid().safeParse(proposalId)
+  const parsedProposalId = z.guid().safeParse(proposalId)
   const parsedToken = ProposalPortalToken.safeParse(token)
   if (!parsedProposalId.success || !parsedToken.success) {
     return { ok: false, error: 'Propuesta no disponible para pago' }

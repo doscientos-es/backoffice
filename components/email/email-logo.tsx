@@ -1,4 +1,4 @@
-import { Row, Section, Text } from '@react-email/components'
+import { Row, Section, Text } from 'react-email'
 
 export type EmailLogoProps = {
   /**

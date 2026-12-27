@@ -4,10 +4,11 @@ import { ExternalLink } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
+import { RepositoryCombobox } from '@/components/github/repository-combobox'
 import { Button } from '@/components/ui/button'
 import { FormFeedback, useFormFeedback } from '@/components/ui/form-feedback'
 import { Input } from '@/components/ui/input'
-import { Select } from '@/components/ui/select'
+import type { GitHubRepositoryOption } from '@/lib/integrations/github-repositories'
 
 import { linkProjectRepository } from '../repository-actions'
 
@@ -28,9 +29,7 @@ export function RepositoryLinkPanel({
   const feedback = useFormFeedback()
   const [editing, setEditing] = useState(!repository && canEdit)
   const [value, setValue] = useState(repository ?? '')
-  const [repos, setRepos] = useState<
-    Array<{ id: number; name: string; full_name?: string; html_url: string }>
-  >([])
+  const [repos, setRepos] = useState<GitHubRepositoryOption[]>([])
   const [repoLoadState, setRepoLoadState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [manualEntry, setManualEntry] = useState(false)
   const [initialRepository] = useState(repository)
@@ -124,36 +123,30 @@ export function RepositoryLinkPanel({
               Repositorio de GitHub
             </label>
             {repoLoadState === 'loading' ? (
-              <Select id={prefix} disabled value="">
-                <option value="">Cargando repositorios de la organización…</option>
-              </Select>
+              <Input id={prefix} disabled placeholder="Cargando repositorios…" />
             ) : null}
             {repoLoadState === 'ready' && !manualEntry ? (
-              <Select
-                id={prefix}
-                required
-                value={value}
-                onChange={(event) => {
-                  if (event.target.value === '__custom__') {
+              <>
+                <RepositoryCombobox
+                  id={prefix}
+                  repos={repos}
+                  value={value}
+                  onChange={setValue}
+                  disabled={feedback.pending}
+                  describedBy={`${prefix}-help`}
+                />
+                <button
+                  type="button"
+                  className="w-fit text-xs text-muted-foreground hover:text-foreground"
+                  disabled={feedback.pending}
+                  onClick={() => {
                     setValue('')
                     setManualEntry(true)
-                  } else {
-                    setValue(event.target.value)
-                  }
-                }}
-                name="github_repo"
-                aria-describedby={`${prefix}-help`}
-              >
-                <option value="" disabled>
-                  Seleccionar repositorio…
-                </option>
-                {repos.map((repo) => (
-                  <option key={repo.id} value={repo.html_url}>
-                    {repo.full_name ?? repo.name}
-                  </option>
-                ))}
-                <option value="__custom__">URL personalizada…</option>
-              </Select>
+                  }}
+                >
+                  URL personalizada…
+                </button>
+              </>
             ) : null}
             {(repoLoadState === 'error' || manualEntry) && (
               <>

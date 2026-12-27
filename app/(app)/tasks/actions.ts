@@ -256,7 +256,7 @@ export const updateTaskStatus = defineAction({
 /** Completes selected tasks from the list view in one idempotent operation. */
 export const bulkCompleteTasks = defineAction({
   name: 'tasks.bulkComplete',
-  schema: z.object({ ids: z.array(z.string().uuid()).min(1).max(100) }),
+  schema: z.object({ ids: z.array(z.guid()).min(1).max(100) }),
   revalidate: ['/tasks', '/inicio'],
   handler: async ({ ids }) => {
     const supabase = await createServerClient()
@@ -342,7 +342,7 @@ export async function moveTask(
 export async function syncTaskToGithub(formData: FormData): Promise<void> {
   await requireUser()
   const taskId = formData.get('taskId')?.toString() ?? ''
-  if (!z.string().uuid().safeParse(taskId).success) throw new Error('ID inválido')
+  if (!z.guid().safeParse(taskId).success) throw new Error('ID inválido')
 
   const supabase = await createServerClient()
   const { data: task } = await supabase
@@ -364,7 +364,7 @@ export async function deleteTask(
   const user = await requireUser()
   if (!can(user.role, 'tasks.delete'))
     return { ok: false, error: 'No tienes permiso para eliminar tareas.' }
-  const parsed = z.object({ taskId: z.string().uuid() }).safeParse(input)
+  const parsed = z.object({ taskId: z.guid() }).safeParse(input)
   if (!parsed.success) return { ok: false, error: 'ID inválido' }
 
   const supabase = await createServerClient()
@@ -386,7 +386,7 @@ export async function restoreTask(
   input: unknown,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   await requireUser()
-  const parsed = z.object({ taskId: z.string().uuid() }).safeParse(input)
+  const parsed = z.object({ taskId: z.guid() }).safeParse(input)
   if (!parsed.success) return { ok: false, error: 'ID inválido' }
 
   const supabase = await createServerClient()

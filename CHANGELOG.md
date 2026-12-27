@@ -2,6 +2,60 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-27 — v0.1.300
+
+### Nuevas funciones
+
+- Search and distinguish leads when creating projects (#58)
+
+## 2026-12-27 — v0.1.299
+
+### Nuevas funciones
+
+- Show recorded provider countersignatures (#56)
+
+## 2026-12-27 — v0.1.298
+
+### Correcciones
+
+- Show both recorded signatures on accepted proposals (#55)
+
+## 2026-12-27 — v0.1.297
+
+### Correcciones
+
+- Render PDF previews inside the dialog (#54)
+
+## 2026-12-27 — v0.1.295
+
+### Correcciones
+
+- Build production once after release versioning (#52)
+
+## 2026-12-26 — v0.1.294
+
+### Correcciones
+
+- Recognize recorded production migration in deployment history (#51)
+
+## 2026-12-26 — v0.1.292
+
+### Nuevas funciones
+
+- Upgrade to Node 26 with portable VeriFactu validation (#49)
+
+## 2026-12-26 — v0.1.291
+
+### Nuevas funciones
+
+- Prioridades con correo, agenda y señales de negocio (#41)
+
+## 2026-12-24 — v0.1.290
+
+### Nuevas funciones
+
+- Adjuntos MCP en registros existentes y reconciliación de migraciones (#48)
+
 ## 2026-12-22 — v0.1.288
 
 ### Nuevas funciones

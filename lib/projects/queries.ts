@@ -2,6 +2,7 @@ import { scopedLogger } from '@/lib/logger'
 import { notDeleted } from '@/lib/supabase/filters'
 import { createServerClient } from '@/lib/supabase/server'
 
+import { loadProjectLeadOptions } from './lead-options'
 import {
   PROJECT_LIST_PAGE_SIZE,
   PROJECT_RELATED_LIMIT,
@@ -143,7 +144,7 @@ export async function getProjectWorkspace(
     { data: settings },
     { data: checklistData },
     { data: unlinkedProposals },
-    { data: leadOptions },
+    leadOptions,
     { data: reminders },
     { data: clientRequests },
     { data: webProjects },
@@ -215,9 +216,7 @@ export async function getProjectWorkspace(
       .is('project_id', null)
       .is('deleted_at', null)
       .order('created_at', { ascending: false }),
-    options.includeLeadOptions
-      ? supabase.from('leads').select('id, name').is('deleted_at', null).order('name')
-      : { data: [] },
+    options.includeLeadOptions ? loadProjectLeadOptions(supabase) : [],
     supabase
       .from('tasks')
       .select('id, title, start_at')
@@ -258,7 +257,7 @@ export async function getProjectWorkspace(
     client,
     lead,
     leadId,
-    leadOptions: (leadOptions ?? []) as Array<{ id: string; name: string }>,
+    leadOptions,
     tasks: tasks ?? [],
     projectTeamMemberIds: (projectTeam ?? []).map((row) => row.member_id as string),
     proposals: (proposals ?? []).map((proposal) => ({

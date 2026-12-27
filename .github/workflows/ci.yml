@@ -21,11 +21,14 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '26'
           cache: pnpm
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      - name: Deployment policy
+        run: node --test scripts/vercel-build-policy.test.mjs
 
       - name: Lint
         run: pnpm lint

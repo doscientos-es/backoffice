@@ -116,7 +116,7 @@ export async function unlockPortalResource(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const parsed = PortalUnlockInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
   const { token, password } = parsed.data
 

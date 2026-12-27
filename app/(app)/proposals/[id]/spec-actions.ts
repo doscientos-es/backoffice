@@ -19,7 +19,7 @@ export async function updateSpec(input: unknown): Promise<Result<{ version: numb
   await requireUser()
   const parsed = UpdateProposalSpecInput.safeParse(input)
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
   const { id, expected_version, ...rest } = parsed.data
 

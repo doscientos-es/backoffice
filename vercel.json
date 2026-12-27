@@ -1,3 +1,4 @@
 {
-  "buildCommand": "pnpm exec next build && node scripts/deploy-migrations.mjs --vercel"
+  "buildCommand": "pnpm exec next build && node scripts/deploy-migrations.mjs --vercel",
+  "ignoreCommand": "node scripts/vercel-build-policy.mjs"
 }

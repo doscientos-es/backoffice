@@ -14,6 +14,12 @@ import { computeLineSubtotal, computeProposalTotals, type DiscountType } from '@
 import { scopedLogger } from '@/lib/logger'
 import { isPortalUnlocked } from '@/lib/portal/access'
 import { formatPortalDate, formatPortalEUR, resolvePortalLanguage } from '@/lib/portal/language'
+import {
+  COUNTERSIGNATURE_SELECT,
+  providerIssueDate,
+  readAcceptanceDrawings,
+  readProviderCountersignature,
+} from '@/lib/proposals/acceptance-signatures'
 import { parseKeyPoints } from '@/lib/proposals/key-points'
 import { parseMaintenanceOffer } from '@/lib/proposals/maintenance'
 import { effectiveProposalTerms } from '@/lib/proposals/proposal-acceptance'
@@ -28,6 +34,7 @@ import { parseTimeline } from '@/lib/proposals/timeline'
 import type { ProposalStatus } from '@/lib/status'
 import { createAdminClient } from '@/lib/supabase/admin'
 
+import type { AcceptedSignaturesData } from './_components/accepted-signatures'
 import { DecisionBrief } from './_components/decision-brief'
 import { DecisionSummary } from './_components/decision-summary'
 import { DemoLink } from './_components/demo-link'
@@ -324,6 +331,47 @@ export default async function PortalProposalPage({
       />
     )
   }
+  let signatures: AcceptedSignaturesData | null = null
+  const respondedAt = (proposal.responded_at as string | null) ?? null
+  if (status === 'accepted' && respondedAt) {
+    const { data: acceptance, error } = await admin
+      .from('proposal_acceptances')
+      .select(
+        `signer_name, signer_role, accepted_at, document_snapshot, ${COUNTERSIGNATURE_SELECT}`,
+      )
+      .eq('proposal_id', proposal.id as string)
+      .eq('accepted_at', respondedAt)
+      .limit(1)
+      .maybeSingle()
+    if (error) log.error({ err: error, proposalId: proposal.id }, 'portal_acceptance_lookup_failed')
+    if (acceptance) {
+      const { document_snapshot: snapshot, accepted_at: acceptedAt } = acceptance
+      const drawings = readAcceptanceDrawings(snapshot)
+      const countersignature = drawings.provider
+        ? null
+        : readProviderCountersignature(acceptance.proposal_provider_countersignatures, acceptedAt)
+      const provider = drawings.provider ?? countersignature?.signature
+      signatures = {
+        client: {
+          name: acceptance.signer_name,
+          role: acceptance.signer_role,
+          date: acceptedAt,
+          drawing: drawings.client,
+        },
+        provider: provider
+          ? {
+              name: provider.name,
+              role: provider.job_title,
+              date:
+                countersignature?.signedAt ??
+                providerIssueDate(snapshot, proposal.sent_at, acceptedAt),
+              drawing: provider.drawing,
+            }
+          : null,
+        countersigned: countersignature !== null,
+      }
+    }
+  }
   const hasScope = scopeModules.length > 0 || Boolean(deliverables) || Boolean(acceptanceCriteria)
   const hasNarrative = Boolean(contextMarkdown) || problems.length > 0 || solutions.length > 0
   const navItems: NavItem[] = [
@@ -561,7 +609,8 @@ export default async function PortalProposalPage({
                 isTeam={isTeam}
                 expired={expired}
                 contactEmail={contact?.email ?? null}
-                respondedAt={(proposal.responded_at as string | null) ?? null}
+                respondedAt={respondedAt}
+                signatures={signatures}
                 proposalId={proposal.id as string}
                 proposalNumber={proposalNumber}
                 signalPaid={signalPaid}

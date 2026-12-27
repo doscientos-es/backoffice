@@ -71,15 +71,14 @@ function issueLabel(path: ValidationIssue['path']): string {
 }
 
 function friendlyMessage(message: string): string {
-  if (message === 'String must contain at least 1 character(s)') return 'Campo obligatorio'
-  const maxLength = /^String must contain at most (\d+) character\(s\)$/.exec(message)
+  if (message === 'Too small: expected string to have >=1 characters') return 'Campo obligatorio'
+  const maxLength = /^Too big: expected string to have <=(\d+) characters$/.exec(message)
   if (maxLength) return `Máximo ${maxLength[1]} caracteres`
-  const maxNumber = /^Number must be less than or equal to (.+)$/.exec(message)
+  const maxNumber = /^Too big: expected number to be <=(.+)$/.exec(message)
   if (maxNumber) return `Debe ser como máximo ${maxNumber[1]}`
-  const minNumber = /^Number must be greater than or equal to (.+)$/.exec(message)
+  const minNumber = /^Too small: expected number to be >=(.+)$/.exec(message)
   if (minNumber) return `Debe ser como mínimo ${minNumber[1]}`
-  if (message === 'Required' || message.startsWith('Expected '))
-    return 'Dato obligatorio o no válido'
+  if (message.startsWith('Invalid input: expected ')) return 'Dato obligatorio o no válido'
   return message
 }
 

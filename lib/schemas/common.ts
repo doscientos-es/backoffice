@@ -14,7 +14,7 @@ import { BILLING_CYCLES } from '@/lib/finance/helpers'
 export const emptyToUndef = z.literal('').transform(() => undefined)
 
 /** Optional UUID. Accepts "" and treats it as undefined. */
-export const optionalUuid = z.string().uuid().optional().or(emptyToUndef)
+export const optionalUuid = z.guid().optional().or(emptyToUndef)
 
 /**
  * Assignable UUID for nullable foreign keys (e.g. an owner/assignee).
@@ -22,8 +22,7 @@ export const optionalUuid = z.string().uuid().optional().or(emptyToUndef)
  * `<select>` clears the relation instead of leaving it untouched.
  */
 export const assignableUuid = z
-  .string()
-  .uuid()
+  .guid()
   .nullable()
   .or(z.literal('').transform(() => null))
 
@@ -64,7 +63,7 @@ export function formDataToObject(formData: FormData): Record<string, string> {
 }
 
 /** Reusable `{ id: uuid }` payload shape, used by many delete/toggle actions. */
-export const uuidIdInput = z.object({ id: z.string().uuid() })
+export const uuidIdInput = z.object({ id: z.guid() })
 
 /**
  * Validation schema for an editable finance line item (proposals + invoices).

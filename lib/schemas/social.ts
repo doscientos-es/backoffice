@@ -52,11 +52,11 @@ export const CreatePostSchema = z
   })
 
 /** Publish an existing post now. */
-export const PostIdInput = z.object({ postId: z.string().uuid() })
+export const PostIdInput = z.object({ postId: z.guid() })
 
 /** Update a post while it remains scheduled and has not been published. */
 export const UpdateScheduledPostInput = z.object({
-  postId: z.string().uuid(),
+  postId: z.guid(),
   caption: z.string().max(3000, 'El texto no puede superar 3000 caracteres'),
   media: z.array(MediaItemInput).max(10, 'Máximo 10 archivos'),
   scheduledAt: z.string().datetime(),
@@ -64,7 +64,7 @@ export const UpdateScheduledPostInput = z.object({
 
 /** Reply to a comment in the unified inbox. */
 export const ReplyCommentInput = z.object({
-  commentId: z.string().uuid(),
+  commentId: z.guid(),
   message: z.string().trim().min(1, 'El mensaje no puede estar vacío').max(3000),
 })
 
@@ -77,7 +77,7 @@ const AutomationInput = z.object({
   platforms: z.array(metaPlatformEnum).min(1, 'Selecciona Instagram o Facebook'),
 })
 
-export const AutomationRuleIdInput = z.object({ ruleId: z.string().uuid() })
+export const AutomationRuleIdInput = z.object({ ruleId: z.guid() })
 
 export const AutomationActiveInput = AutomationRuleIdInput.extend({ active: z.boolean() })
 

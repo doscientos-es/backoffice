@@ -52,9 +52,9 @@ export function FinanceChart({ data }: { data: MonthlyPoint[] }) {
               borderRadius: 8,
               fontSize: 12,
             }}
-            formatter={(value: number, name: string) => [
-              formatEUR(value),
-              SERIES_LABEL[name as keyof typeof SERIES_LABEL] ?? name,
+            formatter={(value, name) => [
+              formatEUR(Number(value ?? 0)),
+              SERIES_LABEL[name as keyof typeof SERIES_LABEL] ?? String(name ?? ''),
             ]}
           />
           <Legend

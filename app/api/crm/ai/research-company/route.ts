@@ -17,7 +17,7 @@ export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
 
 const log = scopedLogger('ai.research-company')
-const BodySchema = z.object({ lead_id: z.string().uuid() })
+const BodySchema = z.object({ lead_id: z.guid() })
 const ResearchSchema = z.object({
   description: z.string().min(1).max(900),
   sector: z.string().max(120).nullable(),

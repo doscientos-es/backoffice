@@ -76,6 +76,7 @@ type ProposalRow = {
   document_revision?: number
   client_capacity?: 'business' | 'consumer' | null
   provider_signature?: unknown
+  sent_at?: string
   valid_until?: string | null
   is_client_visible?: boolean | null
   portal_password_hash?: string | null
@@ -372,12 +373,21 @@ describe('portal proposal actions', () => {
       drawing: { version: 1, strokes: [[{ x: 10, y: 20 }]] },
     }
     state.fetchResult = {
-      data: { id: 'p1', status: 'sent', clients: COMPLETE_CLIENT, provider_signature: provider },
+      data: {
+        id: 'p1',
+        status: 'sent',
+        clients: COMPLETE_CLIENT,
+        provider_signature: provider,
+        sent_at: '2026-09-08T09:10:00.000Z',
+      },
       error: null,
     }
     expect(await acceptProposal(VALID_TOKEN, SIGNATURE)).toEqual({ ok: true })
     const args = state.lastRpc?.args
-    expect(args?.p_document_snapshot).toMatchObject({ provider_signature: provider })
+    expect(args?.p_document_snapshot).toMatchObject({
+      provider_signature: provider,
+      provider_issued_at: '2026-09-08T09:10:00.000Z',
+    })
     const { proposalAcceptanceHash } = await import('@/lib/proposals/proposal-acceptance')
     expect(args?.p_document_hash).toBe(proposalAcceptanceHash(args?.p_document_snapshot))
   })

@@ -8,13 +8,17 @@ El proyecto utiliza Next.js, React y Supabase.
 
 ## Desarrollo
 
-Requiere Node.js 22 y pnpm.
+Requiere Node.js 26 y pnpm.
 
 - Instalar dependencias: pnpm install
 - Iniciar el entorno local: pnpm dev
 - Ejecutar pruebas: pnpm test
 
 ## Publicación y migraciones
+
+Cada push a `main` ejecuta `.github/workflows/version.yml`, que publica la versión y el changelog. Vercel omite la compilación del commit anterior y compila una sola vez el commit `chore(release): vX.Y.Z [skip ci]`. Las previews siguen compilándose normalmente. Un registro `CANCELED` del merge, seguido de una publicación de versión, es el comportamiento esperado.
+
+Si falla el workflow de versión, producción conserva la publicación anterior: corrige o vuelve a ejecutar ese workflow. Para una recuperación manual, usa **Redeploy** en Vercel y desmarca **Use project's Ignore Build Step**. No omitas el paso de migraciones. Los despliegues sin metadatos Git y las ramas distintas de `main` mantienen el comportamiento habitual de Vercel.
 
 En Vercel, configura `SUPABASE_MIGRATION_DB_URL` como secreto del entorno **Production**. Usa la conexión PostgreSQL directa o el **Session pooler** del proyecto `hnzyllbksqvamqfubhri` en el puerto 5432. Las previews solo compilan la app.
 
@@ -33,6 +37,19 @@ nuevas, migraciones o proveedor de IA. La ruta verifica identidad, miembro activ
 y permiso de catálogo completo antes de permitir consultas de otros miembros o
 datos de empresa. Las fuentes inaccesibles o truncadas se identifican explícitamente.
 Los borradores de facturas y las delegaciones son candidatos para revisión, no acciones automáticas.
+
+El briefing cruza tareas compartidas, eventos, historial de contactos, plazos aceptados
+e intervalos de suscripción. Con Google Workspace ya configurado consulta en lectura
+el calendario principal propio y metadatos de Gmail de hasta 40 contactos propios
+no ambiguos (últimos 14 días), sin descargar cuerpos/adjuntos, crear correos, tareas o
+eventos, ni acceder a buzones o calendarios ajenos. El sujeto de Google debe coincidir
+exactamente con el correo confirmado de Auth y el miembro; jamás usa el fallback
+administrativo. Los fallos y límites de las fuentes se devuelven explícitamente.
+La ventana 09:00–18:00 Madrid es orientativa; solo propone huecos si las fuentes de
+agenda son completas y los eventos tienen duración. Los plazos comerciales y
+mantenimientos se revisan contra todas sus facturas vinculadas antes de recomendar
+un nuevo borrador. El MCP conserva el mismo contrato de entrada y no necesita
+nuevos scopes, herramientas, migraciones o configuración.
 
 ## Salud del negocio
 

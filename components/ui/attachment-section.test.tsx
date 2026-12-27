@@ -4,7 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AttachmentSection } from '@/components/ui/attachment-section'
 
 const mockUpload = vi.hoisted(() => vi.fn())
+const mockGetPdf = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/attachments/upload', () => ({ uploadAttachment: mockUpload }))
+vi.mock('pdfjs-dist/legacy/build/pdf.mjs', () => ({
+  getDocument: mockGetPdf,
+  GlobalWorkerOptions: {},
+}))
 
 // ── router stub ──────────────────────────────────────────────────────────────
 const mockRefresh = vi.fn()
@@ -165,20 +170,47 @@ describe('attachment list', () => {
     await waitFor(() => expect(revokeObjectURL).toHaveBeenCalledWith('blob:preview'))
   })
 
-  it('embeds PDF previews in the dialog', async () => {
-    vi.stubGlobal(
-      'URL',
-      Object.assign(URL, { createObjectURL: vi.fn(() => 'blob:pdf'), revokeObjectURL: vi.fn() }),
-    )
+  it('renders and navigates PDF pages in the dialog', async () => {
+    const renderPage = vi.fn(() => ({ promise: Promise.resolve(), cancel: vi.fn() }))
+    const getPage = vi.fn().mockResolvedValue({
+      getViewport: () => ({ width: 595, height: 842 }),
+      render: renderPage,
+    })
+    const destroy = vi.fn().mockResolvedValue(undefined)
+    mockGetPdf.mockReturnValue({ promise: Promise.resolve({ numPages: 2, getPage }), destroy })
     ;(fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
       ok: true,
       headers: new Headers({ 'content-type': 'application/pdf' }),
-      blob: async () => new Blob(['pdf'], { type: 'application/pdf' }),
+      arrayBuffer: async () => new ArrayBuffer(8),
     })
     render(<AttachmentSection {...BASE_PROPS} attachments={items} />)
     fireEvent.click(screen.getByRole('button', { name: 'Ver report.pdf' }))
-    expect((await screen.findByTitle('Vista previa de report.pdf')).getAttribute('src')).toBe(
-      'blob:pdf',
+    expect(await screen.findByRole('img', { name: 'Página 1 de report.pdf' })).toBeDefined()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(await screen.findByRole('img', { name: 'Página 2 de report.pdf' })).toBeDefined()
+    expect(getPage.mock.calls).toEqual([[1], [2]])
+    expect(renderPage).toHaveBeenCalledTimes(2)
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' })
+    await waitFor(() => expect(destroy).toHaveBeenCalledOnce())
+  })
+
+  it('shows a message and the original link when the PDF cannot be read', async () => {
+    mockGetPdf.mockImplementation(() => ({
+      promise: Promise.reject(new Error('Invalid PDF')),
+      destroy: vi.fn().mockResolvedValue(undefined),
+    }))
+    ;(fetch as ReturnType<typeof vi.fn>).mockResolvedValue({
+      ok: true,
+      headers: new Headers({ 'content-type': 'application/pdf' }),
+      arrayBuffer: async () => new ArrayBuffer(0),
+    })
+    render(<AttachmentSection {...BASE_PROPS} attachments={items} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ver report.pdf' }))
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'No se pudo cargar la vista previa.',
+    )
+    expect(screen.getByRole('link', { name: 'Abrir en otra pestaña' }).getAttribute('href')).toBe(
+      '/api/documents/a1/view',
     )
   })
 

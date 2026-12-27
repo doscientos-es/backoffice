@@ -32,7 +32,7 @@ export type HandwrittenSignature = z.infer<typeof HandwrittenSignatureSchema>
 
 export const ProviderSignatureSchema = z
   .object({
-    member_id: z.string().uuid(),
+    member_id: z.guid(),
     name: z.string().min(1),
     job_title: z.string().nullable(),
     drawing: HandwrittenSignatureSchema,

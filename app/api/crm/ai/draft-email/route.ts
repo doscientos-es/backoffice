@@ -35,12 +35,12 @@ const EMAIL_LANGUAGES = ['es', 'ca', 'en'] as const
 const MESSAGE_CHANNELS = ['email', 'whatsapp'] as const
 
 const BodySchema = z.object({
-  lead_id: z.string().uuid(),
+  lead_id: z.guid(),
   kind: z.string().max(40).optional(),
   instructions: z.string().max(1000).optional(),
   language: z.enum(EMAIL_LANGUAGES).optional(),
   channel: z.enum(MESSAGE_CHANNELS).optional(),
-  reply_to_interaction_id: z.string().uuid().optional(),
+  reply_to_interaction_id: z.guid().optional(),
 })
 
 const ResultSchema = z.object({

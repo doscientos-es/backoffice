@@ -28,12 +28,12 @@ const InviteInput = z.object({
 })
 
 const RoleInput = z.object({
-  memberId: z.string().uuid(),
+  memberId: z.guid(),
   role: RoleEnum,
   accessScope: AccessScopeEnum.optional(),
 })
 
-const MemberIdInput = z.object({ memberId: z.string().uuid() })
+const MemberIdInput = z.object({ memberId: z.guid() })
 
 function roleLabel(role: string): string {
   return ROLE_OPTIONS.find((option) => option.value === role)?.label ?? role
@@ -95,7 +95,7 @@ export async function inviteTeamMember(formData: FormData): Promise<ActionResult
     accessScope: formData.get('accessScope')?.toString() ?? 'assigned',
   })
   if (!parsed.success) {
-    return { ok: false, error: parsed.error.errors[0]?.message ?? 'Datos no válidos' }
+    return { ok: false, error: parsed.error.issues[0]?.message ?? 'Datos no válidos' }
   }
   if (!canAssignRole(actor.role, parsed.data.role)) {
     return { ok: false, error: 'No tienes permisos para asignar ese rol.' }
@@ -413,7 +413,7 @@ export async function deleteMember(input: unknown): Promise<ActionResult> {
 // ---------- Toggle leads_assignable ----------
 
 const LeadsAssignableInput = z.object({
-  memberId: z.string().uuid(),
+  memberId: z.guid(),
   leadsAssignable: z.boolean(),
 })
 

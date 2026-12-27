@@ -445,7 +445,11 @@ describe('GET /p/proposal/[token]/pdf', () => {
       job_title: null,
       drawing: { version: 1, strokes: [[{ x: 10, y: 20 }]] },
     })
-    state.proposal = { ...state.proposal, provider_signature: signature('Actual') }
+    state.proposal = {
+      ...state.proposal,
+      provider_signature: signature('Actual'),
+      sent_at: '2026-09-09T12:00:00.000Z',
+    }
     await GET(request(), context)
     expect(renderProposalPdf).toHaveBeenLastCalledWith(
       expect.objectContaining({
@@ -459,12 +463,17 @@ describe('GET /p/proposal/[token]/pdf', () => {
       proposal_id: 'proposal-1',
       signer_name: 'Cliente',
       accepted_at: '2026-09-10T12:34:56.000Z',
-      document_snapshot: { proposal: { items: [] }, provider_signature: signature('Anterior') },
+      document_snapshot: {
+        proposal: { items: [] },
+        provider_signature: signature('Anterior'),
+        provider_issued_at: '2026-09-08T12:00:00.000Z',
+      },
     }
     await GET(request('?acceptance=acceptance-1'), context)
     expect(renderProposalPdf).toHaveBeenLastCalledWith(
       expect.objectContaining({
         providerSignature: signature('Anterior'),
+        providerIssuedAt: '2026-09-08T12:00:00.000Z',
       }),
     )
     state.acceptance.document_snapshot = { proposal: { items: [] } }
@@ -472,6 +481,34 @@ describe('GET /p/proposal/[token]/pdf', () => {
     expect(renderProposalPdf).toHaveBeenLastCalledWith(
       expect.objectContaining({
         providerSignature: null,
+        providerIssuedAt: null,
+      }),
+    )
+  })
+
+  it('renders a later provider countersignature alongside the original acceptance', async () => {
+    const { GET } = await import('./route')
+    const acceptedAt = '2026-09-10T12:34:56.000Z'
+    const signedAt = '2026-09-11T09:10:00.000Z'
+    const signature = {
+      member_id: '00000000-0000-4000-8000-000000000001',
+      name: 'Responsable',
+      job_title: 'Director',
+      drawing: { version: 1, strokes: [[{ x: 10, y: 20 }]] },
+    }
+    state.proposal = { ...state.proposal, status: 'accepted', responded_at: acceptedAt }
+    state.acceptance = {
+      signer_name: 'Cliente',
+      accepted_at: acceptedAt,
+      document_snapshot: { proposal: { items: [] } },
+      proposal_provider_countersignatures: { signature, signed_at: signedAt },
+    }
+    expect((await GET(request(), context)).status).toBe(200)
+    expect(renderProposalPdf).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        providerSignature: signature,
+        providerCountersignedAt: signedAt,
+        acceptance: expect.objectContaining({ signerName: 'Cliente', acceptedAt }),
       }),
     )
   })

@@ -119,16 +119,16 @@ describe('proposal PDF helpers', () => {
       'ca',
       'Termini estimat: 2 setmanes',
       'Forma de pagament',
-      'Signant',
-      'Signatura del proveïdor',
+      'Signatura del client',
+      'Signatura de Doscientos',
       'Descompte',
     ],
     [
       'en',
       'Estimated duration: 2 weeks',
       'Payment terms',
-      'Signer',
-      'Provider signature',
+      'Client signature',
+      'Doscientos signature',
       'Discount',
     ],
   ] as const)(
@@ -202,12 +202,14 @@ describe('proposal PDF helpers', () => {
             ],
           },
         },
+        providerIssuedAt: '2026-09-08T09:10:00.000Z',
         acceptance: {
-          signerName: 'Client',
-          signerRole: null,
+          signerName: 'Client Example',
+          signerRole: 'Director',
           acceptedAt: '2026-09-10T12:34:56.000Z',
           documentHash: 'a'.repeat(64),
           consentText: 'Original consent text',
+          handwrittenSignature: { version: 1, strokes: [[{ x: 65, y: 30 }]] },
         },
       }
       const pdf = await renderProposalPdf(data)
@@ -224,6 +226,10 @@ describe('proposal PDF helpers', () => {
         payment,
         signer,
         provider,
+        'Client Example',
+        'Director',
+        '9:10 UTC',
+        '12:34 UTC',
         discount,
         'Original contractual text',
         'Original consent text',
@@ -463,9 +469,10 @@ describe('proposal PDF helpers', () => {
           ...data,
           acceptance: { ...data.acceptance, handwrittenSignature: null },
         })
-        expect(await countPaths(pdf)).toBeGreaterThan(await countPaths(withoutDrawing))
+        const signedPathCount = await countPaths(pdf)
+        expect(signedPathCount).toBeGreaterThan(await countPaths(withoutDrawing))
         const withoutProvider = await renderProposalPdf({ ...data, providerSignature: null })
-        expect(await countPaths(pdf)).toBeGreaterThan(await countPaths(withoutProvider))
+        expect(signedPathCount).toBeGreaterThan(await countPaths(withoutProvider))
         expect(fullText).toContain('RESPONSABLEFICTICIO')
         expect(fullText).toContain(heading)
         expect(fullText).toContain('REVISIÓNSEMANALCONELCLIENTE.')

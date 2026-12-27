@@ -15,8 +15,8 @@ import { createServerClient } from '@/lib/supabase/server'
 // Schema
 // ---------------------------------------------------------------------------
 const subscriptionFields = z.object({
-  lead_id: z.string().uuid('Lead requerido'),
-  project_id: z.string().uuid().optional().or(z.literal('')),
+  lead_id: z.guid('Lead requerido'),
+  project_id: z.guid().optional().or(z.literal('')),
   name: z.string().min(1, 'Nombre requerido').max(200),
   description: z.string().max(1000).optional(),
   status: z.enum(['active', 'paused', 'cancelled']).default('active'),
@@ -38,7 +38,7 @@ const subscriptionSchema = subscriptionFields.refine(
 
 const updateSubscriptionSchema = subscriptionFields
   .extend({
-    id: z.string().uuid(),
+    id: z.guid(),
     expected_version: z.coerce.number().int().positive(),
   })
   .refine((d) => !d.end_date || d.end_date >= d.start_date, {
@@ -134,7 +134,7 @@ export const updateSubscription = defineAction({
 
 export const generateSubscriptionInvoicesNow = defineAction({
   name: 'subscriptions.generate-invoices',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin', 'accountant'],
   revalidate: (_, input) => ['/subscriptions', `/subscriptions/${input.id}`, '/invoices'],
   async handler({ id }) {
@@ -160,7 +160,7 @@ export const generateSubscriptionInvoicesNow = defineAction({
 
 export const generateNextSubscriptionInvoiceDraft = defineAction({
   name: 'subscriptions.generate-next-invoice',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin', 'accountant'],
   revalidate: (_, input) => ['/subscriptions', `/subscriptions/${input.id}`, '/invoices'],
   async handler({ id }) {
@@ -183,7 +183,7 @@ export const generateNextSubscriptionInvoiceDraft = defineAction({
   },
 })
 
-const subscriptionIdSchema = z.object({ id: z.string().uuid() })
+const subscriptionIdSchema = z.object({ id: z.guid() })
 
 export const generateExtraSubscriptionInvoiceDraft = defineAction<
   typeof subscriptionIdSchema,
@@ -210,7 +210,7 @@ export const generateExtraSubscriptionInvoiceDraft = defineAction<
 
 export const deleteSubscription = defineAction({
   name: 'subscriptions.delete',
-  schema: z.object({ id: z.string().uuid() }),
+  schema: z.object({ id: z.guid() }),
   roles: ['owner', 'admin'],
   revalidate: ['/subscriptions'],
   async handler({ id }) {

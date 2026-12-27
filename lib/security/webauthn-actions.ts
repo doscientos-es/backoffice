@@ -20,7 +20,7 @@ const credentialBase = z.object({
   rawId: z.string().min(1),
   type: z.literal('public-key'),
   authenticatorAttachment: z.enum(['platform', 'cross-platform']).optional(),
-  clientExtensionResults: z.record(z.unknown()),
+  clientExtensionResults: z.record(z.string(), z.unknown()),
 })
 const registrationResponse = credentialBase.extend({
   response: z.object({

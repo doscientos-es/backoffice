@@ -168,7 +168,8 @@ export function RevenueChart({ data }: { data: RevenueChartData }) {
   const currentTotal = metricData.totals.reduce((sum, point) => sum + point.current, 0)
   const previousTotal = metricData.totals.reduce((sum, point) => sum + point.previous, 0)
   const metricLabel = METRIC_OPTIONS.find((option) => option.value === metric)?.label ?? 'Ingresos'
-  const chartData = breakdown?.points ?? metricData.totals
+  const chartData: Array<{ month: string; [key: string]: string | number }> =
+    breakdown?.points ?? metricData.totals
   const totalBars = [
     <Bar
       key="previous"

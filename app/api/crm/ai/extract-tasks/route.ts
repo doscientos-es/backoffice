@@ -22,7 +22,7 @@ export const runtime = 'nodejs'
 
 const log = scopedLogger('ai.extract-tasks')
 
-const BodySchema = z.object({ lead_id: z.string().uuid() })
+const BodySchema = z.object({ lead_id: z.guid() })
 
 const TaskSuggestion = z.object({
   title: z.string().min(1).max(200),

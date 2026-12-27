@@ -24,7 +24,7 @@ export async function signDeliveryNote(
   if (!token.success) return { ok: false, error: 'Enlace no válido' }
   const signature = AcceptProposalSignature.safeParse(signatureInput)
   if (!signature.success) {
-    return { ok: false, error: signature.error.errors[0]?.message ?? 'Firma no válida' }
+    return { ok: false, error: signature.error.issues[0]?.message ?? 'Firma no válida' }
   }
 
   const admin = createAdminClient()

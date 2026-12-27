@@ -137,6 +137,9 @@ export function proposalAcceptanceSnapshot(
     contract,
     ...(handwrittenSignature ? { handwritten_signature: handwrittenSignature } : {}),
     ...(proposal.provider_signature ? { provider_signature: proposal.provider_signature } : {}),
+    ...(proposal.provider_signature && typeof proposal.sent_at === 'string'
+      ? { provider_issued_at: proposal.sent_at }
+      : {}),
     proposal: {
       id: proposal.id ?? null,
       number: proposal.number ?? null,
