@@ -15,6 +15,13 @@ describe('navigation', () => {
     }
   })
 
+  it('shows SEO only to marketing roles', () => {
+    expect(routes(visibleNavigationGroups('owner'))).toContain('/marketing/seo')
+    expect(routes(visibleNavigationGroups('admin'))).toContain('/marketing/seo')
+    expect(routes(visibleNavigationGroups('member'))).not.toContain('/marketing/seo')
+    expect(routes(visibleNavigationGroups('accountant'))).not.toContain('/marketing/seo')
+  })
+
   it('keeps recovery and newsletter routes in the shared navigation', () => {
     expect(routes(NAVIGATION_GROUPS)).toEqual(
       expect.arrayContaining(['/leads/recovery', '/marketing/newsletters']),
@@ -41,3 +48,4 @@ describe('navigation', () => {
     expect(routes(visibleNavigationGroups('delivery'))).toContain('/clients')
   })
 })
+

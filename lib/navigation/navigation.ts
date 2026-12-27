@@ -102,6 +102,7 @@ export const NAVIGATION_GROUPS: NavigationGroup[] = [
     label: 'Marketing',
     items: [
       { href: '/marketing', label: 'Publicidad', icon: Megaphone, requires: 'marketing.read' },
+      { href: '/marketing/seo', label: 'SEO', icon: BarChart3, requires: 'marketing.read' },
       {
         href: '/marketing/newsletters',
         label: 'Email marketing',
@@ -139,3 +140,4 @@ export function visibleNavigationGroups(role: MemberRole) {
     ),
   })).filter((group) => group.items.length > 0)
 }
+

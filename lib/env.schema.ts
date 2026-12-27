@@ -138,6 +138,8 @@ export const ServerSchema = PublicSchema.extend({
   GOOGLE_DRIVE_INTERNAL_DOCS_FOLDER_ID: z.string().optional().default(''),
   // Shared Google Calendar ID for lead meetings (e.g. "doscientos.es_xxx@group.calendar.google.com").
   GOOGLE_CALENDAR_ID: z.string().optional().default(''),
+  GOOGLE_SEARCH_CONSOLE_SITE_URL: z.string().optional().default(''),
+  GOOGLE_ANALYTICS_PROPERTY_ID: z.string().optional().default(''),
   // File Browser (internal backup server)
   FILEBROWSER_API_URL: z.string().url().or(z.literal('')).optional().default(''),
   FILEBROWSER_USER: z.string().optional().default(''),
@@ -179,3 +181,4 @@ export const ServerSchema = PublicSchema.extend({
     .regex(/^https:\/\//)
     .optional(),
 })
+
