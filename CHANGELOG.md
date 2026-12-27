@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-27 — v0.1.303
+
+### Nuevas funciones
+
+- Implement function and trigger to close reminders on lead closure
+
 ## 2026-12-27 — v0.1.300
 
 ### Nuevas funciones

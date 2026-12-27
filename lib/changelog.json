@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.303",
+      "date": "2026-12-27",
+      "title": "v0.1.303",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Implement function and trigger to close reminders on lead closure"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "83dbfc29fd783d1baab40371f88d26e7500aa02a",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Implement function and trigger to close reminders on lead closure"
+        }
+      ]
+    },
+    {
       "version": "0.1.300",
       "date": "2026-12-27",
       "title": "v0.1.300",
