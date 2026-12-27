@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.299",
+      "date": "2026-12-27",
+      "title": "v0.1.299",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Show recorded provider countersignatures (#56)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "e0fa8040451faa96c233155939299df5375c57aa",
+          "type": "feat",
+          "scope": "proposals",
+          "breaking": false,
+          "description": "Show recorded provider countersignatures (#56)"
+        }
+      ]
+    },
+    {
       "version": "0.1.298",
       "date": "2026-12-27",
       "title": "v0.1.298",

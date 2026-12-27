@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-27 — v0.1.299
+
+### Nuevas funciones
+
+- Show recorded provider countersignatures (#56)
+
 ## 2026-12-27 — v0.1.298
 
 ### Correcciones
