@@ -4,6 +4,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { StatCard } from '@/components/layout/stat-card'
 import { Card, CardContent } from '@/components/ui/card'
 import { requirePermission } from '@/lib/auth'
+import { serverEnv } from '@/lib/env'
 import { getSeoReport } from '@/lib/seo/report'
 import { createServerClient } from '@/lib/supabase/server'
 
@@ -25,7 +26,14 @@ const actionLabels = {
 }
 
 export default async function SeoPage({ searchParams }: { searchParams: Promise<{ days?: string; audit?: string }> }) {
-  await requirePermission('marketing.read')
+  const user = await requirePermission('marketing.read')
+  // Only disclose the configured account identifier (not credentials) to MFA-verified administrators.
+  const configuredEmail = user.role === 'owner' || user.role === 'admin'
+    ? serverEnv().GOOGLE_SA_CLIENT_EMAIL
+    : ''
+  const accountEmail = /^[\w.+-]+@[\w.-]+\.iam\.gserviceaccount\.com$/.test(configuredEmail)
+    ? configuredEmail
+    : null
   const params = await searchParams
   const days = params.days === '90' ? 90 : 28
   const audit = params.audit === 'true'
@@ -51,7 +59,19 @@ export default async function SeoPage({ searchParams }: { searchParams: Promise<
       </div>
       {(gsc.status !== 'ok' || ga4.status !== 'ok') && <Card><CardContent className="space-y-2">
         <h2 className="font-semibold">Conexión de Google</h2>
+        {accountEmail && (
+          <div className="space-y-1">
+            <p className="text-sm font-medium">Cuenta de servicio configurada</p>
+            <code className="block select-all break-all rounded-md bg-muted px-3 py-2 text-sm">{accountEmail}</code>
+            <p className="text-xs text-muted-foreground">Añade esta dirección como usuario de lectura en Search Console y GA4. No necesitas una clave nueva.</p>
+          </div>
+        )}
         <p className="text-sm text-muted-foreground">Comprueba los permisos de la cuenta de servicio existente, las APIs en Google Cloud y las variables GOOGLE_SEARCH_CONSOLE_SITE_URL y GOOGLE_ANALYTICS_PROPERTY_ID. No se muestran valores ficticios si faltan datos.</p>
+        <div className="flex flex-wrap gap-3 text-sm">
+          <a href="https://console.cloud.google.com/iam-admin/serviceaccounts" target="_blank" rel="noreferrer" className="underline underline-offset-4">Cuentas de servicio</a>
+          <a href="https://search.google.com/search-console" target="_blank" rel="noreferrer" className="underline underline-offset-4">Search Console</a>
+          <a href="https://analytics.google.com/" target="_blank" rel="noreferrer" className="underline underline-offset-4">Google Analytics</a>
+        </div>
       </CardContent></Card>}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard label="Clics orgánicos (Google)" value={number(metrics?.clicks)} hint={change == null ? undefined : pct(change) + ' frente al periodo anterior'} density="compact" />
