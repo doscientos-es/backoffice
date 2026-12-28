@@ -10,6 +10,7 @@ import { isGoogleEnabled, publicEnv, serverEnv } from '@/lib/env'
 import {
   expenseTaxTotals,
   parseExpenseTaxBreakdown,
+  preserveDeclaredExpenseTax,
   reconcileExpenseTaxTotal,
 } from '@/lib/finance/expense-tax'
 import { extractExpenseInvoice } from '@/lib/finance/invoice-extraction'
@@ -265,24 +266,14 @@ export async function POST(request: Request) {
       if (patch.tax_breakdown || patch.subtotal !== undefined || patch.tax_rate !== undefined) {
         const previousLines = parseExpenseTaxBreakdown(current.data.tax_breakdown)
         const previous = previousLines?.[0]
-        // Old MCP clients omit the optional declared VAT field. Preserve it
-        // when the supplied lines still match the original groups in order.
-        const sameGroups =
+        const updatedLines =
           patch.tax_breakdown &&
-          previousLines &&
-          patch.tax_breakdown.length === previousLines.length &&
-          patch.tax_breakdown.every(
-            (line, i) =>
-              line.base === previousLines[i]?.base &&
-              line.rate === previousLines[i]?.rate &&
-              line.description === previousLines[i]?.description,
+          preserveDeclaredExpenseTax(previousLines ?? [], patch.tax_breakdown)
+        if (patch.tax_breakdown && !updatedLines)
+          return failed(
+            'Hay partidas con IVA declarado indistinguibles. Indica el IVA de cada partida o edítalas en el backoffice.',
+            422,
           )
-        const updatedLines = sameGroups
-          ? patch.tax_breakdown!.map((line, i) => ({
-              ...line,
-              tax_amount: line.tax_amount ?? previousLines![i]?.tax_amount,
-            }))
-          : patch.tax_breakdown
         const lines = updatedLines ?? [
           {
             description: previous?.description,

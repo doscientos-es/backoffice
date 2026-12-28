@@ -98,6 +98,42 @@ export function reconcileExpenseTaxTotal(
     : null
 }
 
+/** Older MCP clients don't send tax_amount. Preserve declared VAT for each
+ * monetary group that can still be matched, even when its description or
+ * other groups change. Never guess which of duplicate groups had the adjustment. */
+export function preserveDeclaredExpenseTax(
+  previous: readonly ExpenseTaxLine[],
+  supplied: readonly ExpenseTaxLine[],
+): ExpenseTaxLine[] | null {
+  const sameAmounts = (a: ExpenseTaxLine, b: ExpenseTaxLine) =>
+    a.base === b.base && a.rate === b.rate
+  const reconciled: ExpenseTaxLine[] = []
+  for (const line of supplied) {
+    if (line.tax_amount !== undefined) {
+      reconciled.push(line)
+      continue
+    }
+    const candidates = previous.filter((old) => sameAmounts(old, line))
+    if (!candidates.some((old) => old.tax_amount !== undefined)) {
+      reconciled.push(line)
+      continue
+    }
+    const group = supplied.filter((next) => sameAmounts(next, line))
+    const labelled = candidates.filter((old) => old.description === line.description)
+    const matchingLabel = group.filter((next) => next.description === line.description)
+    const matching =
+      labelled.length === 1 && matchingLabel.length === 1
+        ? labelled[0]
+        : candidates.length === group.length &&
+            candidates.every((old) => old.tax_amount === candidates[0]?.tax_amount)
+          ? candidates[0]
+          : undefined
+    if (!matching) return null
+    reconciled.push({ ...line, tax_amount: matching.tax_amount })
+  }
+  return reconciled
+}
+
 export function parseExpenseTaxBreakdown(value: unknown): ExpenseTaxLine[] | null {
   const parsed = ExpenseTaxBreakdown.safeParse(value)
   return parsed.success ? parsed.data : null

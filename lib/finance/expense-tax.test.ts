@@ -5,6 +5,7 @@ import {
   ExpenseTaxBreakdown,
   expenseTaxTotals,
   reconcileExpenseTaxTotal,
+  preserveDeclaredExpenseTax,
   resolveExpenseTaxSuggestion,
 } from './expense-tax'
 
@@ -130,4 +131,38 @@ it('rejects larger differences, malformed amounts, and ambiguous mixed VAT', () 
     { base: 1, rate: 10 },
   ]
   expect(reconcileExpenseTaxTotal(mixed, 11.1)).toEqual(mixed)
+})
+
+it('preserves declared amounts per unchanged group even after other changes', () => {
+  const rounded = { base: 8.26, rate: 21, description: 'Móvil', tax_amount: 1.74 }
+  expect(
+    preserveDeclaredExpenseTax([rounded], [{ base: 8.26, rate: 21, description: 'Telefonía' }]),
+  ).toEqual([{ ...rounded, description: 'Telefonía' }])
+  expect(
+    preserveDeclaredExpenseTax(
+      [rounded, { base: 5, rate: 10 }],
+      [
+        { base: 6, rate: 10 },
+        { base: 8.26, rate: 21, description: 'Móvil' },
+      ],
+    ),
+  ).toEqual([{ base: 6, rate: 10 }, rounded])
+  expect(
+    preserveDeclaredExpenseTax(
+      [rounded],
+      [
+        { base: 8.26, rate: 21, description: 'Móvil' },
+        { base: 8.26, rate: 21, description: 'Duplicada' },
+      ],
+    ),
+  ).toBeNull()
+  expect(
+    preserveDeclaredExpenseTax(
+      [rounded, { ...rounded, description: 'Otro', tax_amount: 1.73 }],
+      [
+        { base: 8.26, rate: 21 },
+        { base: 8.26, rate: 21 },
+      ],
+    ),
+  ).toBeNull()
 })

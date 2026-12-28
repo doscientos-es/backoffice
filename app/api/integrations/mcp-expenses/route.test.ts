@@ -324,18 +324,18 @@ describe('MCP expense import', () => {
       subtotal: 8.26,
       tax_rate: 21,
       payment_source: 'company',
-      tax_breakdown: [{ base: 8.26, rate: 21, tax_amount: 1.74 }],
+      tax_breakdown: [{ base: 8.26, rate: 21, description: 'Móvil', tax_amount: 1.74 }],
     }
     await run({
       action: 'update',
       expenseId,
       expectedVersion: 1,
       confirm: true,
-      fields: { tax_breakdown: [{ base: 8.26, rate: 21 }] },
+      fields: { tax_breakdown: [{ base: 8.26, rate: 21, description: 'Telefonía' }] },
     })
     expect(state.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        tax_breakdown: [{ base: 8.26, rate: 21, tax_amount: 1.74 }],
+        tax_breakdown: [{ base: 8.26, rate: 21, description: 'Telefonía', tax_amount: 1.74 }],
         tax_amount: 1.74,
         total: 10,
       }),
