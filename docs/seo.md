@@ -46,3 +46,14 @@ no se generan métricas ni recomendaciones ficticias.
 - Las fechas de Search Console son de California, GA4 de su propiedad y CRM UTC.
   Las consultas visibles no cubren las búsquedas anonimizadas y la API puede truncar
   resultados. Las recomendaciones no prometen rankings.
+
+## Análisis de oportunidades
+
+El reporte distingue intención comercial, informativa, marca propia, marca de
+cliente detectada en casos de éxito y consultas sin clasificar. Las prioridades
+favorecen páginas comerciales con impresiones y poca captación de clics, y
+consolidan acciones de crecimiento por URL. Los cambios de clics y posición
+se comparan solo cuando existen filas en ambos periodos; los huecos no son cero.
+El explorador incluye las páginas y consultas principales por clics e impresiones,
+con hasta cinco consultas visibles por página. La clasificación y prioridad son
+heurísticas, no una previsión de tráfico ni una atribución de ventas.
