@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.306",
+      "date": "2026-12-28",
+      "title": "v0.1.306",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Preserve supplier-declared VAT rounding (#62)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "5da46e641859918d509fd7796f611f9e2f9adf5a",
+          "type": "fix",
+          "scope": "expenses",
+          "breaking": false,
+          "description": "Preserve supplier-declared VAT rounding (#62)"
+        }
+      ]
+    },
+    {
       "version": "0.1.305",
       "date": "2026-12-28",
       "title": "v0.1.305",

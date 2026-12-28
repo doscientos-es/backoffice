@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-28 — v0.1.306
+
+### Correcciones
+
+- Preserve supplier-declared VAT rounding (#62)
+
 ## 2026-12-28 — v0.1.305
 
 ### Correcciones
