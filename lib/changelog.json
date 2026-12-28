@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.305",
+      "date": "2026-12-28",
+      "title": "v0.1.305",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Recognize pinned applied migration source (#61)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "91e2e03333734dc6aea498e5fe9abc407f4cdfcb",
+          "type": "fix",
+          "scope": "deploy",
+          "breaking": false,
+          "description": "Recognize pinned applied migration source (#61)"
+        }
+      ]
+    },
+    {
       "version": "0.1.304",
       "date": "2026-12-28",
       "title": "v0.1.304",

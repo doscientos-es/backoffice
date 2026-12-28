@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-28 — v0.1.305
+
+### Correcciones
+
+- Recognize pinned applied migration source (#61)
+
 ## 2026-12-28 — v0.1.304
 
 ### Nuevas funciones
