@@ -23,6 +23,7 @@ beforeAll(async () => {
     '20261220214540_mcp_expense_invoice_import',
     '20261223170649_expense_vat_breakdown',
     '20261223174710_mcp_expense_tax_lines',
+    '20261228092138_expense_declared_vat_rounding',
   ]) {
     await db.exec(readFileSync(`supabase/migrations/${migration}.sql`, 'utf8'))
   }
@@ -83,4 +84,20 @@ it('imports invoice and attachment atomically with non-deductible VAT lines', as
   expect((await db.query('select count(*)::int as count from attachments')).rows).toEqual([
     { count: 1 },
   ])
+})
+
+it('keeps printed VAT totals exact while enforcing the one-cent bound', async () => {
+  await db.exec(`insert into expenses (subtotal,tax_rate,tax_amount,total,tax_breakdown)
+    values (8.26,21,1.74,10,'[{"base":8.26,"rate":21,"tax_amount":1.74}]')`)
+  expect(
+    (await db.query('select subtotal::float, tax_amount::float, total::float from expenses')).rows,
+  ).toEqual([{ subtotal: 8.26, tax_amount: 1.74, total: 10 }])
+  for (const q of [
+    `update expenses set tax_amount=1.75,total=10.01,tax_breakdown='[{"base":8.26,"rate":21,"tax_amount":1.75}]'`,
+    `update expenses set tax_amount=0.01,total=8.27,tax_rate=0,tax_breakdown='[{"base":8.26,"rate":0,"tax_amount":0.01}]'`,
+    `update expenses set tax_breakdown='[{"base":8.26,"rate":21,"tax_amount":"1.74"}]'`,
+    `update expenses set total=9.99`,
+  ]) {
+    await expect(db.exec(q)).rejects.toMatchObject({ code: '23514' })
+  }
 })

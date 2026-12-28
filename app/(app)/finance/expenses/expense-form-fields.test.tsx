@@ -137,3 +137,20 @@ it('preserves mixed tax groups and a non-deductible expense in the submitted for
     '140,25',
   )
 })
+
+it('preserves declared VAT on edit and clears it after a change to the tax base', () => {
+  const form = renderInForm(
+    <ExpenseFormFields
+      defaults={{
+        tax_breakdown: [{ base: 8.26, rate: 21, tax_amount: 1.74 }],
+      }}
+    />,
+  )
+  const summary = screen.getByRole('status', { name: 'Resumen de importes' })
+  expect(summary.textContent).toContain('10,00')
+  const rows = () => JSON.parse(String(new FormData(form).get('tax_breakdown')))
+  expect(rows()).toEqual([{ base: 8.26, rate: 21, tax_amount: 1.74 }])
+  fireEvent.change(screen.getByLabelText('Base imponible'), { target: { value: '10' } })
+  expect(rows()).toEqual([{ base: 10, rate: 21 }])
+  expect(summary.textContent).toContain('12,10')
+})

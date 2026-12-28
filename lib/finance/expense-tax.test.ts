@@ -4,6 +4,8 @@ import {
   deductibleExpenseVat,
   ExpenseTaxBreakdown,
   expenseTaxTotals,
+  reconcileExpenseTaxTotal,
+  preserveDeclaredExpenseTax,
   resolveExpenseTaxSuggestion,
 } from './expense-tax'
 
@@ -72,4 +74,95 @@ it('keeps a single tax line with exactly rounded VAT after OCR', () => {
   )
   expect(resolved.tax_breakdown).toEqual([{ base: 21.5, rate: 21 }])
   expect(expenseTaxTotals(resolved.tax_breakdown!)).toMatchObject({ total: 26.02, taxAmount: 4.52 })
+})
+
+it('preserves documented one-cent rounding without changing the base or tax rate', () => {
+  const ordinary = [{ base: 8.26, rate: 21 }]
+  expect(expenseTaxTotals(ordinary).total).toBe(9.99)
+  const reconciled = reconcileExpenseTaxTotal(ordinary, 10)
+  expect(reconciled).toEqual([{ base: 8.26, rate: 21, tax_amount: 1.74 }])
+  expect(expenseTaxTotals(reconciled!, 0)).toEqual({
+    subtotal: 8.26,
+    taxAmount: 1.74,
+    total: 10,
+    deductibleTax: 0,
+    cost: 10,
+  })
+  expect(expenseTaxTotals(reconciled!, 50).deductibleTax).toBe(0.87)
+  expect(reconcileExpenseTaxTotal(ordinary, 9.98)).toEqual([
+    { base: 8.26, rate: 21, tax_amount: 1.72 },
+  ])
+  expect(
+    resolveExpenseTaxSuggestion(
+      { subtotal: 0, tax_rate: 21 },
+      {
+        subtotal: 8.26,
+        tax_rate: 21,
+        total: 10,
+      },
+    ).tax_breakdown,
+  ).toEqual(reconciled)
+})
+
+it('rejects larger differences, malformed amounts, and ambiguous mixed VAT', () => {
+  expect(reconcileExpenseTaxTotal([{ base: 8.26, rate: 21 }], 10.01)).toBeNull()
+  expect(reconcileExpenseTaxTotal([{ base: 8.26, rate: 0 }], 8.27)).toBeNull()
+  expect(
+    reconcileExpenseTaxTotal(
+      [
+        { base: 8.26, rate: 21 },
+        { base: 1, rate: 10 },
+      ],
+      11.1,
+    ),
+  ).toBeNull()
+  expect(reconcileExpenseTaxTotal([{ base: 8.26, rate: 21, tax_amount: 1.74 }], 9.99)).toBeNull()
+  for (const tax_amount of [1.71, 1.75, -1, 1.734]) {
+    expect(ExpenseTaxBreakdown.safeParse([{ base: 8.26, rate: 21, tax_amount }]).success).toBe(
+      false,
+    )
+  }
+  expect(ExpenseTaxBreakdown.safeParse([{ base: 8.26, rate: 0, tax_amount: 0 }]).success).toBe(true)
+  expect(ExpenseTaxBreakdown.safeParse([{ base: 8.26, rate: 0, tax_amount: 0.01 }]).success).toBe(
+    false,
+  )
+  const mixed = [
+    { base: 8.26, rate: 21, tax_amount: 1.74 },
+    { base: 1, rate: 10 },
+  ]
+  expect(reconcileExpenseTaxTotal(mixed, 11.1)).toEqual(mixed)
+})
+
+it('preserves declared amounts per unchanged group even after other changes', () => {
+  const rounded = { base: 8.26, rate: 21, description: 'Móvil', tax_amount: 1.74 }
+  expect(
+    preserveDeclaredExpenseTax([rounded], [{ base: 8.26, rate: 21, description: 'Telefonía' }]),
+  ).toEqual([{ ...rounded, description: 'Telefonía' }])
+  expect(
+    preserveDeclaredExpenseTax(
+      [rounded, { base: 5, rate: 10 }],
+      [
+        { base: 6, rate: 10 },
+        { base: 8.26, rate: 21, description: 'Móvil' },
+      ],
+    ),
+  ).toEqual([{ base: 6, rate: 10 }, rounded])
+  expect(
+    preserveDeclaredExpenseTax(
+      [rounded],
+      [
+        { base: 8.26, rate: 21, description: 'Móvil' },
+        { base: 8.26, rate: 21, description: 'Duplicada' },
+      ],
+    ),
+  ).toBeNull()
+  expect(
+    preserveDeclaredExpenseTax(
+      [rounded, { ...rounded, description: 'Otro', tax_amount: 1.73 }],
+      [
+        { base: 8.26, rate: 21 },
+        { base: 8.26, rate: 21 },
+      ],
+    ),
+  ).toBeNull()
 })
