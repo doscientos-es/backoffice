@@ -1,10 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
-  createClient: vi.fn(), getUser: vi.fn(), rpc: vi.fn(), report: vi.fn(), rateLimit: vi.fn(),
+  createClient: vi.fn(),
+  getUser: vi.fn(),
+  rpc: vi.fn(),
+  report: vi.fn(),
+  rateLimit: vi.fn(),
 }))
 vi.mock('@supabase/supabase-js', () => ({ createClient: mocks.createClient }))
-vi.mock('@/lib/env', () => ({ publicEnv: { NEXT_PUBLIC_SUPABASE_URL: 'https://test.example', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test-key' } }))
+vi.mock('@/lib/env', () => ({
+  publicEnv: {
+    NEXT_PUBLIC_SUPABASE_URL: 'https://test.example',
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test-key',
+  },
+}))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({}) }))
 vi.mock('@/lib/seo/report', () => ({ getSeoReport: mocks.report }))
 vi.mock('@/lib/ratelimit', () => ({ distributedRateLimit: mocks.rateLimit }))
 
@@ -41,7 +51,16 @@ describe('MCP SEO endpoint', () => {
     expect(result.status).toBe(200)
     expect(result.headers.get('Cache-Control')).toBe('private, no-store')
     expect(mocks.rpc).toHaveBeenCalledWith('can_use_mcp_full_catalog')
-    expect(mocks.report).toHaveBeenCalledWith(expect.anything(), 90, true)
-    expect(await result.json()).toEqual({ ok: true, data: { searchConsole: { status: 'not_configured', data: null } } })
+    expect(mocks.report).toHaveBeenCalledWith(
+      expect.anything(),
+      90,
+      true,
+      'summary',
+      expect.anything(),
+    )
+    expect(await result.json()).toEqual({
+      ok: true,
+      data: { searchConsole: { status: 'not_configured', data: null } },
+    })
   })
 })

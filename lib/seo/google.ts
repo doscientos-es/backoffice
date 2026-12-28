@@ -40,34 +40,78 @@ const LIMIT = 1000
 
 export const searchConsole = unstable_cache(
   async (site: string, period: Period) => {
-    const url = 'https://www.googleapis.com/webmasters/v3/sites/' + encodeURIComponent(site) + '/searchAnalytics/query'
+    const url =
+      'https://www.googleapis.com/webmasters/v3/sites/' +
+      encodeURIComponent(site) +
+      '/searchAnalytics/query'
     const query = async (startDate: string, endDate: string, dimensions: string[]) => {
       const data = await googlePost<{ rows?: SearchRow[] }>(WEBMASTERS, url, {
-        startDate, endDate, dimensions, type: 'web', dataState: 'final', rowLimit: LIMIT,
+        startDate,
+        endDate,
+        dimensions,
+        type: 'web',
+        dataState: 'final',
+        rowLimit: LIMIT,
         // A domain property may also contain app.doscientos.es and other subdomains.
         aggregationType: 'byPage',
-        dimensionFilterGroups: [{ filters: [{ dimension: 'page', operator: 'includingRegex', expression: '^https://(www[.])?doscientos[.]es/' }] }],
+        dimensionFilterGroups: [
+          {
+            filters: [
+              {
+                dimension: 'page',
+                operator: 'includingRegex',
+                expression: '^https://(www[.])?doscientos[.]es/',
+              },
+            ],
+          },
+        ],
       })
       return data.rows ?? []
     }
     const { from, to, previousFrom, previousTo } = period
-    const [total, previous, dates, pages, previousPages, keywords, queries] = await Promise.all([
-      query(from, to, []), query(previousFrom, previousTo, []),
-      query(from, to, ['date']), query(from, to, ['page']),
-      query(previousFrom, previousTo, ['page']), query(from, to, ['query']),
+    const [
+      total,
+      previous,
+      dates,
+      pages,
+      previousPages,
+      keywords,
+      queries,
+      previousDates,
+      previousKeywords,
+    ] = await Promise.all([
+      query(from, to, []),
+      query(previousFrom, previousTo, []),
+      query(from, to, ['date']),
+      query(from, to, ['page']),
+      query(previousFrom, previousTo, ['page']),
+      query(from, to, ['query']),
       query(from, to, ['query', 'page']),
+      query(previousFrom, previousTo, ['date']).catch(() => null),
+      query(previousFrom, previousTo, ['query']).catch(() => null),
     ])
     return {
-      total: summarize(total), previous: summarize(previous),
+      total: summarize(total),
+      previous: summarize(previous),
       daily: dates.sort((a, b) => (a.keys?.[0] ?? '').localeCompare(b.keys?.[0] ?? '')),
-      pages, previousPages, keywords, queries,
-      brandKnown: summarize(keywords.filter(row => isBrand(row.keys?.[0] ?? ''))),
-      nonBrandKnown: summarize(keywords.filter(row => !isBrand(row.keys?.[0] ?? ''))),
-      coverage: [pages, previousPages, keywords, queries].some(rows => rows.length >= LIMIT) ? 'row_limit' : 'top_rows_only',
+      pages,
+      previousPages,
+      keywords,
+      queries,
+      previousDates: previousDates ?? [],
+      previousKeywords: previousKeywords ?? [],
+      comparisonPartial: previousDates === null || previousKeywords === null,
+      brandKnown: summarize(keywords.filter((row) => isBrand(row.keys?.[0] ?? ''))),
+      nonBrandKnown: summarize(keywords.filter((row) => !isBrand(row.keys?.[0] ?? ''))),
+      coverage: [pages, previousPages, keywords, queries, previousKeywords ?? []].some(
+        (rows) => rows.length >= LIMIT,
+      )
+        ? 'row_limit'
+        : 'top_rows_only',
       fetchedAt: new Date().toISOString(),
     }
   },
-  ['seo-search-console-v1'],
+  ['seo-search-console-v2'],
   { revalidate: 3600 },
 )
 
@@ -78,12 +122,26 @@ type AnalyticsRow = {
 
 export const analytics = unstable_cache(
   async (property: string, period: Period) => {
-    const result = await googlePost<{ rows?: AnalyticsRow[]; rowCount?: number; totals?: AnalyticsRow[]; metadata?: { subjectToThresholding?: boolean; dataLossFromOtherRow?: boolean } }>(
-      ANALYTICS, 'https://analyticsdata.googleapis.com/v1beta/properties/' + encodeURIComponent(property) + ':runReport', {
+    const result = await googlePost<{
+      rows?: AnalyticsRow[]
+      rowCount?: number
+      totals?: AnalyticsRow[]
+      metadata?: { subjectToThresholding?: boolean; dataLossFromOtherRow?: boolean }
+    }>(
+      ANALYTICS,
+      'https://analyticsdata.googleapis.com/v1beta/properties/' +
+        encodeURIComponent(property) +
+        ':runReport',
+      {
         dateRanges: [{ startDate: period.from, endDate: period.to }],
         dimensions: [{ name: 'landingPage' }],
         metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }, { name: 'keyEvents' }],
-        dimensionFilter: { filter: { fieldName: 'sessionDefaultChannelGroup', stringFilter: { matchType: 'EXACT', value: 'Organic Search' } } },
+        dimensionFilter: {
+          filter: {
+            fieldName: 'sessionDefaultChannelGroup',
+            stringFilter: { matchType: 'EXACT', value: 'Organic Search' },
+          },
+        },
         metricAggregations: ['TOTAL'],
         orderBys: [{ metric: { metricName: 'sessions' }, desc: true }],
         limit: 1000,
@@ -96,8 +154,13 @@ export const analytics = unstable_cache(
     })
     return {
       total: result.totals?.[0] ? metrics(result.totals[0]) : null,
-      pages: (result.rows ?? []).map(row => ({ page: row.dimensionValues?.[0]?.value ?? '(not set)', ...metrics(row) })),
-      partial: (result.rowCount ?? 0) > (result.rows?.length ?? 0) || Boolean(result.metadata?.subjectToThresholding || result.metadata?.dataLossFromOtherRow),
+      pages: (result.rows ?? []).map((row) => ({
+        page: row.dimensionValues?.[0]?.value ?? '(not set)',
+        ...metrics(row),
+      })),
+      partial:
+        (result.rowCount ?? 0) > (result.rows?.length ?? 0) ||
+        Boolean(result.metadata?.subjectToThresholding || result.metadata?.dataLossFromOtherRow),
       fetchedAt: new Date().toISOString(),
     }
   },
@@ -117,19 +180,29 @@ export type IndexResult = {
 export const inspectIndex = unstable_cache(
   async (site: string, url: string) => {
     const result = await googlePost<{ inspectionResult?: { indexStatusResult?: IndexResult } }>(
-      WEBMASTERS, 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
+      WEBMASTERS,
+      'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect',
       { inspectionUrl: url, siteUrl: site, languageCode: 'es' },
     )
     return result.inspectionResult?.indexStatusResult ?? null
   },
-  ['seo-index-v1'], { revalidate: 86400 },
+  ['seo-index-v1'],
+  { revalidate: 86400 },
 )
 
 export function seoGoogleConfig() {
   const env = serverEnv()
   return {
     enabled: isGoogleEnabled(),
-    site: ['sc-domain:doscientos.es', 'https://doscientos.es/', 'https://www.doscientos.es/'].includes(env.GOOGLE_SEARCH_CONSOLE_SITE_URL) ? env.GOOGLE_SEARCH_CONSOLE_SITE_URL : '',
-    property: /^\d+$/.test(env.GOOGLE_ANALYTICS_PROPERTY_ID) ? env.GOOGLE_ANALYTICS_PROPERTY_ID : '',
+    site: [
+      'sc-domain:doscientos.es',
+      'https://doscientos.es/',
+      'https://www.doscientos.es/',
+    ].includes(env.GOOGLE_SEARCH_CONSOLE_SITE_URL)
+      ? env.GOOGLE_SEARCH_CONSOLE_SITE_URL
+      : '',
+    property: /^\d+$/.test(env.GOOGLE_ANALYTICS_PROPERTY_ID)
+      ? env.GOOGLE_ANALYTICS_PROPERTY_ID
+      : '',
   }
 }
