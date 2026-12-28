@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.304",
+      "date": "2026-12-28",
+      "title": "v0.1.304",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Organic acquisition and SEO intelligence (#57)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "016368186b251b6215f2ddeae552b7599efad59a",
+          "type": "feat",
+          "scope": null,
+          "breaking": false,
+          "description": "Organic acquisition and SEO intelligence (#57)"
+        }
+      ]
+    },
+    {
       "version": "0.1.303",
       "date": "2026-12-27",
       "title": "v0.1.303",

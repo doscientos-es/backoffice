@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-28 — v0.1.304
+
+### Nuevas funciones
+
+- Organic acquisition and SEO intelligence (#57)
+
 ## 2026-12-27 — v0.1.303
 
 ### Nuevas funciones
