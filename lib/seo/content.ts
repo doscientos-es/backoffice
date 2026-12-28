@@ -19,9 +19,7 @@ export function contentIdeas(rows: SearchRow[]): ContentIdea[] {
   for (const row of rows) {
     const query = row.keys?.[0]
     const path = landingPath(row.keys?.[1])
-    if (!query || !path || row.impressions < 30 || row.position <= 3) continue
-    const intent = searchIntent(query, path)
-    if (intent !== 'commercial' && intent !== 'informational') continue
+    if (!query || !path) continue
     const prior = best.get(query)
     if (!prior || row.impressions > prior.impressions) best.set(query, row)
   }
@@ -30,8 +28,9 @@ export function contentIdeas(rows: SearchRow[]): ContentIdea[] {
   for (const row of [...best.values()].sort((a, b) => b.impressions - a.impressions)) {
     const query = row.keys?.[0] ?? ''
     const page = landingPath(row.keys?.[1])
-    if (!page) continue
+    if (!page || row.impressions < 30 || row.position <= 3) continue
     const intent = searchIntent(query, page)
+    if (intent !== 'commercial' && intent !== 'informational') continue
     const type = pageType(page)
     const kind =
       intent === 'informational' && type !== 'content' && row.position > 10

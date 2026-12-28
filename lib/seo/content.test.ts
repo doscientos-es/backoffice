@@ -33,6 +33,21 @@ describe('SEO cross-source signals', () => {
     expect(ideas[0]?.trendsUrl).toContain('geo=ES')
     expect(ideas[0]?.recommendation).toContain('crm para empresas energéticas')
   })
+  it('does not propose a new landing if the dominant URL already ranks in the top three', () => {
+    const query = 'crm para empresas energéticas'
+    expect(
+      contentIdeas([
+        row(query, '/crm-asesoria-energetica', 1000, 2),
+        row(query, '/projects/optinergia', 40, 22),
+      ]),
+    ).toEqual([])
+    expect(
+      contentIdeas([
+        row(query, '/projects/optinergia', 40, 22),
+        row(query, '/crm-asesoria-energetica', 1000, 12),
+      ]),
+    ).toMatchObject([{ type: 'improve_page', page: '/crm-asesoria-energetica' }])
+  })
   it('separates event attribution and excludes paid events from organic counts', () => {
     const event = {
       landing_path: '/automatizar-excel',
