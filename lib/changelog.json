@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.307",
+      "date": "2026-12-28",
+      "title": "v0.1.307",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Centro de mando orgánico, contenido y señales de negocio (#63)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "f968207e7a9cac7ccc5579861a0857d4cb0341c0",
+          "type": "feat",
+          "scope": "seo",
+          "breaking": false,
+          "description": "Centro de mando orgánico, contenido y señales de negocio (#63)"
+        }
+      ]
+    },
+    {
       "version": "0.1.306",
       "date": "2026-12-28",
       "title": "v0.1.306",

@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-28 — v0.1.307
+
+### Nuevas funciones
+
+- Centro de mando orgánico, contenido y señales de negocio (#63)
+
 ## 2026-12-28 — v0.1.306
 
 ### Correcciones
