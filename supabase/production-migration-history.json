@@ -2,6 +2,12 @@
   "through": "20261221150841",
   "historicalFilesSha256": "cc808326eb942e465b2aa6e758d4782db6b02abc9d97f61ade67302ca7f3aaf5",
   "pendingLegacy": ["20261217191908_project_github_work_estimates.sql"],
+  "recordedSources": {
+    "20261226190000": {
+      "filename": "20261226190000_close_reminders_of_closed_leads.sql",
+      "sha256": "a81249787f1681cdef1b06374b457d53afa37034fadc0cc8a90aebb818ce623a"
+    }
+  },
   "versions": [
     "20260525120000",
     "20260525120100",

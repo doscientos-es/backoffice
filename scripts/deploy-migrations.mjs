@@ -58,31 +58,54 @@ export function migrationTarget(value) {
   return url
 }
 
-function prepareMigrations(workdir) {
+export function prepareMigrations(workdir, migrationsDir = migrations, migrationHistory = history) {
   const directory = join(workdir, 'supabase', 'migrations')
   mkdirSync(directory, { recursive: true })
-  const versions = new Set(history.versions)
+  const versions = new Set(migrationHistory.versions)
+  const recordedSources = migrationHistory.recordedSources ?? {}
+  const seenRecordedSources = new Set()
   const checksum = createHash('sha256')
-  const pendingLegacy = new Set(history.pendingLegacy)
-  for (const filename of readdirSync(migrations).sort()) {
+  const pendingLegacy = new Set(migrationHistory.pendingLegacy)
+  for (const filename of readdirSync(migrationsDir).sort()) {
     if (!filename.endsWith('.sql')) continue
     const version = /^(\d{14})_.+\.sql$/.exec(filename)?.[1]
     if (!version) throw new Error(`Invalid migration filename: ${filename}`)
-    const source = new URL(filename, migrations)
-    if (version <= history.through && !pendingLegacy.delete(filename)) {
+    const source = new URL(filename, migrationsDir)
+    if (version <= migrationHistory.through && !pendingLegacy.delete(filename)) {
       checksum.update(`${filename}\0`)
       checksum.update(readFileSync(source, 'utf8').replaceAll('\r\n', '\n'))
       checksum.update('\0')
       continue
     }
-    if (versions.has(version)) throw new Error(`Duplicate migration version: ${version}`)
+    if (versions.has(version)) {
+      // A late migration may be recorded in production and still have its SQL
+      // source in Git. Accept only the explicitly pinned, unchanged source.
+      // Keep the fail-closed history sentinel below rather than copying SQL.
+      const pinned = recordedSources[version]
+      if (
+        version <= migrationHistory.through ||
+        !pinned ||
+        seenRecordedSources.has(version) ||
+        pinned.filename !== filename ||
+        pinned.sha256 !== createHash('sha256').update(readFileSync(source, 'utf8').replaceAll('\r\n', '\n')).digest('hex')
+      ) {
+        throw new Error(`Duplicate migration version: ${version}`)
+      }
+      seenRecordedSources.add(version)
+      continue
+    }
     versions.add(version)
     copyFileSync(source, join(directory, filename))
   }
-  if (pendingLegacy.size || checksum.digest('hex') !== history.historicalFilesSha256) {
+  if (pendingLegacy.size || checksum.digest('hex') !== migrationHistory.historicalFilesSha256) {
     throw new Error('The historical migration files changed. Add new SQL in a new migration.')
   }
-  for (const version of history.versions) {
+  for (const version of Object.keys(recordedSources)) {
+    if (!seenRecordedSources.has(version)) {
+      throw new Error(`Recorded production migration source is missing: ${version}`)
+    }
+  }
+  for (const version of migrationHistory.versions) {
     if (!/^\d{14}$/.test(version))
       throw new Error('Invalid version in production migration history')
     // Supabase skips applied versions. If a recorded version is missing, it must never be recreated.
