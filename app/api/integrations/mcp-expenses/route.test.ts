@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   remove: vi.fn(),
   rpc: vi.fn(),
   insert: vi.fn(),
+  update: vi.fn(),
   existingAttachment: null as Record<string, unknown> | null,
   importedAttachment: null as Record<string, unknown> | null,
   extract: vi.fn(),
@@ -47,6 +48,10 @@ vi.mock('@supabase/supabase-js', () => ({
           limit: () => builder,
           insert: (row: unknown) => {
             state.insert(row)
+            return builder
+          },
+          update: (row: unknown) => {
+            state.update(row)
             return builder
           },
           single: async () => ({ data: { id: 'test' }, error: null }),
@@ -217,6 +222,78 @@ describe('MCP expense import', () => {
     )
     expect(state.extract).toHaveBeenCalledTimes(1)
   })
+  it('imports a single-rate supplier total with a one-cent declared VAT difference', async () => {
+    const fields = {
+      vendor: 'Prueba',
+      currency: 'EUR',
+      expense_date: '2026-12-19',
+      subtotal: 8.26,
+      tax_rate: 21,
+    }
+    state.extract.mockResolvedValue({
+      suggestion: { ...fields, total: 10 },
+      source: 'ai',
+    })
+    expect(await (await run({ action: 'prepare', file })).json()).toMatchObject({
+      status: 'ready_to_import',
+      fields: { ...fields, tax_breakdown: [{ base: 8.26, rate: 21, tax_amount: 1.74 }] },
+    })
+    // The deployed MCP schema may still send only base, rate and total.
+    const response = await run({
+      action: 'import',
+      file,
+      documentHash,
+      confirm: true,
+      invoiceTotal: 10,
+      fields,
+    })
+    expect(await response.json()).toMatchObject({ status: 'created_pending_review' })
+    expect(state.rpc).toHaveBeenCalledWith(
+      'mcp_import_expense_invoice',
+      expect.objectContaining({
+        p_expense: expect.objectContaining({
+          tax_breakdown: [{ base: 8.26, rate: 21, tax_amount: 1.74 }],
+          subtotal: 8.26,
+          tax_rate: 21,
+          tax_amount: 1.74,
+          total: 10,
+        }),
+      }),
+    )
+  })
+
+  it('rejects a one-cent mismatch when VAT is mixed or zero, before upload', async () => {
+    for (const [tax_breakdown, invoiceTotal] of [
+      [
+        [
+          { base: 8.26, rate: 21 },
+          { base: 1, rate: 10 },
+        ],
+        11.1,
+      ],
+      [[{ base: 8.26, rate: 0 }], 8.27],
+    ] as const) {
+      expect(
+        await (
+          await run({
+            action: 'import',
+            file,
+            documentHash,
+            confirm: true,
+            invoiceTotal,
+            fields: {
+              vendor: 'Prueba',
+              currency: 'EUR',
+              expense_date: '2026-12-19',
+              tax_breakdown,
+            },
+          })
+        ).json(),
+      ).toMatchObject({ status: 'needs_input' })
+    }
+    expect(state.upload).not.toHaveBeenCalled()
+  })
+
   it('does not import a mixed breakdown which disagrees with the invoice total', async () => {
     const response = await run({
       action: 'import',
@@ -239,6 +316,43 @@ describe('MCP expense import', () => {
       missingFields: ['tax_breakdown'],
     })
     expect(state.rpc).not.toHaveBeenCalled()
+  })
+
+  it('preserves declared amounts when a legacy edit resubmits the same tax group', async () => {
+    state.current = {
+      id: expenseId,
+      subtotal: 8.26,
+      tax_rate: 21,
+      payment_source: 'company',
+      tax_breakdown: [{ base: 8.26, rate: 21, tax_amount: 1.74 }],
+    }
+    await run({
+      action: 'update',
+      expenseId,
+      expectedVersion: 1,
+      confirm: true,
+      fields: { tax_breakdown: [{ base: 8.26, rate: 21 }] },
+    })
+    expect(state.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tax_breakdown: [{ base: 8.26, rate: 21, tax_amount: 1.74 }],
+        tax_amount: 1.74,
+        total: 10,
+      }),
+    )
+    await run({
+      action: 'update',
+      expenseId,
+      expectedVersion: 1,
+      confirm: true,
+      fields: { subtotal: 10 },
+    })
+    expect(state.update).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        tax_amount: 2.1,
+        total: 12.1,
+      }),
+    )
   })
 
   it('returns an existing import without uploading another copy', async () => {

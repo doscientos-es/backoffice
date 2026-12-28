@@ -7,7 +7,11 @@ import { z } from 'zod'
 import { attachmentIdentity, attachmentStoragePath, attachmentTargets } from '@/lib/attachments/mcp'
 import type { MemberRole } from '@/lib/auth'
 import { isGoogleEnabled, publicEnv, serverEnv } from '@/lib/env'
-import { expenseTaxTotals, parseExpenseTaxBreakdown } from '@/lib/finance/expense-tax'
+import {
+  expenseTaxTotals,
+  parseExpenseTaxBreakdown,
+  reconcileExpenseTaxTotal,
+} from '@/lib/finance/expense-tax'
 import { extractExpenseInvoice } from '@/lib/finance/invoice-extraction'
 import {
   ChatInvoiceFile,
@@ -259,9 +263,36 @@ export async function POST(request: Request) {
       const badLink = await validateLinks(db, patch)
       if (badLink) return badLink
       if (patch.tax_breakdown || patch.subtotal !== undefined || patch.tax_rate !== undefined) {
-        const previous = parseExpenseTaxBreakdown(current.data.tax_breakdown)?.[0]
-        const lines = patch.tax_breakdown ?? [
-          { ...previous, base: merged.subtotal, rate: merged.tax_rate },
+        const previousLines = parseExpenseTaxBreakdown(current.data.tax_breakdown)
+        const previous = previousLines?.[0]
+        // Old MCP clients omit the optional declared VAT field. Preserve it
+        // when the supplied lines still match the original groups in order.
+        const sameGroups =
+          patch.tax_breakdown &&
+          previousLines &&
+          patch.tax_breakdown.length === previousLines.length &&
+          patch.tax_breakdown.every(
+            (line, i) =>
+              line.base === previousLines[i]?.base &&
+              line.rate === previousLines[i]?.rate &&
+              line.description === previousLines[i]?.description,
+          )
+        const updatedLines = sameGroups
+          ? patch.tax_breakdown!.map((line, i) => ({
+              ...line,
+              tax_amount: line.tax_amount ?? previousLines![i]?.tax_amount,
+            }))
+          : patch.tax_breakdown
+        const lines = updatedLines ?? [
+          {
+            description: previous?.description,
+            base: merged.subtotal,
+            rate: merged.tax_rate,
+            tax_amount:
+              previous && previous.base === merged.subtotal && previous.rate === merged.tax_rate
+                ? previous.tax_amount
+                : undefined,
+          },
         ]
         const totals = expenseTaxTotals(lines)
         if (totals.total > 9_999_999_999.99)
@@ -438,19 +469,26 @@ export async function POST(request: Request) {
       if (result.requiresConfirmation)
         return respond({ status: 'confirm_large_document', ...result })
       const { suggestion } = result
-      const calculated = suggestion.tax_breakdown?.length
-        ? expenseTaxTotals(suggestion.tax_breakdown).total
+      const extracted = suggestion.tax_breakdown?.length
+        ? suggestion.tax_breakdown
         : suggestion.subtotal !== null && suggestion.tax_rate !== null
-          ? expenseTaxTotals([{ base: suggestion.subtotal, rate: suggestion.tax_rate }]).total
+          ? [{ base: suggestion.subtotal, rate: suggestion.tax_rate }]
           : null
-      const totalMatches =
-        calculated === null || suggestion.total === null || calculated === suggestion.total
+      const reconciled = extracted ? reconcileExpenseTaxTotal(extracted, suggestion.total) : null
+      const totalMatches = !extracted || Boolean(reconciled)
       const fields = Object.fromEntries(
         Object.entries(ImportExpenseFields.shape).flatMap(([key, schema]) => {
           const valid = schema.safeParse(suggestion[key as keyof typeof suggestion])
           return valid.success && valid.data != null ? [[key, valid.data]] : []
         }),
       )
+      if (
+        reconciled &&
+        (suggestion.tax_breakdown?.length ||
+          reconciled.some((line) => line.tax_amount !== undefined))
+      ) {
+        fields.tax_breakdown = reconciled
+      }
       if (!totalMatches) {
         delete fields.subtotal
         delete fields.tax_rate
@@ -466,7 +504,14 @@ export async function POST(request: Request) {
         invoiceTotal: suggestion.total,
         confidence: suggestion.confidence,
         warning: totalMatches
-          ? result.warning
+          ? reconciled?.some(
+              (line) =>
+                line.tax_amount !== undefined &&
+                expenseTaxTotals([{ base: line.base, rate: line.rate }]).taxAmount !==
+                  line.tax_amount,
+            )
+            ? 'Se conserva el IVA de la factura con su diferencia de redondeo. Comprueba el documento original.'
+            : result.warning
           : 'La base y el IVA extraídos no cuadran con el total de la factura.',
       })
     }
@@ -474,18 +519,21 @@ export async function POST(request: Request) {
     const complete = CompleteInvoiceFields.safeParse(input.fields)
     if (!complete.success) return failed('Completa los datos obligatorios del gasto.', 422)
     const fields = complete.data
-    const lines = fields.tax_breakdown ?? [{ base: fields.subtotal!, rate: fields.tax_rate! }]
-    const totals = expenseTaxTotals(lines)
-    if (totals.total > 9_999_999_999.99)
-      return failed('El importe supera el límite del backoffice.', 422)
-    if (input.invoiceTotal !== undefined && totals.total !== input.invoiceTotal) {
+    const suppliedLines = fields.tax_breakdown ?? [
+      { base: fields.subtotal!, rate: fields.tax_rate! },
+    ]
+    const lines = reconcileExpenseTaxTotal(suppliedLines, input.invoiceTotal)
+    if (!lines) {
       return respond({
         status: 'needs_input',
         missingFields: fields.tax_breakdown ? ['tax_breakdown'] : ['subtotal', 'tax_rate'],
         warning: 'La base más el IVA no coincide con el total indicado.',
-        calculatedTotal: totals.total,
+        calculatedTotal: expenseTaxTotals(suppliedLines).total,
       })
     }
+    const totals = expenseTaxTotals(lines)
+    if (totals.total > 9_999_999_999.99)
+      return failed('El importe supera el límite del backoffice.', 422)
     const attachmentId = randomUUID()
     const path = `expense/mcp/${user.id}/${attachmentId}`
     const storage = getStorage()

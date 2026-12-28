@@ -99,7 +99,14 @@ export function ExpenseFormFields({
   const lines = items.map(({ id: _id, ...line }) => line)
   const totals = expenseTaxTotals(lines, deductible)
   const changeLine = (id: number, patch: Partial<ExpenseTaxLine>) => {
-    setItems((old) => old.map((line) => (line.id === id ? { ...line, ...patch } : line)))
+    setItems((old) =>
+      old.map((line) => {
+        if (line.id !== id) return line
+        const next = { ...line, ...patch }
+        if (next.base !== line.base || next.rate !== line.rate) delete next.tax_amount
+        return next
+      }),
+    )
     onProjectIdChange?.()
   }
 
@@ -307,66 +314,90 @@ export function ExpenseFormFields({
         <input type="hidden" name="subtotal" value={totals.subtotal} />
         <input type="hidden" name="tax_rate" value={lines.length === 1 ? lines[0]!.rate : 0} />
         <input type="hidden" name="tax_breakdown" value={JSON.stringify(lines)} />
-        {items.map((line, index) => (
-          <div key={line.id} className="space-y-3 rounded-lg border border-border p-3">
-            <div className="flex items-center gap-2">
-              <Input
-                aria-label={`Concepto de partida ${index + 1}`}
-                placeholder="Concepto (opcional)"
-                maxLength={400}
-                defaultValue={line.description ?? ''}
-                onChange={(e) => changeLine(line.id, { description: e.target.value || undefined })}
-              />
-              {items.length > 1 && (
-                <button
-                  type="button"
-                  className="text-sm text-destructive"
-                  aria-label={`Quitar partida ${index + 1}`}
-                  onClick={() => {
-                    setItems((old) => old.filter((item) => item.id !== line.id))
-                    onProjectIdChange?.()
-                  }}
-                >
-                  Quitar
-                </button>
-              )}
-            </div>
-            <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-3">
-              <FormRow label="Base imponible" htmlFor={`${idPrefix}-base-${line.id}`}>
+        {items.map((line, index) => {
+          const calculatedVat = expenseTaxTotals([{ base: line.base, rate: line.rate }]).taxAmount
+          const tolerance = line.base > 0 && line.rate > 0 ? 1 : 0
+          const calculatedCents = Math.round(calculatedVat * 100)
+          return (
+            <div key={line.id} className="space-y-3 rounded-lg border border-border p-3">
+              <div className="flex items-center gap-2">
                 <Input
-                  id={`${idPrefix}-base-${line.id}`}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max="9999999999.99"
-                  inputMode="decimal"
-                  required
-                  defaultValue={line.base}
-                  onChange={(e) => changeLine(line.id, { base: Number(e.target.value) || 0 })}
+                  aria-label={`Concepto de partida ${index + 1}`}
+                  placeholder="Concepto (opcional)"
+                  maxLength={400}
+                  defaultValue={line.description ?? ''}
+                  onChange={(e) =>
+                    changeLine(line.id, { description: e.target.value || undefined })
+                  }
                 />
-              </FormRow>
-              <FormRow label="IVA %" htmlFor={`${idPrefix}-rate-${line.id}`}>
-                <Input
-                  id={`${idPrefix}-rate-${line.id}`}
-                  type="number"
-                  step="0.01"
-                  min="0"
-                  max="100"
-                  inputMode="decimal"
-                  required
-                  defaultValue={line.rate}
-                  onChange={(e) => changeLine(line.id, { rate: Number(e.target.value) || 0 })}
-                />
-              </FormRow>
-              <div className="col-span-2 text-right sm:col-span-1">
-                <p className="text-xs text-muted-foreground">Total partida</p>
-                <p className="text-sm font-medium tabular-nums">
-                  {formatEUR(expenseTaxTotals([line]).total)}
-                </p>
+                {items.length > 1 && (
+                  <button
+                    type="button"
+                    className="text-sm text-destructive"
+                    aria-label={`Quitar partida ${index + 1}`}
+                    onClick={() => {
+                      setItems((old) => old.filter((item) => item.id !== line.id))
+                      onProjectIdChange?.()
+                    }}
+                  >
+                    Quitar
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-2 items-end gap-3 sm:grid-cols-4">
+                <FormRow label="Base imponible" htmlFor={`${idPrefix}-base-${line.id}`}>
+                  <Input
+                    id={`${idPrefix}-base-${line.id}`}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="9999999999.99"
+                    inputMode="decimal"
+                    required
+                    defaultValue={line.base}
+                    onChange={(e) => changeLine(line.id, { base: Number(e.target.value) || 0 })}
+                  />
+                </FormRow>
+                <FormRow label="IVA %" htmlFor={`${idPrefix}-rate-${line.id}`}>
+                  <Input
+                    id={`${idPrefix}-rate-${line.id}`}
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    max="100"
+                    inputMode="decimal"
+                    required
+                    defaultValue={line.rate}
+                    onChange={(e) => changeLine(line.id, { rate: Number(e.target.value) || 0 })}
+                  />
+                </FormRow>
+                <FormRow label="IVA factura (opcional)" htmlFor={`${idPrefix}-vat-${line.id}`}>
+                  <Input
+                    id={`${idPrefix}-vat-${line.id}`}
+                    type="number"
+                    step="0.01"
+                    min={Math.max(0, calculatedCents - tolerance) / 100}
+                    max={(calculatedCents + tolerance) / 100}
+                    inputMode="decimal"
+                    placeholder={calculatedVat.toFixed(2)}
+                    value={line.tax_amount ?? ''}
+                    onChange={(e) =>
+                      changeLine(line.id, {
+                        tax_amount: e.target.value === '' ? undefined : Number(e.target.value),
+                      })
+                    }
+                  />
+                </FormRow>
+                <div className="col-span-1 text-right">
+                  <p className="text-xs text-muted-foreground">Total partida</p>
+                  <p className="text-sm font-medium tabular-nums">
+                    {formatEUR(expenseTaxTotals([line]).total)}
+                  </p>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          )
+        })}
         <FormRow
           label="IVA deducible (%)"
           htmlFor={`${idPrefix}-deductible`}
