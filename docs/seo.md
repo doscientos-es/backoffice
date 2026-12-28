@@ -1,0 +1,48 @@
+# SEO de Doscientos
+
+Marketing > SEO y el MCP `get_seo_report` comparten el servicio de lectura
+`lib/seo/report.ts`, sin nuevas tablas, cron, modelos de IA ni dependencias.
+Solo propietarios/administradores con los permisos existentes pueden acceder.
+Las respuestas externas agregadas se cachean una hora; la inspección de índice,
+24 horas. La cohorte del CRM se lee con la sesión/RLS, nunca se cachea entre usuarios.
+
+## Activación (producción)
+
+1. En el proyecto Google Cloud correspondiente a `GOOGLE_SA_CLIENT_EMAIL` existente,
+   habilitar Search Console API y Google Analytics Data API.
+2. En Search Console > Ajustes > Usuarios y permisos, añadir ese email de service
+   account a la propiedad de Doscientos como usuario restringido inicialmente.
+   No es necesario entregar la clave a nadie ni cambiar la delegación de Workspace.
+   Si la inspección no está permitida, comprobar su acceso antes de ampliar permisos.
+3. En GA4 > Administrar > Gestión de acceso a la propiedad, añadir ese email como
+   Lector a la propiedad exclusiva de la landing de Doscientos.
+4. En Vercel > Backoffice > Settings > Environment Variables (Production):
+   - `GOOGLE_SEARCH_CONSOLE_SITE_URL`: identificador exacto, p. ej.
+     `sc-domain:doscientos.es` si es de dominio o `https://doscientos.es/` si es prefijo.
+   - `GOOGLE_ANALYTICS_PROPERTY_ID`: ID numérico de propiedad, no G-XXXXXXXX.
+   - Reutilizar `GOOGLE_SA_CLIENT_EMAIL` y `GOOGLE_SA_PRIVATE_KEY_BASE64`.
+5. Redeploy de Backoffice después de configurar; abrir /marketing/seo y comprobar
+   las tres fuentes. Las consultas en desarrollo/prueba deben usar credenciales y
+   propiedades de prueba, no las de producción.
+6. Tras publicar la versión del servidor MCP, refrescar la lista de herramientas
+   y ejecutar `get_seo_report({days: 28, audit: true})` con OAuth de admin y MFA.
+
+No se necesita API key adicional. La cuenta de servicio accede directamente a las
+propiedades y solo solicita scopes `webmasters.readonly` y `analytics.readonly`.
+Sin credenciales o acceso, la fuente se señala como no configurada/no disponible;
+no se generan métricas ni recomendaciones ficticias.
+
+## Operativa semanal
+
+- Comparar periodos finalizados equivalentes de 28 días; usar 90 días cuando haya
+  poca muestra. Priorizar búsquedas no de marca y páginas que ya han captado leads.
+- Usar las recomendaciones como hipótesis; confirmar intención comercial y
+  estacionalidad. Crear tareas/PR únicamente tras revisión humana.
+- La auditoría opcional muestrea portada, /349 y hasta tres páginas principales.
+  No sustituye a los checks de build de la landing ni a un rastreador completo.
+- No sumar clics, sesiones y leads como si compartiesen denominador. La atribución
+  de CRM es de una cohorte de leads, no una unión por keyword. Facturación neta EUR
+  acumulada de clientes de la cohorte no es beneficio, caja ni ingresos del periodo.
+- Las fechas de Search Console son de California, GA4 de su propiedad y CRM UTC.
+  Las consultas visibles no cubren las búsquedas anonimizadas y la API puede truncar
+  resultados. Las recomendaciones no prometen rankings.
