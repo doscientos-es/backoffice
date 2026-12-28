@@ -180,8 +180,8 @@ export function SeoDashboard({ report }: { report: Report }) {
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(Object.keys(labels) as Metric[]).map((key) => (
           <button
-            key={key}
             type="button"
+            key={key}
             onClick={() => setMetric(key)}
             aria-pressed={metric === key}
             className={
@@ -212,12 +212,11 @@ export function SeoDashboard({ report }: { report: Report }) {
                   {date(report.period.previousFrom)} – {date(report.period.previousTo)}
                 </p>
               </div>
-              <div
-                className="flex flex-wrap gap-1 rounded-lg bg-muted p-1"
-                aria-label="Métrica del gráfico"
-              >
+              <fieldset className="flex flex-wrap gap-1 rounded-lg bg-muted p-1">
+                <legend className="sr-only">Métrica del gráfico</legend>
                 {(Object.keys(labels) as Metric[]).map((key) => (
                   <button
+                    type="button"
                     key={key}
                     className={buttonClass(metric === key)}
                     onClick={() => setMetric(key)}
@@ -226,7 +225,7 @@ export function SeoDashboard({ report }: { report: Report }) {
                     {labels[key]}
                   </button>
                 ))}
-              </div>
+              </fieldset>
             </div>
             {gsc ? (
               <>
@@ -369,6 +368,7 @@ export function SeoDashboard({ report }: { report: Report }) {
             )}
             {report.actions.length > 3 && (
               <button
+                type="button"
                 className="w-full rounded-md border py-2 text-xs font-medium hover:bg-muted"
                 onClick={() => setExpanded(!expanded)}
               >
@@ -686,12 +686,12 @@ function CommandCenter({ report }: { report: Report }) {
           <Card>
             <CardContent className="space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <h2 className="text-base font-semibold">Infraestructura · Cloudflare</h2>
+                <h2 className="text-base font-semibold">Infraestructura web</h2>
                 <span className="text-xs text-muted-foreground">
                   {edge
-                    ? 'Conectado'
+                    ? 'Cloudflare conectado'
                     : report.edge.status === 'not_configured'
-                      ? 'Pendiente de conectar'
+                      ? 'Cloudflare pendiente de conectar'
                       : 'No disponible'}
                 </span>
               </div>
@@ -722,6 +722,20 @@ function CommandCenter({ report }: { report: Report }) {
                   doscientos.es. No requiere conectar ningún plan nuevo.
                 </p>
               )}
+              <div className="flex items-center justify-between gap-2 rounded-md bg-muted/40 p-2.5 text-xs">
+                <span>UptimeRobot · estado actual</span>
+                <strong
+                  className={
+                    report.uptime.data?.status === 'UP'
+                      ? 'text-emerald-700 dark:text-emerald-400'
+                      : 'text-muted-foreground'
+                  }
+                >
+                  {report.uptime.data?.status === 'UP'
+                    ? 'Operativa'
+                    : (report.uptime.data?.status ?? 'No disponible')}
+                </strong>
+              </div>
               <div className="border-t pt-3">
                 <p className="text-xs text-muted-foreground">
                   HTML publicado · muestra {report.technical.data?.pages.length ?? 0} páginas
@@ -809,6 +823,7 @@ function Explorer({ report }: { report: Report }) {
           </div>
           <div className="flex gap-1 rounded-lg bg-muted p-1">
             <button
+              type="button"
               className={buttonClass(tab === 'pages')}
               onClick={() => selectTab('pages')}
               aria-pressed={tab === 'pages'}
@@ -816,6 +831,7 @@ function Explorer({ report }: { report: Report }) {
               Páginas
             </button>
             <button
+              type="button"
               className={buttonClass(tab === 'queries')}
               onClick={() => selectTab('queries')}
               aria-pressed={tab === 'queries'}
@@ -868,7 +884,11 @@ function Explorer({ report }: { report: Report }) {
                     className={th}
                     aria-sort={sort === key ? (ascending ? 'ascending' : 'descending') : 'none'}
                   >
-                    <button onClick={() => sortBy(key)} className="hover:text-foreground">
+                    <button
+                      type="button"
+                      onClick={() => sortBy(key)}
+                      className="hover:text-foreground"
+                    >
                       {labels[key]} {sort === key ? (ascending ? '↑' : '↓') : ''}
                     </button>
                   </th>
@@ -987,6 +1007,7 @@ function Explorer({ report }: { report: Report }) {
           </span>
           {count > limit && (
             <button
+              type="button"
               className="rounded-md border px-3 py-1.5 font-medium text-foreground hover:bg-muted"
               onClick={() => setLimit(limit + 15)}
             >

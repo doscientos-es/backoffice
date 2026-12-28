@@ -11,6 +11,7 @@ vi.mock('./google', () => ({
 }))
 vi.mock('./crm', () => ({ organicCohort: mocks.crm }))
 vi.mock('./cloudflare', () => ({ cloudflareConfigured: () => false, edgeAnalytics: vi.fn() }))
+vi.mock('./uptime', () => ({ uptimeConfigured: () => false, landingUptime: vi.fn() }))
 vi.mock('./technical', () => ({ liveAudit: vi.fn() }))
 import { getSeoReport } from './report'
 

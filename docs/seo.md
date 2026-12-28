@@ -80,3 +80,7 @@ mejorar la página actual, investigar una guía o validar una nueva landing.
 Son hipótesis, no volúmenes del mercado. Contrastar la intención y la tendencia
 en España (enlaces Google/Trends) y comprobar el catálogo existente antes de
 crear una URL. No publica automáticamente.
+
+UptimeRobot: se reutiliza la clave existente de producción para comprobar el
+estado actual del monitor de la landing, con caché de cinco minutos. No se
+interpreta como disponibilidad histórica ni se incluyen otros monitores.

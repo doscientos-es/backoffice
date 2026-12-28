@@ -17,6 +17,7 @@ import {
 } from './model'
 import { liveAudit } from './technical'
 import { topicLabels, topicOf, type Topic } from './topics'
+import { landingUptime, uptimeConfigured } from './uptime'
 
 type Source<T> =
   | { status: 'ok'; data: T }
@@ -40,7 +41,7 @@ export async function getSeoReport(
 ) {
   const period = seoPeriods(days)
   const config = seoGoogleConfig()
-  const [gsc, ga4, crm, events, edge] = await Promise.all([
+  const [gsc, ga4, crm, events, edge, uptime] = await Promise.all([
     source(config.enabled && Boolean(config.site), () => searchConsole(config.site, period)),
     source(config.enabled && Boolean(config.property), () => analytics(config.property, period)),
     source(true, () => organicCohort(db, period)),
@@ -48,6 +49,7 @@ export async function getSeoReport(
       eventDb ? seoEvents(eventDb, period) : Promise.reject(new Error('Not authorized')),
     ),
     source(cloudflareConfigured(), () => edgeAnalytics(period.to)),
+    source(uptimeConfigured(), landingUptime),
   ])
   const actions: Opportunity[] = gsc.data
     ? getOpportunities(gsc.data.queries, gsc.data.pages, gsc.data.previousPages)
@@ -275,6 +277,18 @@ export async function getSeoReport(
       sources: ['Cloudflare'],
     })
   }
+  if (uptime.data?.status === 'DOWN' || uptime.data?.status === 'SEEMS_DOWN') {
+    signals.unshift({
+      title: 'Monitor de la landing en alerta',
+      evidence:
+        'UptimeRobot: ' +
+        uptime.data.status +
+        '. Comprobación actual, no histórico del periodo SEO.',
+      nextStep: 'Comprueba la disponibilidad de la landing antes de hacer cambios de contenido.',
+      tone: 'review',
+      sources: ['UptimeRobot'],
+    })
+  }
   for (const action of actions) {
     const page = combined.get(action.page)
     const eventCounts = events.data?.partial
@@ -418,6 +432,7 @@ export async function getSeoReport(
         : null,
     },
     edge,
+    uptime,
     contentIdeas: gsc.data
       ? contentIdeas(gsc.data.queries).map((idea) => {
           const published = technical.data?.pages.find(
