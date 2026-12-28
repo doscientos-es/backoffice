@@ -158,6 +158,25 @@ export function SeoDashboard({ report }: { report: Report }) {
   const visibleImpressions = breakdown.reduce((sum, item) => sum + item.impressions, 0)
   return (
     <div className="space-y-5">
+      {report.signals.length > 0 && (
+        <div className="grid gap-3 lg:grid-cols-2">
+          {report.signals.map((signal) => (
+            <Card
+              key={signal.title}
+              className={signal.tone === 'review' ? 'border-amber-500/40' : 'border-primary/30'}
+            >
+              <CardContent className="space-y-2">
+                <p className="text-xs font-medium text-muted-foreground">
+                  {signal.sources.join(' + ')}
+                </p>
+                <h2 className="text-base font-semibold">{signal.title}</h2>
+                <p className="text-sm">{signal.evidence}</p>
+                <p className="text-sm text-muted-foreground">{signal.nextStep}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {(Object.keys(labels) as Metric[]).map((key) => (
           <button
@@ -360,6 +379,7 @@ export function SeoDashboard({ report }: { report: Report }) {
         </Card>
       </div>
 
+      <CommandCenter report={report} />
       <div className="grid items-start gap-4 lg:grid-cols-2">
         <Card>
           <CardContent className="space-y-4">
@@ -477,7 +497,255 @@ export function SeoDashboard({ report }: { report: Report }) {
           </CardContent>
         </Card>
       </div>
+      <Card>
+        <CardContent className="space-y-3">
+          <div>
+            <h2 className="text-base font-semibold">Demanda observada e interés comercial</h2>
+            <p className="text-xs text-muted-foreground">
+              Consultas visibles por temática frente a necesidades registradas en el CRM, de todos
+              los canales. Son señales independientes, no una atribución por palabra clave.
+            </p>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead className="border-b bg-muted/40">
+                <tr>
+                  <th className="px-3 py-2 text-left font-medium">Tema</th>
+                  <th className={th}>Consultas visibles</th>
+                  <th className={th}>Impresiones propias</th>
+                  <th className={th}>Leads CRM</th>
+                  <th className={th}>Cualificados</th>
+                  <th className={th}>Acción</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {report.topics.map((topic) => (
+                  <tr key={topic.topic}>
+                    <td className="px-3 py-2 font-medium">{topic.label}</td>
+                    <td className={td}>{fmt(topic.observedQueries)}</td>
+                    <td className={td}>{fmt(topic.observedSearch?.impressions)}</td>
+                    <td className={td}>{fmt(topic.leads)}</td>
+                    <td className={td}>{fmt(topic.qualifiedLeads)}</td>
+                    <td className={td}>
+                      <a
+                        href={topic.researchUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary hover:underline"
+                      >
+                        {(topic.qualifiedLeads ?? 0) > 0 && topic.observedQueries === 0
+                          ? 'Explorar demanda no observada'
+                          : 'Investigar tendencia'}
+                      </a>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Solo temas clasificados por texto. Una ausencia de consultas visibles no prueba que no
+            exista demanda.
+          </p>
+        </CardContent>
+      </Card>
       <Explorer report={report} />
+    </div>
+  )
+}
+
+function CommandCenter({ report }: { report: Report }) {
+  const events = report.events.data
+  const edge = report.edge.data
+  const ideas = report.contentIdeas
+  const ideaLabels = {
+    improve_page: 'Mejorar copy existente',
+    article: 'Investigar artículo',
+    service_page: 'Investigar nueva landing',
+  }
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <Card>
+          <CardContent className="space-y-3">
+            <div>
+              <h2 className="text-base font-semibold">Qué publicar o mejorar</h2>
+              <p className="text-xs text-muted-foreground">
+                Ideas procedentes de consultas reales que ya muestran nuestra web. No son el volumen
+                de búsqueda total de internet.
+              </p>
+            </div>
+            {ideas.length ? (
+              <div className="divide-y">
+                {ideas.slice(0, 5).map((idea) => (
+                  <article key={idea.type + idea.page + idea.query} className="space-y-1.5 py-3">
+                    <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
+                      {ideaLabels[idea.type]}
+                    </span>
+                    <h3 className="text-sm font-semibold">«{idea.query}»</h3>
+                    <p className="text-xs text-muted-foreground">
+                      {fmt(idea.impressions)} impresiones · {fmt(idea.clicks)} clics · posición{' '}
+                      {fmt(idea.position, 1)} · <PageLink path={idea.page} />
+                    </p>
+                    <p className="text-sm">{idea.recommendation}</p>
+                    <details className="rounded-md border bg-muted/20 p-2.5 text-xs">
+                      <summary className="cursor-pointer font-medium">
+                        Propuesta de contenido
+                      </summary>
+                      <div className="mt-2 space-y-1.5">
+                        {idea.currentTitle && (
+                          <p>
+                            <span className="text-muted-foreground">Title actual: </span>
+                            {idea.currentTitle}
+                          </p>
+                        )}
+                        <p>
+                          <span className="text-muted-foreground">
+                            Título orientativo (borrador):{' '}
+                          </span>
+                          {idea.draftTitle}
+                        </p>
+                        <p className="text-muted-foreground">{idea.measure}</p>
+                      </div>
+                    </details>
+                    <div className="flex flex-wrap gap-3 text-xs">
+                      <a
+                        className="text-primary underline-offset-2 hover:underline"
+                        href={idea.searchUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Validar intención en Google
+                      </a>
+                      <a
+                        className="text-primary underline-offset-2 hover:underline"
+                        href={idea.trendsUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Contrastar tendencia en España
+                      </a>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No hay consultas con evidencia suficiente para proponer contenido. Amplía el periodo
+                a 90 días.
+              </p>
+            )}
+          </CardContent>
+        </Card>
+        <div className="space-y-4">
+          <Card>
+            <CardContent className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-semibold">Comportamiento real en la landing</h2>
+                <a
+                  href="/marketing/events"
+                  className="text-xs font-medium text-primary hover:underline"
+                >
+                  Ver recorridos
+                </a>
+              </div>
+              {events ? (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    {events.partial ? 'Muestra parcial · ' : ''}
+                    {fmt(events.observed)} eventos registrados de {fmt(events.available)} ·
+                    selección con señal orgánica
+                  </p>
+                  <div className="grid grid-cols-2 gap-3">
+                    {[
+                      ['Vistas de página', events.organic.page_view],
+                      ['Clics en CTA', events.organic.cta_click],
+                      ['WhatsApp', events.organic.whatsapp_click],
+                      ['Inicios de formulario', events.organic.form_started],
+                      ['Intentos de envío', events.organic.form_submit_attempted],
+                      ['Fallos de envío', events.organic.form_submit_failed],
+                      ['Errores de validación', events.organic.form_validation_failed],
+                      ['Reservas completadas', events.organic.calendar_booking_completed],
+                    ].map(([label, count]) => (
+                      <div key={label} className="rounded-lg bg-muted/40 p-3">
+                        <p className="text-xs text-muted-foreground">{label}</p>
+                        <p className="text-lg font-semibold tabular-nums">{fmt(Number(count))}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Conteos de eventos, no usuarios. {fmt(events.unknown.page_view)} vistas sin
+                    origen concluyente; no se atribuyen automáticamente al SEO.
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">Eventos internos no disponibles.</p>
+              )}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardContent className="space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-base font-semibold">Infraestructura · Cloudflare</h2>
+                <span className="text-xs text-muted-foreground">
+                  {edge
+                    ? 'Conectado'
+                    : report.edge.status === 'not_configured'
+                      ? 'Pendiente de conectar'
+                      : 'No disponible'}
+                </span>
+              </div>
+              {edge ? (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    {date(edge.from)} – {date(edge.to)} · peticiones estimadas, no sesiones
+                  </p>
+                  <div className="grid grid-cols-3 gap-3">
+                    {[
+                      ['Peticiones', edge.requests],
+                      ['404', edge.notFound],
+                      ['5xx', edge.serverErrors],
+                    ].map(([label, count]) => (
+                      <div key={label}>
+                        <p className="text-xs text-muted-foreground">{label}</p>
+                        <p className="text-xl font-semibold tabular-nums">{fmt(Number(count))}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    Incluye bots y recursos. No implica impacto SEO por sí solo.
+                  </p>
+                </>
+              ) : (
+                <p className="text-sm text-muted-foreground">
+                  Configura un token de Analytics de solo lectura y el ID de la zona de
+                  doscientos.es. No requiere conectar ningún plan nuevo.
+                </p>
+              )}
+              <div className="border-t pt-3">
+                <p className="text-xs text-muted-foreground">
+                  HTML publicado · muestra {report.technical.data?.pages.length ?? 0} páginas
+                </p>
+                {report.technical.data?.pages.map((page) => (
+                  <div
+                    key={page.path}
+                    className="mt-2 flex items-center justify-between gap-2 text-xs"
+                  >
+                    <PageLink path={page.path} />
+                    <span className="shrink-0">
+                      {page.status == null
+                        ? 'Sin comprobar'
+                        : 'HTTP ' +
+                          page.status +
+                          (page.issues.length ? ' · ' + page.issues.length + ' revisar' : '')}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   )
 }
@@ -625,6 +893,13 @@ function Explorer({ report }: { report: Report }) {
                               · {pageLabels[row.type]}
                             </span>
                           </summary>
+                          {row.organicEvents && (
+                            <p className="mt-2 text-xs text-muted-foreground">
+                              Eventos orgánicos: {row.organicEvents.cta_click} CTA ·{' '}
+                              {row.organicEvents.form_started} inicios ·{' '}
+                              {row.organicEvents.whatsapp_click} WhatsApp
+                            </p>
+                          )}
                           {row.queries.length > 0 ? (
                             <ul className="mt-2 space-y-2 border-l pl-3">
                               {row.queries.map((item) => (

@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { requirePermission } from '@/lib/auth'
 import { serverEnv } from '@/lib/env'
 import { getSeoReport } from '@/lib/seo/report'
+import { createAdminClient } from '@/lib/supabase/admin'
 import { createServerClient } from '@/lib/supabase/server'
 
 import { SeoDashboard } from './seo-dashboard'
@@ -35,7 +36,13 @@ export default async function SeoPage({
   const params = await searchParams
   const days = params.days === '90' ? 90 : 28
   const audit = params.audit === 'true'
-  const report = await getSeoReport(await createServerClient(), days, audit, 'dashboard')
+  const report = await getSeoReport(
+    await createServerClient(),
+    days,
+    audit,
+    'dashboard',
+    createAdminClient(),
+  )
   const { searchConsole: gsc, analytics: ga4, crm } = report
   return (
     <div className="space-y-5">

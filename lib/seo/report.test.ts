@@ -10,6 +10,7 @@ vi.mock('./google', () => ({
   seoGoogleConfig: () => ({ enabled: true, site: 'sc-domain:example.test', property: '1' }),
 }))
 vi.mock('./crm', () => ({ organicCohort: mocks.crm }))
+vi.mock('./cloudflare', () => ({ cloudflareConfigured: () => false, edgeAnalytics: vi.fn() }))
 vi.mock('./technical', () => ({ liveAudit: vi.fn() }))
 import { getSeoReport } from './report'
 

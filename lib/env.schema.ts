@@ -140,6 +140,9 @@ export const ServerSchema = PublicSchema.extend({
   GOOGLE_CALENDAR_ID: z.string().optional().default(''),
   GOOGLE_SEARCH_CONSOLE_SITE_URL: z.string().optional().default(''),
   GOOGLE_ANALYTICS_PROPERTY_ID: z.string().optional().default(''),
+  // Optional read-only analytics for the landing zone, never a global API key.
+  CLOUDFLARE_SEO_ZONE_ID: z.string().optional().default(''),
+  CLOUDFLARE_SEO_ANALYTICS_TOKEN: z.string().optional().default(''),
   // File Browser (internal backup server)
   FILEBROWSER_API_URL: z.string().url().or(z.literal('')).optional().default(''),
   FILEBROWSER_USER: z.string().optional().default(''),
@@ -181,4 +184,3 @@ export const ServerSchema = PublicSchema.extend({
     .regex(/^https:\/\//)
     .optional(),
 })
-

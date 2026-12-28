@@ -1,6 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 
+import { cloudflareConfigured, edgeAnalytics } from './cloudflare'
+import { contentIdeas } from './content'
 import { organicCohort } from './crm'
+import { seoEvents } from './events'
 import { analytics, inspectIndex, searchConsole, seoGoogleConfig } from './google'
 import {
   getOpportunities,
@@ -13,6 +16,7 @@ import {
   type SearchRow,
 } from './model'
 import { liveAudit } from './technical'
+import { topicLabels, topicOf, type Topic } from './topics'
 
 type Source<T> =
   | { status: 'ok'; data: T }
@@ -32,13 +36,18 @@ export async function getSeoReport(
   days: 28 | 90,
   includeAudit = false,
   detail: 'summary' | 'dashboard' = 'summary',
+  eventDb?: SupabaseClient,
 ) {
   const period = seoPeriods(days)
   const config = seoGoogleConfig()
-  const [gsc, ga4, crm] = await Promise.all([
+  const [gsc, ga4, crm, events, edge] = await Promise.all([
     source(config.enabled && Boolean(config.site), () => searchConsole(config.site, period)),
     source(config.enabled && Boolean(config.property), () => analytics(config.property, period)),
     source(true, () => organicCohort(db, period)),
+    source(Boolean(eventDb), () =>
+      eventDb ? seoEvents(eventDb, period) : Promise.reject(new Error('Not authorized')),
+    ),
+    source(cloudflareConfigured(), () => edgeAnalytics(period.to)),
   ])
   const actions: Opportunity[] = gsc.data
     ? getOpportunities(gsc.data.queries, gsc.data.pages, gsc.data.previousPages)
@@ -46,15 +55,15 @@ export async function getSeoReport(
   const paths = [
     ...new Set([
       '/',
-      '/349',
+      ...(includeAudit ? ['/349'] : []),
+      ...actions.map((action) => action.page),
       ...(gsc.data?.pages
-        .slice(0, 3)
         .map((row) => landingPath(row.keys?.[0]))
         .filter((path): path is string => Boolean(path)) ?? []),
     ]),
-  ].slice(0, 5)
+  ].slice(0, includeAudit ? 5 : 3)
   const [technical, index] = await Promise.all([
-    includeAudit
+    includeAudit || gsc.status === 'ok'
       ? source(true, () => liveAudit(paths))
       : Promise.resolve({ status: 'not_requested' as const, data: null }),
     includeAudit
@@ -197,6 +206,90 @@ export async function getSeoReport(
       })
     }
   }
+  const signals: {
+    title: string
+    evidence: string
+    nextStep: string
+    tone: 'review' | 'info'
+    sources: string[]
+  }[] = []
+  if (gsc.data && ga4.data?.total && crm.data) {
+    const total = gsc.data.total
+    if (total.impressions >= 500 && total.clicks < 100 && ga4.data.total.sessions < 100) {
+      signals.push({
+        title: 'Captación antes que conversión',
+        evidence: `Search Console: ${total.impressions} impresiones y ${total.clicks} clics; GA4: ${ga4.data.total.sessions} sesiones orgánicas; CRM: ${crm.data.firstTouchOrganic} leads atribuidos.`,
+        nextStep:
+          'Prioriza relevancia y posición de servicios con demanda. La muestra aún no permite juzgar una tasa de conversión.',
+        tone: 'info',
+        sources: ['Search Console', 'GA4', 'CRM'],
+      })
+    }
+    if (crm.data.totalLeads >= 5 && crm.data.unknownFirstTouch / crm.data.totalLeads >= 0.3) {
+      signals.push({
+        title: 'Atribución incompleta',
+        evidence: `${crm.data.unknownFirstTouch} de ${crm.data.totalLeads} leads sin origen inicial concluyente.`,
+        nextStep:
+          'Revisa la conservación de UTMs y referrer al enviar formulario, reservar por calendario o iniciar WhatsApp.',
+        tone: 'review',
+        sources: ['CRM', 'Landing'],
+      })
+    }
+  }
+  if (events.data && !events.data.partial) {
+    const organic = events.data.organic
+    if (organic.form_submit_failed >= 3 || organic.form_validation_failed >= 3) {
+      signals.push({
+        title: 'Fricción en el formulario orgánico',
+        evidence: `${organic.form_submit_attempted} intentos registrados, ${organic.form_submit_failed} fallos de envío y ${organic.form_validation_failed} errores de validación.`,
+        nextStep:
+          'Reproduce el flujo móvil y revisa errores y campos de formulario. Son eventos, no personas ni una tasa de abandono.',
+        tone: 'review',
+        sources: ['Eventos internos'],
+      })
+    }
+    for (const { page, counts } of events.data.pages) {
+      if (!combined.has(page)) continue
+      if (counts.form_submit_failed < 3 && counts.form_validation_failed < 3) continue
+      actions.push({
+        kind: 'conversion_review',
+        page,
+        evidence: `${counts.form_submit_failed} fallos de envío y ${counts.form_validation_failed} errores de validación registrados con señal orgánica.`,
+        action: 'Reproduce el formulario de esta página y revisa los campos y mensajes de error.',
+        priority: 92,
+      })
+    }
+  }
+  if (
+    edge.data &&
+    edge.data.requests >= 100 &&
+    edge.data.serverErrors >= 10 &&
+    edge.data.serverErrors / edge.data.requests >= 0.01
+  ) {
+    signals.push({
+      title: 'Errores de entrega en Cloudflare',
+      evidence: `${edge.data.serverErrors} respuestas 5xx de ${edge.data.requests} peticiones HTTP estimadas en siete días UTC.`,
+      nextStep:
+        'Revisa el origen y los errores por ruta en Cloudflare; comprueba si afectan a las URLs SEO. No atribuir automáticamente a visitas orgánicas.',
+      tone: 'review',
+      sources: ['Cloudflare'],
+    })
+  }
+  for (const action of actions) {
+    const page = combined.get(action.page)
+    const eventCounts = events.data?.partial
+      ? null
+      : events.data?.pages.find((item) => item.page === action.page)?.counts
+    if (action.kind !== 'technical' && page?.sessions != null)
+      action.evidence += ` · GA4: ${page.sessions} sesiones orgánicas`
+    if (
+      action.kind !== 'technical' &&
+      eventCounts &&
+      (eventCounts.cta_click || eventCounts.whatsapp_click || eventCounts.form_started)
+    ) {
+      action.evidence += ` · Landing: ${eventCounts.cta_click} CTA, ${eventCounts.whatsapp_click} WhatsApp, ${eventCounts.form_started} inicios de formulario registrados con señal orgánica`
+    }
+  }
   const pages = [...combined.values()]
   const previousByPage = new Map<string, SearchRow[]>()
   for (const row of gsc.data?.previousPages ?? []) {
@@ -228,6 +321,33 @@ export async function getSeoReport(
       previous: previousKeyword.get(query) ?? null,
     }
   })
+  const keywordTopics = new Map<Topic, SearchRow[]>()
+  for (const row of keywords) {
+    if (row.intent !== 'commercial' && row.intent !== 'informational') continue
+    const topic = topicOf(row.keys?.[0])
+    if (topic) keywordTopics.set(topic, [...(keywordTopics.get(topic) ?? []), row])
+  }
+  const topics = (Object.keys(topicLabels) as Topic[])
+    .map((topic) => {
+      const demand = crm.data?.topicDemand?.find((row) => row.topic === topic)
+      const observed = keywordTopics.get(topic) ?? []
+      return {
+        topic,
+        label: topicLabels[topic],
+        observedQueries: gsc.data ? observed.length : null,
+        observedSearch: gsc.data ? summarize(observed) : null,
+        leads: crm.data ? (demand?.leads ?? 0) : null,
+        qualifiedLeads: crm.data ? (demand?.qualified ?? 0) : null,
+        researchUrl:
+          'https://trends.google.com/trends/explore?geo=ES&q=' +
+          encodeURIComponent(topicLabels[topic]),
+      }
+    })
+    .sort(
+      (a, b) =>
+        (b.qualifiedLeads ?? 0) - (a.qualifiedLeads ?? 0) ||
+        (b.observedSearch?.impressions ?? 0) - (a.observedSearch?.impressions ?? 0),
+    )
   const intentBreakdown = (
     ['brand', 'client_navigation', 'commercial', 'informational', 'unknown'] as const
   ).map((intent) => ({
@@ -243,6 +363,9 @@ export async function getSeoReport(
   const enrichedPages = sortedPages.map((row) => ({
     ...row,
     type: pageType(row.page),
+    organicEvents: events.data?.partial
+      ? null
+      : (events.data?.pages.find((item) => item.page === row.page)?.counts ?? null),
     ctr: row.impressions && row.clicks != null ? row.clicks / row.impressions : null,
     previous: previousByPage.has(row.page) ? summarize(previousByPage.get(row.page) ?? []) : null,
     queries: (keywordsByPage.get(row.page) ?? [])
@@ -281,6 +404,31 @@ export async function getSeoReport(
   ]
   return {
     period,
+    events: {
+      status: events.status,
+      data: events.data
+        ? {
+            total: events.data.total,
+            organic: events.data.organic,
+            unknown: events.data.unknown,
+            partial: events.data.partial,
+            observed: events.data.observed,
+            available: events.data.available,
+          }
+        : null,
+    },
+    edge,
+    contentIdeas: gsc.data
+      ? contentIdeas(gsc.data.queries).map((idea) => {
+          const published = technical.data?.pages.find(
+            (page) => page.path === idea.page && page.status === 200,
+          )
+          const currentTitle = published && 'title' in published ? published.title : null
+          return { ...idea, currentTitle, titleIsDraft: true }
+        })
+      : [],
+    signals,
+    topics,
     searchConsole: {
       status: gsc.status,
       data: gsc.data
@@ -326,6 +474,8 @@ export async function getSeoReport(
       'GA4 depende del consentimiento, configuración de eventos y propiedad de la landing. No dividir leads entre clics como si fueran las mismas personas.',
       'Auditoría: muestra limitada de páginas, no crawler completo. La inspección Google es la última versión indexada. No se publica ni modifica nada.',
       'La intención se clasifica por heurísticas de texto y página; las búsquedas de clientes detectadas no son captación propia. Los cambios por fila requieren coincidencia en ambos periodos.',
+      'Temas de demanda: agrupaciones heurísticas de consultas visibles y del campo solución de los leads de todos los canales. No se asignan keywords a leads ni se interpretan impresiones como volumen total del mercado.',
+      'Eventos internos: conteos de eventos registrados con señales de atribución por evento; no son visitantes únicos ni embudo de sesiones. Cloudflare: peticiones HTTP estimadas, incluyen bots y recursos, siete días UTC hasta el cierre SEO; no son visitas orgánicas.',
       'Las recomendaciones son hipótesis con umbrales heurísticos, no promesas de ranking; revisar intención comercial antes de ejecutar.',
     ],
   }

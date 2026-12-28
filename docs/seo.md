@@ -57,3 +57,26 @@ se comparan solo cuando existen filas en ambos periodos; los huecos no son cero.
 El explorador incluye las páginas y consultas principales por clics e impresiones,
 con hasta cinco consultas visibles por página. La clasificación y prioridad son
 heurísticas, no una previsión de tráfico ni una atribución de ventas.
+
+## Centro de decisión y nuevas fuentes
+
+El informe cruza los datos de SEO con el flujo de eventos de conversión que la
+landing ya registra (CTA, WhatsApp, formularios, reservas). Solo después de la
+autorización administrativa existente se lee una proyección acotada de eventos;
+no salen identificadores, IP ni payloads. Hasta 5000 eventos recientes del periodo,
+marcados como muestra parcial si se supera el límite. La atribución por evento
+es una señal, no un recorrido inequívoco ni una tasa de conversión de usuarios.
+
+Cloudflare es opcional: crear un token limitado a la zona doscientos.es con
+Zone > Analytics > Read. Introducir CLOUDFLARE_SEO_ZONE_ID y
+CLOUDFLARE_SEO_ANALYTICS_TOKEN en Vercel Production (no en el chat) y redeploy.
+El dataset HTTP adaptativo estima peticiones, 404 y 5xx de ambos hostnames de
+la landing, durante siete días UTC hasta el cierre SEO. No son sesiones ni
+tráfico orgánico; incluye bots y recursos. Si no está autorizado o falla, se
+muestra como no disponible sin afectar a otras fuentes. No exige un plan de pago.
+
+Las ideas de contenido usan consultas visibles en Search Console: sugieren
+mejorar la página actual, investigar una guía o validar una nueva landing.
+Son hipótesis, no volúmenes del mercado. Contrastar la intención y la tendencia
+en España (enlaces Google/Trends) y comprobar el catálogo existente antes de
+crear una URL. No publica automáticamente.
