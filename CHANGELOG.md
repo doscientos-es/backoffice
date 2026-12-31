@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2026-12-31 — v0.1.308
+
+### Correcciones
+
+- Desactivar emisión fiscal y conservar borradores internos
+
 ## 2026-12-28 — v0.1.307
 
 ### Nuevas funciones

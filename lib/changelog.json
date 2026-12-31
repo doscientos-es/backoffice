@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.308",
+      "date": "2026-12-31",
+      "title": "v0.1.308",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Desactivar emisión fiscal y conservar borradores internos"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "b44208fe50526cd7394525dc790f6a3302cde154",
+          "type": "fix",
+          "scope": "invoices",
+          "breaking": false,
+          "description": "Desactivar emisión fiscal y conservar borradores internos"
+        }
+      ]
+    },
+    {
       "version": "0.1.307",
       "date": "2026-12-28",
       "title": "v0.1.307",
