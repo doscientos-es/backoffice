@@ -53,7 +53,7 @@ export async function GET(): Promise<NextResponse> {
     if (error || !data)
       return NextResponse.json({ error: 'No se pudieron cargar los borradores' }, { status: 500 })
     for (const invoice of data) {
-      const client = invoice.clients
+      const client = Array.isArray(invoice.clients) ? invoice.clients[0] : invoice.clients
       const address = [
         invoice.client_address_street ?? client?.billing_address_street,
         invoice.client_address_zip ?? client?.billing_address_zip,
