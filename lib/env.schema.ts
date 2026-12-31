@@ -36,6 +36,7 @@ export const PublicSchema = z.object({
 })
 
 export const ServerSchema = PublicSchema.extend({
+  WEBMCP_PILOT: z.enum(['false', 'true']).default('false'),
   SUPABASE_SERVICE_ROLE_KEY: z.string().min(20),
   WEB_PUSH_VAPID_PUBLIC_KEY: z.string().optional().default(''),
   WEB_PUSH_VAPID_PRIVATE_KEY: z.string().optional().default(''),

@@ -24,7 +24,8 @@
       }
     ],
     "paths": {
-      "@/*": ["./*"]
+      "@/*": ["./*"],
+      "@doscientos/webmcp": ["./packages/webmcp/src/index.ts"]
     }
   },
   "include": [

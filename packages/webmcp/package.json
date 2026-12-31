@@ -1,0 +1,32 @@
+{
+  "name": "@doscientos/webmcp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Experimental React WebMCP adapter for Doscientos",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.build.json --noEmit"
+  },
+  "dependencies": {
+    "use-webmcp-tool": "0.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "zod": "^4.0.0"
+  }
+}
