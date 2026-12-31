@@ -80,3 +80,6 @@ Cada miembro puede consultar su sueldo y PDFs y consultar o editar su propio IBA
 
 Consulta [Marketing > SEO y configuración de Google](docs/seo.md). Comparte el informe de Search Console, GA4 y CRM con `get_seo_report` del MCP sin nuevas dependencias ni migraciones.
 
+## WebMCP (piloto opt-in)
+
+Consulta [el piloto WebMCP y sus mediciones](docs/webmcp-pilot.md). Está desactivado por defecto (`WEBMCP_PILOT=false`), sin cambios de datos ni permisos adicionales. El adaptador React experimental vive en `packages/webmcp`; no está publicado ni aprobado para adopción general.

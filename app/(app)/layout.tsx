@@ -14,6 +14,7 @@ import { TablePreferences } from '@/components/layout/table-settings'
 import { AssistantSessionProvider } from '@/components/leads/assistant-session-provider'
 import { PwaInstallPrompt } from '@/components/pwa-install-prompt'
 import { MfaSessionGate } from '@/components/security/mfa-session-gate'
+import { WebMcpPilotTools } from '@/components/webmcp/pilot-tools'
 import { hasMfaAccess, requireUser } from '@/lib/auth'
 
 export default async function AppLayout({
@@ -68,6 +69,9 @@ export default async function AppLayout({
         <CallReminderWatcher />
         <MfaSessionGate memberRole={user.role} mfaVerified={mfaVerified} />
         <PwaInstallPrompt />
+        {process.env.WEBMCP_PILOT === 'true' && mfaVerified ? (
+          <WebMcpPilotTools key={user.id} userId={user.id} memberRole={user.role} />
+        ) : null}
       </div>
     </AssistantSessionProvider>
   )

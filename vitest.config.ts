@@ -92,6 +92,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
     alias: {
       '@': path.resolve(__dirname, '.'),
+      '@doscientos/webmcp': path.resolve(__dirname, 'packages/webmcp/src/index.ts'),
       react: path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
       'react-dom/client': path.resolve(__dirname, 'node_modules/react-dom/client'),
