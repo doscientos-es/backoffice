@@ -52,6 +52,8 @@ const { db, authUser, rpc } = vi.hoisted(() => ({
 
 // ── mocks ─────────────────────────────────────────────────────────────────────
 
+vi.mock('@/lib/invoices/fiscal-issuance-mode', () => ({ assertFiscalIssuanceEnabled: () => {} }))
+
 vi.mock('@/lib/invoices/queries', () => ({
   patchInvoiceStatus: async (id: string, patch: Record<string, unknown>) => {
     db.patchedStatus = { id, ...patch }

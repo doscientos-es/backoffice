@@ -56,6 +56,7 @@ export const INVOICE_SORT_COLUMNS = [
   'total',
   'issue_date',
   'issued_at',
+  'created_at',
   'due_date',
 ] as const
 

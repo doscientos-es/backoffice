@@ -1,3 +1,5 @@
+import { FISCAL_ISSUANCE_ENABLED } from '@/lib/invoices/fiscal-issuance-mode'
+
 import type { InvoiceActionInvoice } from './invoice-action-contracts'
 
 /**
@@ -16,20 +18,23 @@ export function getInvoiceActionPolicy(invoice: InvoiceActionInvoice) {
 
   return {
     canEdit: isDraft,
-    canIssue: isDraft,
+    canIssue: FISCAL_ISSUANCE_ENABLED && isDraft,
     canSendEmail: !isDraft,
-    canRecordPayment: isIssued || isOverdue,
-    canRevertPayment: isPaid,
-    canMarkUncollectible: (isIssued || isOverdue) && !invoice.is_uncollectible,
-    canCancel: isIssued || isOverdue,
-    canDelete: invoice.verifactu_status !== 'accepted',
-    canRectify: (isIssued || isPaid || isOverdue) && !invoice.is_rectification,
+    canRecordPayment: isIssued || isOverdue || (isDraft && invoice.amountPaid < invoice.total),
+    canRevertPayment: FISCAL_ISSUANCE_ENABLED && isPaid,
+    canMarkUncollectible:
+      FISCAL_ISSUANCE_ENABLED && (isIssued || isOverdue) && !invoice.is_uncollectible,
+    canCancel: FISCAL_ISSUANCE_ENABLED && (isIssued || isOverdue),
+    canDelete: isDraft && invoice.verifactu_status !== 'accepted' && invoice.amountPaid === 0,
+    canRectify:
+      FISCAL_ISSUANCE_ENABLED && (isIssued || isPaid || isOverdue) && !invoice.is_rectification,
     shouldSendToAeat:
+      FISCAL_ISSUANCE_ENABLED &&
       !isDraft &&
       invoice.verifactu_status !== 'accepted' &&
       invoice.verifactu_status !== 'excluded' &&
       !requiresRegularization,
-    shouldRegularizeAeat: requiresRegularization,
+    shouldRegularizeAeat: FISCAL_ISSUANCE_ENABLED && requiresRegularization,
     hasFiscalProblem,
   }
 }

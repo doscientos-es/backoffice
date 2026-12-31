@@ -72,6 +72,20 @@ describe('fulfillAbacoSubscription', () => {
     })
   })
 
+  it('records a draft without sending any invoice email', async () => {
+    fiscalState('send')
+    single.mockResolvedValue({
+      data: { full_number: null, status: 'draft', is_client_visible: false },
+    })
+    expect(await fulfillAbacoSubscription(payment)).toEqual({ status: 'invoice_review' })
+    expect(rpc).toHaveBeenCalledTimes(1)
+    expect(rpc).toHaveBeenCalledWith('issue_abaco_subscription_invoice', {
+      p_event: payment,
+      p_software: {},
+    })
+    expect(send).not.toHaveBeenCalled()
+  })
+
   it('prefers the new portal URL and falls back to the legacy one', async () => {
     fiscalState('sent')
     env.MENOSLIOS_BILLING_PORTAL_URL = 'https://new.example.test'

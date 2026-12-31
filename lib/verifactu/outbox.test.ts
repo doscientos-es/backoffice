@@ -9,6 +9,8 @@ const { buildQrUrl, limit, maybeSingle, order, update, updateEq } = vi.hoisted((
   updateEq: vi.fn(),
 }))
 
+vi.mock('@/lib/invoices/fiscal-issuance-mode', () => ({ assertFiscalIssuanceEnabled: () => {} }))
+
 vi.mock('@doscientos/verifactu', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@doscientos/verifactu')>()),
   createVerifactuClient: () => ({ buildQrUrl }),

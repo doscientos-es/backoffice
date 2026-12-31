@@ -152,6 +152,7 @@ function InvoicePdfDocument({ data }: { data: InvoicePdfData }) {
   const { company } = data
   const showPaymentInstructions =
     data.status !== 'cancelled' &&
+    data.status !== 'draft' &&
     Boolean(data.company?.iban || data.dueDate || data.portalUrl || data.paymentTerms)
   return (
     <Document title={`Factura ${data.fullNumber}`} author="doscientos">
@@ -173,9 +174,11 @@ function InvoicePdfDocument({ data }: { data: InvoicePdfData }) {
             {data.invoiceType ? <Text style={styles.docType}>{data.invoiceType}</Text> : null}
           </View>
           <View style={styles.headerRight}>
-            <Text style={styles.number}>{data.fullNumber}</Text>
+            <Text style={styles.number}>
+              {data.status === 'draft' ? 'BORRADOR — NO FISCAL' : data.fullNumber}
+            </Text>
             <Text style={styles.status}>{statusLabel(data.status)}</Text>
-            {data.issueDate ? (
+            {data.status !== 'draft' && data.issueDate ? (
               <Text style={styles.metaRow}>Emitida: {formatDate(data.issueDate)}</Text>
             ) : null}
             {data.dueDate ? (

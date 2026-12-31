@@ -19,7 +19,11 @@ export function InvoiceStatus({
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <StatusBadge meta={INVOICE_STATUS} value={status} />
-      <StatusBadge meta={VERIFACTU_STATUS} value={verifactuStatus} labelPrefix="Verifactu · " />
+      {status !== 'draft' ? (
+        <StatusBadge meta={VERIFACTU_STATUS} value={verifactuStatus} labelPrefix="Verifactu · " />
+      ) : (
+        <span className="text-xs text-muted-foreground">Pendiente de emisión por gestoría</span>
+      )}
       {hasFiscalProblem ? (
         <VerifactuIssueDetailsButton
           status={verifactuStatus as 'error' | 'rejected'}

@@ -5,6 +5,13 @@ const { retryDueVerifactuOutbox, serverEnv } = vi.hoisted(() => ({
   serverEnv: vi.fn(),
 }))
 
+const { fiscalMode } = vi.hoisted(() => ({ fiscalMode: { enabled: true } }))
+vi.mock('@/lib/invoices/fiscal-issuance-mode', () => ({
+  get FISCAL_ISSUANCE_ENABLED() {
+    return fiscalMode.enabled
+  },
+}))
+
 vi.mock('@/lib/env', () => ({ serverEnv }))
 vi.mock('@/lib/logger', () => ({
   scopedLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
@@ -21,6 +28,8 @@ function request(token?: string): Request {
 
 describe('GET /api/cron/verifactu-outbox', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
+    fiscalMode.enabled = true
     serverEnv.mockReturnValue({ CRON_SECRET: 'cron-secret' })
     retryDueVerifactuOutbox.mockResolvedValue([])
   })
@@ -35,6 +44,14 @@ describe('GET /api/cron/verifactu-outbox', () => {
     serverEnv.mockReturnValue({ CRON_SECRET: '' })
     const response = await GET(request('anything') as never)
     expect(response.status).toBe(401)
+    expect(retryDueVerifactuOutbox).not.toHaveBeenCalled()
+  })
+
+  it('does not claim or deliver jobs when issuance is disabled', async () => {
+    fiscalMode.enabled = false
+    const response = await GET(request('cron-secret') as never)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ disabled: true, total: 0 })
     expect(retryDueVerifactuOutbox).not.toHaveBeenCalled()
   })
 

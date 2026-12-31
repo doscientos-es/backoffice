@@ -239,6 +239,15 @@ export function calculateFinancialHealth(input: {
         backlogGross += cents(invoice.total)
       }
     }
+    if (invoice.status === 'draft') {
+      // Only real, confirmed cash movements count; never recognize draft amounts as issued revenue.
+      collected += sum(
+        (paymentsByInvoice.get(invoice.id) ?? []).filter((payment) =>
+          inRange(paymentDate(payment.confirmed_at), from, to),
+        ),
+        (payment) => cents(payment.amount),
+      )
+    }
     if (!issued(invoice)) continue
     if (invoice.is_rectification || invoice.status === 'rectified' || cents(invoice.total) < 0) {
       cashRectificationsExcluded += 1

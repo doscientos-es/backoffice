@@ -87,14 +87,14 @@ describe('InvoiceActions', () => {
     expect(within(iconActions).getByRole('button', { name: 'Enviar al cliente' })).toBeTruthy()
     expect(within(iconActions).getByRole('button', { name: 'Más acciones' })).toBeTruthy()
     expect(within(primaryActions).getByRole('button', { name: 'Registrar cobro' })).toBeTruthy()
-    expect(within(primaryActions).getByRole('button', { name: 'Reintentar envío' })).toBeTruthy()
+    expect(within(primaryActions).queryByRole('button', { name: 'Reintentar envío' })).toBeNull()
     expect(
       within(primaryActions).queryByRole('button', { name: 'Regularizar rechazo AEAT' }),
     ).toBeNull()
   })
 
-  it('labels a queued rejection recovery as an AEAT regularization', () => {
-    const { getByRole, queryByRole } = render(
+  it('does not offer an AEAT send for a queued rejection recovery', () => {
+    const { queryByRole } = render(
       <InvoiceActions
         invoice={{
           id: 'invoice-1',
@@ -108,12 +108,12 @@ describe('InvoiceActions', () => {
       />,
     )
 
-    expect(getByRole('button', { name: 'Enviar regularización a AEAT' })).toBeTruthy()
+    expect(queryByRole('button', { name: 'Enviar regularización a AEAT' })).toBeNull()
     expect(queryByRole('button', { name: 'Regularizar rechazo AEAT' })).toBeNull()
   })
 
-  it('offers regularization instead of a normal resend after an AEAT rejection', () => {
-    const { getByRole, queryByRole } = render(
+  it('does not offer regularization or resend after an AEAT rejection', () => {
+    const { queryByRole } = render(
       <InvoiceActions
         invoice={{
           id: 'invoice-1',
@@ -126,7 +126,7 @@ describe('InvoiceActions', () => {
       />,
     )
 
-    expect(getByRole('button', { name: 'Regularizar rechazo AEAT' })).toBeTruthy()
+    expect(queryByRole('button', { name: 'Regularizar rechazo AEAT' })).toBeNull()
     expect(queryByRole('button', { name: 'Enviar a AEAT' })).toBeNull()
   })
 })

@@ -15,16 +15,16 @@ describe('getInvoiceActionPolicy', () => {
   it('only exposes draft-safe actions before issuance', () => {
     expect(getInvoiceActionPolicy(invoice)).toMatchObject({
       canEdit: true,
-      canIssue: true,
-      canRecordPayment: false,
+      canIssue: false,
+      canRecordPayment: true,
       canRectify: false,
     })
   })
 
-  it('protects AEAT-accepted invoices from deletion and enables rectification', () => {
+  it('protects AEAT-accepted invoices from deletion without enabling fiscal rectification', () => {
     expect(
       getInvoiceActionPolicy({ ...invoice, status: 'paid', verifactu_status: 'accepted' }),
-    ).toMatchObject({ canDelete: false, canRectify: true, canRevertPayment: true })
+    ).toMatchObject({ canDelete: false, canRectify: false, canRevertPayment: false })
   })
 
   it('keeps a definitive AEAT rejection out of the normal retry flow', () => {
@@ -36,11 +36,11 @@ describe('getInvoiceActionPolicy', () => {
     ).toMatchObject({
       hasFiscalProblem: true,
       shouldSendToAeat: false,
-      shouldRegularizeAeat: true,
+      shouldRegularizeAeat: false,
     })
   })
 
-  it('regularizes terminal delivery errors instead of offering an impossible retry', () => {
+  it('reports terminal delivery errors without offering a fiscal operation', () => {
     expect(
       getInvoiceActionPolicy({
         ...invoice,
@@ -48,6 +48,6 @@ describe('getInvoiceActionPolicy', () => {
         verifactu_status: 'error',
         fiscal_delivery_state: 'terminal_error',
       }),
-    ).toMatchObject({ shouldSendToAeat: false, shouldRegularizeAeat: true })
+    ).toMatchObject({ shouldSendToAeat: false, shouldRegularizeAeat: false })
   })
 })

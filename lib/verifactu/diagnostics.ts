@@ -1,3 +1,5 @@
+import { assertFiscalIssuanceEnabled } from '@/lib/invoices/fiscal-issuance-mode'
+
 import { verifactuDiagnosticConfigFromEnv } from './config'
 
 const DIAGNOSTIC_RECIPIENT = {
@@ -80,6 +82,7 @@ export async function runVerifactuAeatTestDiagnostic(memberId: string): Promise<
   ok: boolean
   detail: string
 }> {
+  assertFiscalIssuanceEnabled()
   const now = new Date()
   const testNumber = `DIAG-${now.toISOString().replace(/[-:.TZ]/g, '')}`
   let checks: DiagnosticCheck[]

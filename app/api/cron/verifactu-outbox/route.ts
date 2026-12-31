@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from 'next/server'
 
 import { isAuthorizedCronRequest } from '@/lib/cron/auth'
 import { serverEnv } from '@/lib/env'
+import { FISCAL_ISSUANCE_ENABLED } from '@/lib/invoices/fiscal-issuance-mode'
 import { scopedLogger } from '@/lib/logger'
 import { retryDueVerifactuOutbox } from '@/lib/verifactu/outbox'
 
@@ -14,6 +15,8 @@ const BATCH_SIZE = 10
 export async function GET(request: NextRequest): Promise<NextResponse> {
   if (!isAuthorizedCronRequest(request, [serverEnv().CRON_SECRET]))
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+
+  if (!FISCAL_ISSUANCE_ENABLED) return NextResponse.json({ disabled: true, total: 0 })
 
   try {
     const deliveries = await retryDueVerifactuOutbox(BATCH_SIZE)

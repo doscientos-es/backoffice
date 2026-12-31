@@ -224,3 +224,13 @@ it('includes salary plan from its effective month without repeating a posted pay
   expect(report.recurring.monthly[0]?.pendingPayablesPlusPayrollFloor).toBe(2250)
   expect(report.recurring.monthly[1]?.payrollCostFloor).toBe(2000)
 })
+
+it('counts confirmed cash on an internal draft without recognizing fiscal revenue', () => {
+  const report = calculateFinancialHealth({
+    ...base,
+    invoices: [invoice({ status: 'draft', paid_at: '2026-12-10', issue_date: null })],
+    payments: [{ invoice_id: '1', amount: 121, confirmed_at: '2026-12-10T12:00:00Z' }],
+  })
+  expect(report.profit.invoicedNet).toBe(0)
+  expect(report.cash.collectedGross).toBe(121)
+})
