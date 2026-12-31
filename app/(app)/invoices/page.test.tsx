@@ -85,7 +85,7 @@ describe('InvoicesPage', () => {
     renderToStaticMarkup(await InvoicesPage({ searchParams: Promise.resolve({}) }))
 
     expect(listInvoices).toHaveBeenLastCalledWith(
-      expect.objectContaining({ sort: 'issued_at', dir: 'desc' }),
+      expect.objectContaining({ sort: 'created_at', dir: 'desc' }),
     )
 
     const props = capturedListPageProps.current as {

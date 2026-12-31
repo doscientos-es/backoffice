@@ -20,6 +20,13 @@ const {
   syncInvoiceQrFromLedger: vi.fn(),
 }))
 
+const { fiscalMode } = vi.hoisted(() => ({ fiscalMode: { enabled: true } }))
+vi.mock('@/lib/invoices/fiscal-issuance-mode', () => ({
+  assertFiscalIssuanceEnabled: () => {
+    if (!fiscalMode.enabled) throw new Error('Emisión fiscal desactivada')
+  },
+}))
+
 vi.mock('@/lib/auth', () => ({
   requireRole: async () => ({ id: 'user-1', email: 'admin@example.test', role: 'admin' }),
   requireUser: async () => ({ id: 'user-1', email: 'admin@example.test', role: 'admin' }),
@@ -62,6 +69,7 @@ import { regularizeVerifactu, revertInvoicePayment, updateInvoiceStatus } from '
 const INVOICE_ID = '11111111-1111-1111-1111-111111111111'
 
 beforeEach(() => {
+  fiscalMode.enabled = true
   consumeUserVerification.mockReset()
   consumeUserVerification.mockResolvedValue(undefined)
   deliverVerifactuOutbox.mockReset()
@@ -185,5 +193,25 @@ describe('updateInvoiceStatus fiscal flow', () => {
     })
     expect(rpc).not.toHaveBeenCalled()
     expect(deliverVerifactuOutbox).not.toHaveBeenCalled()
+  })
+})
+
+describe('internal draft mode', () => {
+  it.each(['issued', 'cancelled'] as const)(
+    'blocks fiscal transition %s before the RPC',
+    async (status) => {
+      fiscalMode.enabled = false
+      const result = await updateInvoiceStatus({ id: INVOICE_ID, status })
+      expect(result).toEqual({ ok: false, error: 'Emisión fiscal desactivada' })
+      expect(rpc).not.toHaveBeenCalled()
+      expect(deliverVerifactuOutbox).not.toHaveBeenCalled()
+    },
+  )
+
+  it('blocks regularization before any fiscal verification or RPC', async () => {
+    fiscalMode.enabled = false
+    expect(await regularizeVerifactu({ id: INVOICE_ID })).toMatchObject({ ok: false })
+    expect(ensureInvoiceRecipientVerified).not.toHaveBeenCalled()
+    expect(rpc).not.toHaveBeenCalled()
   })
 })

@@ -16,6 +16,8 @@ const {
   settingsMaybeSingle: vi.fn(),
 }))
 
+vi.mock('@/lib/invoices/fiscal-issuance-mode', () => ({ assertFiscalIssuanceEnabled: () => {} }))
+
 vi.mock('@doscientos/verifactu', () => ({
   createVerifactuClient,
 }))

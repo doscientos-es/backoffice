@@ -131,7 +131,7 @@ export async function POST(req: Request) {
           const isFullyPaid = totalPaid >= Number(invoice.total) - 0.01
 
           if (isFullyPaid) {
-            if (invoice.status !== 'paid') {
+            if (invoice.status !== 'paid' && invoice.status !== 'draft') {
               await supabase
                 .from('invoices')
                 .update({
@@ -153,7 +153,7 @@ export async function POST(req: Request) {
 
           if (recipients?.length) {
             const due = Math.round((Number(invoice.total) - totalPaid) * 100) / 100
-            const fullNumber = invoice.full_number as string
+            const fullNumber = invoice.full_number ?? 'borrador interno'
             const body = isFullyPaid
               ? `Factura ${fullNumber} cobrada \u2014 ${formatEUR(totalPaid)}`
               : `Pago parcial de ${fullNumber} \u2014 ${formatEUR(Number(payment.amount))} (pendiente ${formatEUR(due)})`

@@ -74,7 +74,7 @@ export default async function InvoicesPage({
   const clientId = z.guid().safeParse(parseStringParam(sp, 'client')).data
   const billingSource = parseInvoiceBillingSource(parseStringParam(sp, 'origin'))
   const page = parsePage(sp)
-  const { sort, dir } = parseSortParam(sp, INVOICE_SORT_COLUMNS, 'issued_at', 'desc')
+  const { sort, dir } = parseSortParam(sp, INVOICE_SORT_COLUMNS, 'created_at', 'desc')
 
   const [{ data, count, stats, filteredTotal, error }, aeatHealth, clients] = await Promise.all([
     listInvoices({ q, status, verifactu, leadId, clientId, billingSource, page, sort, dir }),
@@ -103,6 +103,10 @@ export default async function InvoicesPage({
       title="Facturas"
       summary={
         <div className="space-y-3">
+          <p role="status" className="text-sm text-muted-foreground">
+            Emisión fiscal desactivada. Los nuevos documentos son borradores internos, pendientes de
+            emisión por la gestoría.
+          </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Pendientes de cobro"
@@ -123,7 +127,7 @@ export default async function InvoicesPage({
               href="/invoices?status=overdue"
             />
             <StatCard
-              label="Cobrado este mes"
+              label="Emitidas pagadas este mes"
               value={formatEUR(paidMonthTotal)}
               density="inline"
               tone="success"
@@ -131,7 +135,7 @@ export default async function InvoicesPage({
               hint={`Desde ${formatDate(monthStart)}`}
             />
             <StatCard
-              label="Verifactu KO"
+              label="Incidencias fiscales históricas"
               value={verifactuKoCount}
               density="inline"
               tone={verifactuKoCount > 0 ? 'danger' : 'default'}
@@ -140,21 +144,13 @@ export default async function InvoicesPage({
               href="/invoices?verifactu=rejected"
             />
           </div>
-          <details
-            className="group rounded-md border border-border bg-card"
-            open={
-              !aeatHealth.queueAvailable ||
-              aeatHealth.retrying > 0 ||
-              aeatHealth.blocked > 0 ||
-              aeatHealth.certificate.status !== 'ok'
-            }
-          >
+          <details className="group rounded-md border border-border bg-card">
             <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
               <ChevronDown
                 className="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
                 aria-hidden
               />
-              Estado de Verifactu
+              Histórico de Verifactu (emisión desactivada)
               {!aeatHealth.queueAvailable ? (
                 <span className="text-xs text-muted-foreground">Cola no disponible</span>
               ) : aeatHealth.blocked > 0 ? (
@@ -310,14 +306,17 @@ export default async function InvoicesPage({
             value: i.status ?? '',
           },
           verifactu: {
-            content: (
-              <StatusBadge
-                key="verifactu"
-                meta={VERIFACTU_STATUS}
-                value={i.verifactu_status ?? ''}
-              />
-            ),
-            value: i.verifactu_status ?? '',
+            content:
+              i.status === 'draft' ? (
+                '—'
+              ) : (
+                <StatusBadge
+                  key="verifactu"
+                  meta={VERIFACTU_STATUS}
+                  value={i.verifactu_status ?? ''}
+                />
+              ),
+            value: i.status === 'draft' ? '' : (i.verifactu_status ?? ''),
           },
           importe: {
             content: (
@@ -333,10 +332,10 @@ export default async function InvoicesPage({
           emision: {
             content: (
               <span key="issue-date" className="whitespace-nowrap tabular-nums">
-                {formatDate(i.issue_date)}
+                {i.status === 'draft' ? '—' : formatDate(i.issue_date)}
               </span>
             ),
-            value: i.issue_date ?? '',
+            value: i.status === 'draft' ? '' : (i.issue_date ?? ''),
           },
         },
 

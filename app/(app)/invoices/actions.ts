@@ -17,6 +17,7 @@ import { publicEnv } from '@/lib/env'
 import { computeLineTotals } from '@/lib/finance'
 import { backupInvoiceToDrive } from '@/lib/google/backup'
 import { pushMetaConversion } from '@/lib/integrations/meta-capi'
+import { assertFiscalIssuanceEnabled } from '@/lib/invoices/fiscal-issuance-mode'
 import { scheduleInvoicePaymentFollowUp } from '@/lib/invoices/payment-follow-ups'
 import { buildInvoicePdfAttachment } from '@/lib/invoices/pdf-attachment'
 import {
@@ -127,6 +128,7 @@ export const updateInvoiceStatus = defineAction<
   handler: async (input, { user }) => {
     const { id, status } = input
     if (status === 'issued' || status === 'cancelled') {
+      assertFiscalIssuanceEnabled()
       await consumeUserVerification(
         user.id,
         userVerificationScope('invoice.status.update', `invoice:${id}:status:${status}`),
@@ -210,7 +212,7 @@ export const recordInvoicePayment = defineAction<
       .is('deleted_at', null)
       .maybeSingle()
     if (invoiceError || !invoice) throw new Error('Factura no encontrada')
-    if (!['issued', 'overdue'].includes(invoice.status as string)) {
+    if (!['draft', 'issued', 'overdue'].includes(invoice.status as string)) {
       throw new Error('Solo se pueden registrar cobros de facturas pendientes')
     }
 
@@ -247,7 +249,8 @@ export const recordInvoicePayment = defineAction<
     const fullyPaid = paidCents + amountCents >= totalCents
     await patchInvoiceStatus(input.id, {
       updated_at: now,
-      status: fullyPaid ? 'paid' : (invoice.status as string),
+      status:
+        invoice.status === 'draft' ? 'draft' : fullyPaid ? 'paid' : (invoice.status as string),
       paid_at: fullyPaid ? now : null,
       ...(fullyPaid
         ? { payment_method: input.paymentMethod }
@@ -274,10 +277,23 @@ export const bulkMarkInvoicesPaid = defineAction({
     if (error) throw new Error(error.message)
 
     for (const invoice of invoices ?? []) {
-      if (!['issued', 'overdue'].includes(invoice.status as string)) continue
+      if (!['draft', 'issued', 'overdue'].includes(invoice.status as string)) continue
+      const { data: payments, error: paymentError } = await admin
+        .from('invoice_payments')
+        .select('amount')
+        .eq('invoice_id', invoice.id)
+        .eq('status', 'confirmed')
+      if (paymentError) throw new Error(paymentError.message)
+      const amount =
+        Math.round(
+          (Number(invoice.total) -
+            (payments ?? []).reduce((sum, payment) => sum + Number(payment.amount), 0)) *
+            100,
+        ) / 100
+      if (amount <= 0) continue
       const result = await recordInvoicePayment({
         id: invoice.id as string,
-        amount: Number(invoice.total),
+        amount,
         paymentMethod: 'transfer',
       })
       if (!result.ok) throw new Error(result.error)
@@ -369,14 +385,21 @@ export const deleteInvoice = defineAction({
     const supabase = await createServerClient()
     const { data: inv } = await supabase
       .from('invoices')
-      .select('verifactu_status')
+      .select('verifactu_status, status')
       .eq('id', input.id)
       .maybeSingle()
-    if (inv?.verifactu_status === 'accepted') {
+    if (inv?.status !== 'draft' || inv?.verifactu_status === 'accepted') {
       throw new Error(
-        'Las facturas aceptadas por la AEAT no pueden eliminarse. Emite una factura rectificativa.',
+        'No se pueden eliminar documentos fiscales históricos. Consulta con la gestoría.',
       )
     }
+    const { count, error } = await supabase
+      .from('invoice_payments')
+      .select('id', { count: 'exact', head: true })
+      .eq('invoice_id', input.id)
+      .eq('status', 'confirmed')
+    if (error || count === null || count > 0)
+      throw new Error('No se puede eliminar un borrador con cobros registrados o no verificados')
     await softDeleteInvoice(input.id)
   },
 })
@@ -410,6 +433,7 @@ export const sendToAeat = defineAction<
   revalidate: (_p, input) => [`/invoices/${input.id}`, '/invoices', '/inicio'],
   handler: async (input, { user }) => {
     const { id } = input
+    assertFiscalIssuanceEnabled()
     await consumeUserVerification(
       user.id,
       userVerificationScope('invoice.send_aeat', `invoice:${id}`),
@@ -434,6 +458,7 @@ export const regularizeVerifactu = defineAction<
   roles: ['owner', 'admin'],
   revalidate: (_p, input) => [`/invoices/${input.id}`, '/invoices', '/inicio'],
   handler: async (input, { user }) => {
+    assertFiscalIssuanceEnabled()
     await consumeUserVerification(
       user.id,
       userVerificationScope('invoice.verifactu_regularize', `invoice:${input.id}`),
@@ -875,6 +900,7 @@ export const createRectification = defineAction<typeof CreateRectificationInput,
   roles: ['owner', 'admin'],
   revalidate: (_p, input) => [`/invoices/${input.originalInvoiceId}`, '/invoices'],
   handler: async (input) => {
+    assertFiscalIssuanceEnabled()
     const { originalInvoiceId, rectificationType, reason } = input
     const supabase = await createServerClient()
     const { data: id, error } = await supabase.rpc('create_rectification_invoice', {
@@ -1088,6 +1114,7 @@ export const markAsUncollectible = defineAction<typeof MarkUncollectibleInput, {
   roles: ['owner', 'admin'],
   revalidate: (_p, input) => [`/invoices/${input.id}`, '/invoices'],
   handler: async (input) => {
+    assertFiscalIssuanceEnabled()
     const { id } = input
     const supabase = await createServerClient()
 

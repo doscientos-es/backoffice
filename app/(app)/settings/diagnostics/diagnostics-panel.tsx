@@ -6,7 +6,6 @@ import {
   LoaderCircle as Loader2,
   Play,
 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -20,7 +19,6 @@ import {
   testAI,
   testResendEmail,
   testSupabaseConnection,
-  testVerifactuAeatSuite,
   testWebPush,
 } from './actions'
 
@@ -104,7 +102,6 @@ function TestRow({ test }: { test: Test }) {
 }
 
 export function DiagnosticsPanel({ config }: { config: DiagnosticsConfig }) {
-  const router = useRouter()
   const { permission, requestPermission } = useBrowserNotifications()
   const { subscribe } = useWebPush()
 
@@ -139,15 +136,6 @@ export function DiagnosticsPanel({ config }: { config: DiagnosticsConfig }) {
       run: testAI,
       disabled: !config.ai,
       disabledHint: 'IA no configurada',
-    },
-    {
-      title: 'VERI*FACTU · suite sintética',
-      description:
-        config.verifactuGate.status === 'passed'
-          ? 'Última suite superada. Es una comprobación informativa y no afecta a la emisión.'
-          : 'Genera XML/XSD, huella y QR, y envía un registro sintético a la AEAT de pruebas. No crea una factura operativa.',
-      run: testVerifactuAeatSuite,
-      onSuccess: router.refresh,
     },
   ]
 

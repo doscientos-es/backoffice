@@ -55,6 +55,18 @@ export function InvoiceRegisterExport({ year }: { year: number }) {
         </div>
 
         <div className="space-y-4">
+          <div className="space-y-2 border-b border-border pb-4">
+            <p className="text-sm font-medium">Borradores para gestoría</p>
+            <p className="text-xs text-muted-foreground">
+              Documentos no emitidos, con conceptos, IVA y cobros registrados. No forman parte del
+              libro fiscal.
+            </p>
+            <Button variant="secondary" className="h-9 w-full" asChild>
+              <a href="/api/invoices/borradores" download>
+                Descargar borradores
+              </a>
+            </Button>
+          </div>
           <div className="space-y-2">
             <label htmlFor="invoice-register-month" className="text-xs font-medium">
               Por mes

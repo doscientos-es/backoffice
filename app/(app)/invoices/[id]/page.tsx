@@ -149,9 +149,8 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
   }
 
   const issueDateLabel =
-    invoice.status === 'draft' &&
-    (invoice.subscription_id != null || invoice.proposal_payment_plan_item_id != null)
-      ? 'Se asigna al emitir'
+    invoice.status === 'draft'
+      ? 'Pendiente de gestoría'
       : formatDate(invoice.issue_date as string | null)
   const confirmedPayments = (payments ?? []).filter((p) => p.status === 'confirmed')
   const amountPaid = confirmedPayments.reduce((sum, p) => sum + Number(p.amount ?? 0), 0)
@@ -216,7 +215,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     .filter((line): line is string => Boolean(line))
     .join('\n')
   const fiscalCopyText = [
-    `Nº factura: ${(invoice.full_number as string | null) ?? (invoice.status === 'draft' ? 'Se asigna al emitir' : '—')}`,
+    `Nº factura: ${(invoice.full_number as string | null) ?? (invoice.status === 'draft' ? 'Pendiente de gestoría' : '—')}`,
     invoice.idfact ? `IDFACT: ${invoice.idfact as string}` : null,
     `Tipo: ${invoice.invoice_type as string}`,
     `Cliente: ${client?.name ?? '—'}`,
@@ -499,7 +498,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
               <dl className="grid min-w-0 grid-cols-2 gap-x-4 gap-y-4">
                 <InvoiceInfoField label="Nº factura">
                   {(invoice.full_number as string | null) ??
-                    (invoice.status === 'draft' ? 'Se asigna al emitir' : '—')}
+                    (invoice.status === 'draft' ? 'Pendiente de gestoría' : '—')}
                 </InvoiceInfoField>
                 <InvoiceInfoField label="Tipo">{invoice.invoice_type as string}</InvoiceInfoField>
                 {(invoice.idfact as string | null) ? (

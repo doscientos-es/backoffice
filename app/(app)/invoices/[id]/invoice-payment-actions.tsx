@@ -65,7 +65,9 @@ export function InvoicePaymentActions({
         return
       }
       setPaymentOpen(false)
-      feedback.setSuccess(result.fullyPaid ? 'Factura pagada' : 'Cobro parcial registrado')
+      feedback.setSuccess(
+        result.fullyPaid ? 'Cobro completo registrado' : 'Cobro parcial registrado',
+      )
       onChanged()
     })
   }

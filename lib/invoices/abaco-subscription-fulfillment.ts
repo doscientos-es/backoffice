@@ -9,8 +9,6 @@ import { sendEmail } from '@/lib/email/resend'
 import { serverEnv } from '@/lib/env'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { formatDate, formatEUR } from '@/lib/utils'
-import { verifactuSoftwareSnapshotFromEnv } from '@/lib/verifactu/config'
-import { assertDurableVerifactuPackage } from '@/lib/verifactu/outbox'
 
 import type { AbacoSubscriptionPayment } from './abaco-subscription-event'
 
@@ -18,8 +16,6 @@ export async function prepareAbacoSubscription(
   tenantId: string,
   recipient: AbacoSubscriptionPayment['recipient'],
 ): Promise<string> {
-  await assertDurableVerifactuPackage()
-  verifactuSoftwareSnapshotFromEnv()
   const env = serverEnv()
   if (!env.RESEND_API_KEY || !(env.MENOSLIOS_BILLING_PORTAL_URL || env.ABACO_BILLING_PORTAL_URL))
     return 'unavailable'
@@ -65,13 +61,12 @@ export async function fulfillAbacoSubscription(payment: AbacoSubscriptionPayment
   const env = serverEnv()
   const portalBase = env.MENOSLIOS_BILLING_PORTAL_URL || env.ABACO_BILLING_PORTAL_URL
   if (!portalBase) throw new Error('Falta el dominio de facturación de Ábaco')
-  await assertDurableVerifactuPackage()
   const admin = createAdminClient()
   const { data: id, error } = await admin.rpc('issue_abaco_subscription_invoice', {
     p_event: payment,
-    p_software: verifactuSoftwareSnapshotFromEnv(),
+    p_software: {}, // compatibility argument; the RPC only creates an internal draft
   })
-  if (error || !id) throw new Error('No se pudo emitir la factura de Ábaco')
+  if (error || !id) throw new Error('No se pudo registrar el borrador de Ábaco')
 
   const { data: invoice, error: readError } = await admin
     .from('invoices')
@@ -80,6 +75,7 @@ export async function fulfillAbacoSubscription(payment: AbacoSubscriptionPayment
     .is('deleted_at', null)
     .single()
   if (readError) throw new Error('No se pudo consultar la factura de Ábaco')
+  if (invoice?.status === 'draft') return { status: 'invoice_review' }
   if (
     !invoice?.full_number ||
     !invoice.portal_token ||

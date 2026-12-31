@@ -9,6 +9,7 @@ import {
   verifactuWaitSeconds,
 } from '@doscientos/verifactu/durable'
 
+import { assertFiscalIssuanceEnabled } from '@/lib/invoices/fiscal-issuance-mode'
 import { scopedLogger } from '@/lib/logger'
 import { createAdminClient } from '@/lib/supabase/admin'
 
@@ -59,6 +60,7 @@ export const TERMINAL_RECORD_REQUIRES_REGULARIZATION_MESSAGE =
 
 /** Fails closed until the package carrying durable-flow support is deployed. */
 export async function assertDurableVerifactuPackage(requireCancellation = false): Promise<void> {
+  assertFiscalIssuanceEnabled()
   const pkg = await import('@doscientos/verifactu')
   if (typeof pkg.prepareDurableVerifactuRecord !== 'function') {
     throw new Error('El paquete @doscientos/verifactu no implementa el motor durable requerido')
@@ -206,6 +208,7 @@ export async function deliverVerifactuOutbox(
   outboxId: string,
   workerId: string,
 ): Promise<OutboxDelivery> {
+  assertFiscalIssuanceEnabled()
   const admin = createAdminClient()
   const { data: ledgerId, error } = await admin.rpc('claim_verifactu_outbox', {
     p_outbox_id: outboxId,
@@ -229,6 +232,7 @@ export async function deliverInvoiceVerifactu(
   invoiceId: string,
   workerId: string,
 ): Promise<OutboxDelivery> {
+  assertFiscalIssuanceEnabled()
   const admin = createAdminClient()
   const { data: ledger, error: ledgerError } = await admin
     .from('verifactu_ledger')
@@ -346,6 +350,7 @@ export async function syncInvoiceQrFromLedger(invoiceId: string): Promise<void> 
 
 /** Processes due work sequentially so AEAT sees each hash-chain entry in order. */
 export async function retryDueVerifactuOutbox(limit = 10): Promise<OutboxDelivery[]> {
+  assertFiscalIssuanceEnabled()
   const admin = createAdminClient()
   const results: OutboxDelivery[] = []
   const workerId = `cron:${crypto.randomUUID()}`
