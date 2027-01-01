@@ -1,6 +1,6 @@
 # Piloto WebMCP — 31/12/2026
 
-## Decisión y límites
+## Decisión y límites (histórico: 0.1.0)
 
 Next.js + React 19 existentes; `use-webmcp-tool` 0.5.0 (Google Chrome Labs), Zod 4 existente. No polyfill, ni nuevo servidor MCP, ni cambio en `@doscientos/ui`. `packages/webmcp` encapsula únicamente el contrato React/Zod, compilable como paquete independiente. No publicado; integración local mediante alias del consumidor. No se habilita sin `WEBMCP_PILOT=true` en un entorno aislado. No usar credenciales/datos reales para pruebas.
 
@@ -16,7 +16,7 @@ La integración en el layout autenticado solo monta las herramientas con la sesi
 
 Secciones posibles: Inicio, Agenda, Tareas, Leads, Propuestas, Proyectos. Entrega y contabilidad no reciben leads. Cada filtro sustituye la vista anterior (sin filtros invisibles ni página antigua). `q` acepta hasta 120 caracteres; valores enumerados, claves desconocidas denegadas. No se crean enlaces arbitrarios.
 
-## Medición reproducible (local, Node 26.15.1)
+## Medición reproducible (histórico: 0.1.0, Node 26.15.1)
 
 - `pnpm exec vitest run lib/webmcp components/webmcp`: 39/39 pruebas en 3 archivos antes (5,62 s) y después de extraer el wrapper (5,78 s). Google hook real, registro nativo simulado en happy-dom, router y función servidor simulados en integración; tests del servidor simulan estado de sesión. No es E2E de un agente ni verifica la base de datos real.
 - `node --import tsx scripts/webmcp-benchmark.ts`: 3.000 iteraciones de calentamiento + 30.000 operaciones de validación y URL (3 escenarios ficticios), p50 0,00190–0,00203 ms, p95 0,00422–0,01657 ms, p99 0,0301–0,1062 ms, total 252–336 ms en dos ensayos. Excluye red, servidor, navegador y latencia de modelo. No se interpreta la variación como mejora por la extracción.
@@ -36,7 +36,7 @@ Desde Inicio, una interacción lógica cuenta abrir ruta, cambiar vista o aplica
 
 Reducción estructural: 8/12 (66,7%). No equivale al ahorro de tiempo o coste real de un agente. La consulta de secciones es una quinta herramienta, se excluye del comparativo de navegación; si se necesita llamarla primero, serían 5 llamadas totales.
 
-## Puertas de aceptación
+## Puertas de aceptación del piloto inicial (0.1.0)
 
 - Contratos, seguridad negativa y ciclo de vida simulado: PASA (39/39).
 - Compilación independiente del módulo: PASA.
@@ -47,3 +47,24 @@ Reducción estructural: 8/12 (66,7%). No equivale al ahorro de tiempo o coste re
 - No hay migraciones, cambios de datos ni secretos.
 
 - Typecheck y build global no certificados. La suite global se interrumpió: hubo fallos observados en NDA PDF y el envío de kickoff del portal, y una suite de DB omitida; no se ha validado que sean preexistentes. Una carga de la prueba WebMCP durante la extracción falló por edición concurrente; su rerun aislado pasó 39/39. No declarar quality/build global verde hasta repetir sobre la rama inmutable.
+
+## 01/01/2027 — paquete instalable 0.2.0
+
+El candidato de la sección anterior (0.1.0, Google hook) evoluciona a un adaptador directo de la API nativa, sin dependencia del hook de terceros: núcleo Zod independiente de React, registro/cleanup, adaptador React, broker de confirmación, autorización repetida, límite UTF-8 y telemetría local sin payloads. Las cinco herramientas reales siguen exclusivamente en lectura/navegación. Las escrituras de test usan datos ficticios y no llaman a servidor. El paquete continúa privado, opt-in y sin publicar.
+
+| Métrica | Resultado |
+| --- | ---: |
+| Pruebas independientes del paquete | 32/32 |
+| Paquete + integración y autorización del piloto | 71/71 |
+| Chromium 158, navegaciones reales con router/auth sintéticos (último ensayo) | 40/40 |
+| Chromium, escenarios ficticios de escritura (sin confirmación / rechazo / aprobación) | 3/3 |
+| Escrituras ficticias efectivamente realizadas | 1 |
+| Registro después de cambio de rol / desmontaje | 4 / 0 |
+| p50 / p95 navegación nativa, último ensayo | 2,3 / 16,2 ms |
+| Runtime de lectura local, p50 / p95 (10.000 operaciones) | 0,00342 / 0,00766 ms |
+| Runtime de escritura local, p50 / p95 (10.000 operaciones, autorización y aprobación sintéticas) | 0,00298 / 0,00462 ms |
+| Bundle minificado y gzip, exports raíz + React con chunks compartidos (esbuild, React/Zod externos) | 2.516 bytes |
+| Dependencias runtime propias | 0 (Zod peer; React peer opcional) |
+| Tarball instalable | 8.751 bytes |
+
+Reproducir: `cd packages/webmcp && pnpm check && pnpm benchmark && pnpm pack`; desde raíz `pnpm exec vitest run packages/webmcp/src/core.test.ts components/webmcp/pilot-tools.test.tsx lib/webmcp` y `CHROMIUM_BIN=/ruta/chromium node scripts/webmcp-browser-smoke.mjs`. Medición de tamaño: esbuild bundle de `src/index.ts` y `src/react.ts`, splitting ESM, minify, external react/zod, suma de gzip de cada chunk. Los microbenchmarks no incluyen red, LLM ni interacción humana; no se atribuye mejora de rendimiento al cambio de adaptador sin ensayo controlado. Aún pendiente la comparación con agente real y validación de una sesión aislada con backend real. El tarball se puede consumir sin publicar; no desplegado.

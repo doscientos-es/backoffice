@@ -38,7 +38,7 @@ afterEach(() => {
   Reflect.deleteProperty(document, 'modelContext')
 })
 
-describe('WebMCP with Google hook and simulated browser registry', () => {
+describe('WebMCP with native adapter and simulated browser registry', () => {
   it('registers five tools, then cleans up on unmount', async () => {
     const view = render(<WebMcpPilotTools userId={userId} memberRole="owner" />)
     await waitFor(() => expect(tools.size).toBe(5))
@@ -99,7 +99,7 @@ describe('WebMCP with Google hook and simulated browser registry', () => {
     const pending = invoke('open_section', { section: '/inicio' }, controller.signal)
     controller.abort()
     release([{ href: '/inicio', label: 'Inicio' }])
-    await expect(pending).rejects.toThrow()
+    expect((await pending).isError).toBe(true)
     expect(mocks.push).not.toHaveBeenCalled()
   })
   it('removes a lead tool on role downgrade and leaves other tools available', async () => {

@@ -15,6 +15,7 @@ export default defineConfig({
       '*.test.{ts,tsx}',
       'tests/**/*.test.{ts,tsx}',
       'lib/**/*.test.{ts,tsx}',
+      'packages/**/*.test.{ts,tsx}',
       'components/**/*.test.{ts,tsx}',
       'primitives/**/*.test.{ts,tsx}',
       'app/**/*.test.{ts,tsx}',
@@ -65,6 +66,7 @@ export default defineConfig({
 
         // ── Test files ────────────────────────────────────────────────────
         'lib/**/*.test.{ts,tsx}',
+        'packages/**/*.test.{ts,tsx}',
       ],
 
       reporter: ['text', 'html', 'lcov', 'json-summary'],
@@ -92,6 +94,7 @@ export default defineConfig({
     dedupe: ['react', 'react-dom'],
     alias: {
       '@': path.resolve(__dirname, '.'),
+      '@doscientos/webmcp/react': path.resolve(__dirname, 'packages/webmcp/src/react.ts'),
       '@doscientos/webmcp': path.resolve(__dirname, 'packages/webmcp/src/index.ts'),
       react: path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),

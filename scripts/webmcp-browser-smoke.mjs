@@ -15,7 +15,23 @@ const chrome = process.env.CHROMIUM_BIN
 if (!chrome) throw new Error('Set CHROMIUM_BIN to a locally installed Chromium binary')
 const result = await build({
   stdin: {
-    contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import {WebMcpPilotTools} from './components/webmcp/pilot-tools'; const root=createRoot(document.getElementById('root')); window.mount=(role)=>root.render(React.createElement(WebMcpPilotTools,{userId:'c0d0e000-0000-4000-8000-000000000001',memberRole:role})); window.unmount=()=>root.unmount(); window.mount('owner');`,
+    contents: `import React from 'react'; import {createRoot} from 'react-dom/client'; import {WebMcpPilotTools} from './components/webmcp/pilot-tools'; const root=createRoot(document.getElementById('root')); window.mount=(role)=>root.render(React.createElement(WebMcpPilotTools,{userId:'c0d0e000-0000-4000-8000-000000000001',memberRole:role})); window.unmount=()=>root.unmount(); window.mount('owner');
+    import {defineTool, createConfirmationBroker} from '@doscientos/webmcp';
+    import {WebMCPTools} from '@doscientos/webmcp/react';
+    import {z} from 'zod';
+    window.mountWrite=()=>{
+      const broker=createConfirmationBroker(); window.writeCount=0;
+      const button=document.createElement('button'); button.id='approve'; button.textContent='Confirm synthetic write'; document.body.append(button);
+      const deny=document.createElement('button'); deny.id='deny'; deny.textContent='Deny synthetic write'; document.body.append(deny);
+      button.onclick=()=>{const r=broker.getSnapshot(); if(r)broker.respond(r.id,true)};
+      deny.onclick=()=>{const r=broker.getSnapshot(); if(r)broker.respond(r.id,false)};
+      window.confirmPending=()=>!!broker.getSnapshot();
+      const tool=defineTool({name:'save_fixture',kind:'write',description:'Save fictitious item', input:z.strictObject({id:z.string()}),output:z.strictObject({saved:z.boolean()}),confirmation:({id})=>'Save '+id+'?', execute:()=>{window.writeCount++;return {saved:true}}});
+      const noConfirm=defineTool({name:'no_confirm',kind:'write',description:'Save fictitious item', input:z.strictObject({id:z.string()}),output:z.strictObject({saved:z.boolean()}),confirmation:({id})=>'Save '+id+'?', execute:()=>{window.writeCount++;return {saved:true}}});
+      const writeRoot=createRoot(document.getElementById('root'));
+      writeRoot.render(React.createElement(React.Fragment,null,React.createElement(WebMCPTools,{tools:[tool],policy:{authorize:()=>true,confirm:broker.confirm},enabled:true,sessionKey:'fixture'}),React.createElement(WebMCPTools,{tools:[noConfirm],policy:{authorize:()=>true},enabled:true,sessionKey:'fixture'})));
+      window.unmountWrite=()=>writeRoot.unmount();
+    };`,
     resolveDir: process.cwd(),
     loader: 'tsx',
   },
@@ -171,6 +187,33 @@ try {
   await evaluate('window.unmount()')
   await delay(200)
   assert.equal(await evaluate(`(async()=> (await document.modelContext.getTools()).length)()`), 0)
+  await evaluate('window.mountWrite()')
+  await evaluate(
+    `(async()=>{for(let i=0;i<100;i++){if((await document.modelContext.getTools()).length===2)return true;await new Promise(r=>setTimeout(r,50))}throw Error('Missing write tools')})()`,
+  )
+  const noConfirm = await evaluate(
+    `(async()=>document.modelContext.executeTool((await document.modelContext.getTools()).find(t=>t.name==='no_confirm'),{id:'fixture'}))()`,
+  )
+  assert.match(JSON.stringify(noConfirm), /confirmation_required/)
+  for (const [decision, count] of [
+    ['deny', 0],
+    ['approve', 1],
+  ]) {
+    await evaluate(
+      `(async()=>{window.pendingWrite=document.modelContext.executeTool((await document.modelContext.getTools()).find(t=>t.name==='save_fixture'),{id:'fixture'});return true})()`,
+    )
+    await evaluate(
+      `(async()=>{for(let i=0;i<100;i++){if(window.confirmPending())return true;await new Promise(r=>setTimeout(r,20))}throw Error('No confirmation')})()`,
+    )
+    assert.equal(await evaluate('window.writeCount'), 0)
+    await evaluate(`document.getElementById('${decision}').click()`)
+    const writeResult = await evaluate('window.pendingWrite')
+    assert.match(JSON.stringify(writeResult), decision === 'approve' ? /saved/ : /denied/)
+    assert.equal(await evaluate('window.writeCount'), count)
+  }
+  await evaluate('window.unmountWrite()')
+  await delay(100)
+  assert.equal(await evaluate(`(async()=> (await document.modelContext.getTools()).length)()`), 0)
   times.sort((a, b) => a - b)
   console.log(
     JSON.stringify(
@@ -179,6 +222,8 @@ try {
         readiness,
         nativeNavigationCalls: times.length,
         nativeListCalls: 1,
+        nativeWriteCases: 3,
+        syntheticWritesCommitted: 1,
         deniedCalls: 1,
         roleTools: 4,
         unmountedTools: 0,
