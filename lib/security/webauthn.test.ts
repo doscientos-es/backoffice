@@ -1,12 +1,43 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('next/headers', () => ({ cookies: vi.fn(), headers: vi.fn() }))
+const {
+  readCredentials,
+  cookieStore,
+  generateAuthenticationOptions,
+  verifyAuthenticationResponse,
+} = vi.hoisted(() => ({
+  readCredentials: vi.fn(),
+  cookieStore: new Map<string, { value: string }>(),
+  generateAuthenticationOptions: vi.fn(async () => ({ challenge: 'test-challenge' })),
+  verifyAuthenticationResponse: vi.fn(),
+}))
+
+vi.mock('next/headers', () => ({
+  cookies: async () => ({
+    get: (name: string) => cookieStore.get(name),
+    set: (name: string, value: string) => cookieStore.set(name, { value }),
+    delete: (name: string) => cookieStore.delete(name),
+  }),
+  headers: async () => new Headers({ origin: 'https://app.doscientos.es' }),
+}))
 vi.mock('@/lib/env', () => ({
   serverEnv: () => ({ SUPABASE_SERVICE_ROLE_KEY: 'test-key' }),
 }))
-vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: vi.fn() }))
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: () => ({ from: () => ({ select: () => ({ eq: readCredentials }) }) }),
+}))
+vi.mock('@simplewebauthn/server', () => ({
+  generateAuthenticationOptions,
+  verifyAuthenticationResponse,
+}))
 
-import { resolveWebAuthnConfig } from './webauthn'
+import type { AuthenticationResponseJSON } from '@simplewebauthn/server'
+
+import {
+  createPasskeyAuthenticationOptions,
+  resolveWebAuthnConfig,
+  verifyPasskeyAuthentication,
+} from './webauthn'
 
 describe('resolveWebAuthnConfig', () => {
   it('pins the canonical production relying party instead of an environment URL', () => {
@@ -37,5 +68,40 @@ describe('resolveWebAuthnConfig', () => {
         protocol: null,
       }),
     ).toThrow('dominio seguro configurado')
+  })
+})
+
+describe('vault passkey authorization', () => {
+  const vaultScope = { intent: 'vault.unlock', resource: 'vault' } as const
+  const personal = {
+    credential_id: 'personal-passkey',
+    transports: ['internal'],
+    rp_id: 'app.doscientos.es',
+    vault_authorized: false,
+  }
+  const vault = { ...personal, credential_id: 'vault-passkey', vault_authorized: true }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    cookieStore.clear()
+    readCredentials.mockResolvedValue({ data: [personal, vault], error: null })
+  })
+
+  it('only offers authorized credentials to open the vault', async () => {
+    await createPasskeyAuthenticationOptions('user-id', vaultScope)
+    expect(generateAuthenticationOptions).toHaveBeenCalledWith(
+      expect.objectContaining({
+        allowCredentials: [{ id: vault.credential_id, transports: ['internal'] }],
+      }),
+    )
+  })
+
+  it('rejects a personal credential at verification even with a valid vault challenge', async () => {
+    await createPasskeyAuthenticationOptions('user-id', vaultScope)
+    const response = { id: personal.credential_id } as AuthenticationResponseJSON
+    await expect(verifyPasskeyAuthentication('user-id', vaultScope, response)).rejects.toThrow(
+      'La credencial biométrica no está autorizada',
+    )
+    expect(verifyAuthenticationResponse).not.toHaveBeenCalled()
   })
 })

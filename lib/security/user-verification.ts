@@ -18,6 +18,7 @@ const VERIFICATION_MAX_AGE_SECONDS = 15 * 60
 type VerificationGrant = {
   userId: string
   expiresAt: number
+  vaultAuthorized?: true
 }
 
 function sign(value: string): string {
@@ -54,12 +55,14 @@ function decode(cookieValue: string | undefined): VerificationGrant | null {
 /** Issue a short-lived, HTTP-only authorization after verified WebAuthn. */
 export async function grantUserVerification(
   userId: string,
-  _scope: UserVerificationScope,
+  scope: UserVerificationScope,
+  vaultAuthorized = false,
 ): Promise<void> {
   const store = await cookies()
   const grant: VerificationGrant = {
     userId,
     expiresAt: Date.now() + VERIFICATION_MAX_AGE_SECONDS * 1000,
+    ...(scope.intent === 'vault.unlock' && vaultAuthorized ? { vaultAuthorized: true } : {}),
   }
   store.set(VERIFICATION_COOKIE, encode(grant), {
     httpOnly: true,
@@ -71,21 +74,23 @@ export async function grantUserVerification(
 }
 
 /** Returns whether this user still has a valid recent-verification session. */
-export async function hasRecentUserVerification(userId: string): Promise<boolean> {
+export async function hasRecentUserVerification(
+  userId: string,
+  scope?: UserVerificationScope,
+): Promise<boolean> {
   const store = await cookies()
   const grant = decode(store.get(VERIFICATION_COOKIE)?.value)
-  return grant?.userId === userId
+  return (
+    grant?.userId === userId && (scope?.intent !== 'vault.unlock' || grant.vaultAuthorized === true)
+  )
 }
 
 /** Requires a recent verification without consuming the 15-minute session. */
 export async function consumeUserVerification(
   userId: string,
-  _scope: UserVerificationScope,
+  scope: UserVerificationScope,
 ): Promise<void> {
-  const store = await cookies()
-  const grant = decode(store.get(VERIFICATION_COOKIE)?.value)
-
-  if (!grant || grant.userId !== userId) {
+  if (!(await hasRecentUserVerification(userId, scope))) {
     throw new Error('Confirma tu identidad con biometría o el bloqueo del dispositivo')
   }
 }

@@ -10,13 +10,14 @@ const { state } = vi.hoisted(() => ({
     passwordHash: null as string | null,
     // whether isVaultUnlocked resolves to true
     unlocked: false,
+    role: 'member' as 'member' | 'owner',
   },
 }))
 
 // ── module mocks ─────────────────────────────────────────────────────────────
 
 vi.mock('@/lib/auth', () => ({
-  requireUser: vi.fn(async () => ({ id: 'user-1', role: 'member' })),
+  requireUser: vi.fn(async () => ({ id: 'user-1', role: state.role })),
   requireRole: vi.fn(async () => ({ id: 'user-1', role: 'owner' })),
 }))
 
@@ -79,7 +80,11 @@ vi.mock('@/lib/vault/crypto', () => ({
 
 // ── import after mocks ────────────────────────────────────────────────────────
 
-import { revealVaultSecret, unlockVaultWithPasskey } from '@/app/(app)/vault/actions'
+import {
+  beginVaultPasskeyRegistration,
+  revealVaultSecret,
+  unlockVaultWithPasskey,
+} from '@/app/(app)/vault/actions'
 import { consumeUserVerification } from '@/lib/security/user-verification'
 
 const ITEM_ID = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
@@ -145,6 +150,7 @@ describe('revealVaultSecret — IDOR regression', () => {
 describe('unlockVaultWithPasskey', () => {
   beforeEach(() => {
     state.passwordHash = 'scrypt$salt$hash'
+    state.role = 'owner'
     vi.clearAllMocks()
   })
 
@@ -156,5 +162,13 @@ describe('unlockVaultWithPasskey', () => {
       intent: 'vault.unlock',
       resource: 'vault',
     })
+  })
+
+  it('blocks ordinary members from vault passkey enrollment and unlock', async () => {
+    state.role = 'member'
+    const denied = { ok: false, error: 'No tienes acceso a la bóveda' }
+    await expect(beginVaultPasskeyRegistration({ password: 'example' })).resolves.toEqual(denied)
+    await expect(unlockVaultWithPasskey()).resolves.toEqual(denied)
+    expect(consumeUserVerification).not.toHaveBeenCalled()
   })
 })

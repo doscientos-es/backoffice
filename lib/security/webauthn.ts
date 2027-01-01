@@ -32,6 +32,7 @@ type Challenge = {
   userId: string
   kind: ChallengeKind
   scope?: UserVerificationScope
+  vaultAuthorized?: boolean
   expectedOrigin: string
   rpID: string
   expiresAt: number
@@ -43,6 +44,7 @@ type CredentialRow = {
   counter: number
   rp_id: string | null
   transports: string[] | null
+  vault_authorized: boolean
 }
 
 type RequestOrigin = { origin: string | null; host: string | null; protocol: string | null }
@@ -155,7 +157,7 @@ async function credentialsFor(userId: string, rpID: string): Promise<CredentialR
   const supabase = createAdminClient()
   const { data, error } = await supabase
     .from('webauthn_credentials')
-    .select('credential_id, public_key, counter, rp_id, transports')
+    .select('credential_id, public_key, counter, rp_id, transports, vault_authorized')
     .eq('user_id', userId)
   if (error) throw new Error('No se han podido consultar las credenciales biométricas')
   return ((data as CredentialRow[] | null) ?? []).filter(
@@ -164,13 +166,21 @@ async function credentialsFor(userId: string, rpID: string): Promise<CredentialR
 }
 
 /** Returns whether the current user has at least one registered passkey. */
-export async function hasRegisteredPasskey(userId: string): Promise<boolean> {
+export async function hasRegisteredPasskey(
+  userId: string,
+  purpose: 'account' | 'vault' = 'account',
+): Promise<boolean> {
   const { rpID } = await config()
-  return (await credentialsFor(userId, rpID)).length > 0
+  return (await credentialsFor(userId, rpID)).some(
+    (credential) => purpose === 'account' || credential.vault_authorized,
+  )
 }
 
 /** Creates an attestation challenge after the caller has applied its enrollment policy. */
-export async function createPasskeyRegistrationOptions(user: WebAuthnUser) {
+export async function createPasskeyRegistrationOptions(
+  user: WebAuthnUser,
+  vaultAuthorized: boolean,
+) {
   const webauthn = await config()
   const existing = await credentialsFor(user.id, webauthn.rpID)
   const options = await generateRegistrationOptions({
@@ -191,6 +201,7 @@ export async function createPasskeyRegistrationOptions(user: WebAuthnUser) {
     challenge: options.challenge,
     userId: user.id,
     kind: 'registration',
+    vaultAuthorized,
     expectedOrigin: webauthn.expectedOrigin,
     rpID: webauthn.rpID,
     expiresAt: Date.now() + CHALLENGE_MAX_AGE_SECONDS * 1000,
@@ -231,6 +242,7 @@ export async function verifyPasskeyRegistration(
     transports: response.response.transports ?? [],
     device_type: credentialDeviceType,
     backed_up: credentialBackedUp,
+    vault_authorized: challenge.vaultAuthorized === true,
     rp_id: webauthn.rpID,
   })
   if (error) throw new Error('No se ha podido guardar la credencial biométrica')
@@ -242,8 +254,16 @@ export async function createPasskeyAuthenticationOptions(
   scope: UserVerificationScope,
 ) {
   const webauthn = await config()
-  const existing = await credentialsFor(userId, webauthn.rpID)
-  if (existing.length === 0) throw new Error('No tienes biometría configurada en esta cuenta')
+  const existing = (await credentialsFor(userId, webauthn.rpID)).filter(
+    (credential) => scope.intent !== 'vault.unlock' || credential.vault_authorized,
+  )
+  if (existing.length === 0) {
+    throw new Error(
+      scope.intent === 'vault.unlock'
+        ? 'No tienes una passkey autorizada para la bóveda'
+        : 'No tienes biometría configurada en esta cuenta',
+    )
+  }
 
   const options = await generateAuthenticationOptions({
     rpID: webauthn.rpID,
@@ -284,7 +304,9 @@ export async function verifyPasskeyAuthentication(
   const credential = (await credentialsFor(userId, webauthn.rpID)).find(
     (candidate) => candidate.credential_id === response.id,
   )
-  if (!credential) throw new Error('La credencial biométrica no está autorizada')
+  if (!credential || (scope.intent === 'vault.unlock' && !credential.vault_authorized)) {
+    throw new Error('La credencial biométrica no está autorizada')
+  }
 
   const verification = await verifyAuthenticationResponse({
     response,
@@ -316,5 +338,5 @@ export async function verifyPasskeyAuthentication(
     .eq('credential_id', credential.credential_id)
   if (error) throw new Error('No se ha podido actualizar la credencial biométrica')
 
-  await grantUserVerification(userId, scope)
+  await grantUserVerification(userId, scope, credential.vault_authorized)
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
 
-import { requireUser } from '@/lib/auth'
+import { requirePagePermission } from '@/lib/auth'
 import { hasRegisteredPasskey } from '@/lib/security/webauthn'
 import { createServerClient } from '@/lib/supabase/server'
 import { isVaultUnlocked } from '@/lib/vault/access'
@@ -16,7 +16,7 @@ type PageProps = {
 }
 
 export default async function VaultPage({ searchParams }: PageProps) {
-  const [user, params] = await Promise.all([requireUser(), searchParams])
+  const [user, params] = await Promise.all([requirePagePermission('vault.read'), searchParams])
   if (params.setup === 'passkey') redirect('/settings/security')
   const supabase = await createServerClient()
 
@@ -29,7 +29,7 @@ export default async function VaultPage({ searchParams }: PageProps) {
       .order('name'),
     supabase.from('settings').select('vault_password_hash').eq('id', 1).single(),
     supabase.from('clients').select('id, name').is('deleted_at', null).order('name'),
-    hasRegisteredPasskey(user.id),
+    hasRegisteredPasskey(user.id, 'vault'),
   ])
 
   const passwordHash =
