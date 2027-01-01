@@ -2,6 +2,7 @@
 
 import { defineAction } from '@/lib/actions/define-action'
 import { requireRole } from '@/lib/auth'
+import { can } from '@/lib/permissions'
 import { uuidIdInput } from '@/lib/schemas/common'
 import {
   CreateVaultItemInput,
@@ -126,11 +127,12 @@ export const beginVaultPasskeyRegistration = defineAction({
   name: 'vault.passkey.beginRegistration',
   schema: VaultPasskeyEnrollmentInput,
   handler: async (input, { user }) => {
+    if (!can(user.role, 'vault.read')) throw new Error('No tienes acceso a la bóveda')
     const hash = await getVaultPasswordHash()
     if (!hash || !verifyVaultPassword(input.password, hash)) {
       throw new Error('Contraseña maestra incorrecta')
     }
-    return { options: await createPasskeyRegistrationOptions(user) }
+    return { options: await createPasskeyRegistrationOptions(user, true) }
   },
 })
 
@@ -138,6 +140,7 @@ export const beginVaultPasskeyRegistration = defineAction({
 export const unlockVaultWithPasskey = defineAction({
   name: 'vault.unlockWithPasskey',
   handler: async (_input, { user }) => {
+    if (!can(user.role, 'vault.read')) throw new Error('No tienes acceso a la bóveda')
     const hash = await getVaultPasswordHash()
     if (!hash) throw new Error('Configura primero una contraseña maestra')
     await consumeUserVerification(user.id, userVerificationScope('vault.unlock', 'vault'))

@@ -1,7 +1,7 @@
 'use client'
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@doscientos/ui'
-import { Fingerprint, ShieldCheck } from 'lucide-react'
+import { Fingerprint, KeyRound, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 
@@ -22,8 +22,9 @@ export function PasskeyStatusCard({
   /** Use when this card is shown outside Security, where enrollment is managed. */
   setupHref?: string
 }) {
-  const [enrolling, setEnrolling] = useState(false)
+  const [enrollment, setEnrollment] = useState<'account' | 'vault' | null>(null)
   const enrollmentLabel = configured ? 'Añadir otra passkey' : 'Configurar biometría'
+  const vaultEnrollment = enrollment === 'vault'
 
   return (
     <>
@@ -53,7 +54,7 @@ export function PasskeyStatusCard({
           </div>
         </CardHeader>
         {!configured || !setupHref ? (
-          <CardContent className="pt-0">
+          <CardContent className="flex flex-wrap gap-2 pt-0">
             {setupHref ? (
               <Button asChild size="sm">
                 <Link href={setupHref}>
@@ -61,31 +62,43 @@ export function PasskeyStatusCard({
                 </Link>
               </Button>
             ) : (
-              <Button size="sm" onClick={() => setEnrolling(true)}>
+              <Button size="sm" onClick={() => setEnrollment('account')}>
                 <Fingerprint className="size-3.5" /> {enrollmentLabel}
               </Button>
             )}
+            {!setupHref && vaultPasswordSet !== undefined ? (
+              <Button size="sm" variant="outline" onClick={() => setEnrollment('vault')}>
+                <KeyRound className="size-3.5" /> Añadir passkey de la bóveda
+              </Button>
+            ) : null}
           </CardContent>
         ) : null}
       </Card>
       {!setupHref ? (
-        <Dialog open={enrolling} onOpenChange={setEnrolling}>
+        <Dialog open={enrollment !== null} onOpenChange={(open) => !open && setEnrollment(null)}>
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>{enrollmentLabel}</DialogTitle>
+              <DialogTitle>
+                {vaultEnrollment ? 'Añadir passkey de la bóveda' : enrollmentLabel}
+              </DialogTitle>
               <DialogDescription>
-                {vaultPasswordSet
-                  ? 'Confirma tu contraseña maestra antes de registrar la passkey de este dispositivo.'
-                  : 'Configura una contraseña maestra para la bóveda antes de añadir una passkey.'}
+                {!vaultEnrollment
+                  ? 'Confirma tu identidad con tu aplicación Authenticator. Si aún no la tienes, actívala en Verificación en dos pasos.'
+                  : vaultPasswordSet
+                    ? 'Confirma la contraseña maestra para autorizar esta passkey a abrir la bóveda.'
+                    : 'Configura una contraseña maestra para la bóveda antes de añadir una passkey.'}
               </DialogDescription>
             </DialogHeader>
-            {vaultPasswordSet ? (
-              <PasskeyEnrollmentForm onClose={() => setEnrolling(false)} />
-            ) : (
+            {enrollment && (!vaultEnrollment || vaultPasswordSet) ? (
+              <PasskeyEnrollmentForm
+                useVaultPassword={vaultEnrollment}
+                onClose={() => setEnrollment(null)}
+              />
+            ) : vaultEnrollment ? (
               <Button asChild>
                 <Link href="/vault">Configurar contraseña maestra</Link>
               </Button>
-            )}
+            ) : null}
           </DialogContent>
         </Dialog>
       ) : null}

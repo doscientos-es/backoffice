@@ -3,13 +3,14 @@
 import type { AuthenticationResponseJSON, RegistrationResponseJSON } from '@simplewebauthn/server'
 import { z } from 'zod'
 
-import { requireUser } from '@/lib/auth'
+import { hasAal2Session, requireUser } from '@/lib/auth'
 import { createServerClient } from '@/lib/supabase/server'
 
 import { grantUserVerification, hasRecentUserVerification } from './user-verification'
 import { USER_VERIFICATION_INTENTS, type UserVerificationScope } from './user-verification-scope'
 import {
   createPasskeyAuthenticationOptions,
+  createPasskeyRegistrationOptions,
   verifyPasskeyAuthentication,
   verifyPasskeyRegistration,
 } from './webauthn'
@@ -51,7 +52,21 @@ function failure<T = object>(error: unknown): Result<T> {
   return { ok: false, error: error instanceof Error ? error.message : 'Error de verificación' }
 }
 
-/** Finalizes an enrollment challenge created by a feature-specific server action. */
+/** Starts personal enrollment after a recent code from the account's own Authenticator. */
+export async function beginAccountPasskeyRegistration(): Promise<Result<{ options: unknown }>> {
+  try {
+    const user = await requireUser()
+    if (!(await hasAal2Session({ totpWithinSeconds: 300 }))) {
+      return { ok: false, error: 'Confirma un código reciente de tu aplicación Authenticator.' }
+    }
+    const options = await createPasskeyRegistrationOptions(user, false)
+    return { ok: true, options }
+  } catch (error) {
+    return failure(error)
+  }
+}
+
+/** Finalizes an authorized enrollment challenge. */
 export async function finishPasskeyRegistration(rawResponse: unknown): Promise<Result> {
   const parsed = registrationResponse.safeParse(rawResponse)
   if (!parsed.success) return { ok: false, error: 'Respuesta biométrica no válida' }
@@ -74,7 +89,7 @@ export async function beginPasskeyAuthentication(
 
   try {
     const user = await requireUser()
-    if (await hasRecentUserVerification(user.id)) return { ok: true, verified: true }
+    if (await hasRecentUserVerification(user.id, parsed.data)) return { ok: true, verified: true }
     const options = await createPasskeyAuthenticationOptions(user.id, parsed.data)
     return { ok: true, verified: false, options }
   } catch (error) {
@@ -109,6 +124,9 @@ export async function finishPasskeyAuthentication(
 export async function grantUserVerificationFromMfa(rawScope: unknown): Promise<Result> {
   const parsed = verificationScopeSchema.safeParse(rawScope)
   if (!parsed.success) return { ok: false, error: 'Acción protegida no válida' }
+  if (parsed.data.intent === 'vault.unlock') {
+    return { ok: false, error: 'Usa una passkey autorizada para la bóveda.' }
+  }
 
   try {
     const user = await requireUser()

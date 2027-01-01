@@ -163,7 +163,7 @@ async function requireAal2(userId: string): Promise<void> {
 }
 
 /** Returns whether the current Supabase session has completed its MFA challenge. */
-export async function hasAal2Session(): Promise<boolean> {
+export async function hasAal2Session(options?: { totpWithinSeconds: number }): Promise<boolean> {
   const supabase = await createServerClient()
   const {
     data: { session },
@@ -171,7 +171,17 @@ export async function hasAal2Session(): Promise<boolean> {
   const { data, error } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel(
     session?.access_token,
   )
-  return !error && data?.currentLevel === 'aal2'
+  if (error || data?.currentLevel !== 'aal2') return false
+  if (!options) return true
+
+  const now = Math.floor(Date.now() / 1000)
+  return data.currentAuthenticationMethods.some(
+    (method) =>
+      typeof method !== 'string' &&
+      (method.method === 'totp' || method.method === 'mfa/totp') &&
+      method.timestamp <= now &&
+      method.timestamp >= now - options.totpWithinSeconds,
+  )
 }
 
 /** Returns whether the session or the current browser's trusted MFA grant allows admin work. */

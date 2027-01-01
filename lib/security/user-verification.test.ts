@@ -73,10 +73,23 @@ describe('recent user verification', () => {
 
   it('expires the session after 15 minutes', async () => {
     const scope = userVerificationScope('vault.unlock', 'vault')
-    await grantUserVerification('user-a', scope)
+    await grantUserVerification('user-a', scope, true)
     vi.advanceTimersByTime(15 * 60 * 1000 + 1)
 
     await expect(consumeUserVerification('user-a', scope)).rejects.toThrow('Confirma tu identidad')
     await expect(hasRecentUserVerification('user-a')).resolves.toBe(false)
+  })
+
+  it('requires a vault-authorized assertion for the vault grant', async () => {
+    const vaultScope = userVerificationScope('vault.unlock', 'vault')
+    const accountScope = userVerificationScope('admin.mfa', 'current-session')
+    await grantUserVerification('user-a', accountScope, true)
+    await expect(consumeUserVerification('user-a', vaultScope)).rejects.toThrow(
+      'Confirma tu identidad',
+    )
+    await grantUserVerification('user-a', vaultScope)
+    await expect(hasRecentUserVerification('user-a', vaultScope)).resolves.toBe(false)
+    await grantUserVerification('user-a', vaultScope, true)
+    await expect(consumeUserVerification('user-a', vaultScope)).resolves.toBeUndefined()
   })
 })
