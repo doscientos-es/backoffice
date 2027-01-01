@@ -3,16 +3,16 @@ import Image from 'next/image'
 
 import { requireUser } from '@/lib/auth'
 import {
-  BALI_CHALLENGE,
-  type BaliChallengeProposal,
-  baliDaysLeft,
-  countBaliClients,
-} from '@/lib/dashboard/bali-challenge'
+  INDONESIA_CHALLENGE,
+  type IndonesiaChallengeProposal,
+  indonesiaDaysLeft,
+  countIndonesiaClients,
+} from '@/lib/dashboard/indonesia-challenge'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { notDeleted } from '@/lib/supabase/filters'
 import { cn } from '@/lib/utils'
 
-const milestones = Array.from({ length: BALI_CHALLENGE.target }, (_, index) => index + 1)
+const milestones = Array.from({ length: INDONESIA_CHALLENGE.target }, (_, index) => index + 1)
 
 async function getClosedClients(now: Date) {
   // Every team member sees the same aggregate. Proposal details stay on the server.
@@ -25,25 +25,26 @@ async function getClosedClients(now: Date) {
         'lead_id, maintenance_options, maintenance_selected_plan_id, leads!inner(assigned_to, deleted_at), proposal_items(quantity, unit_price, vat_rate, billing_cycle, discount_percent)',
       ),
   )
-    .eq('leads.assigned_to', BALI_CHALLENGE.memberId)
+    .eq('leads.assigned_to', INDONESIA_CHALLENGE.memberId)
     .is('leads.deleted_at', null)
     .eq('status', 'accepted')
     .eq('currency', 'EUR')
-    .gte('responded_at', BALI_CHALLENGE.startsAt)
-    .lt('responded_at', BALI_CHALLENGE.endsBefore)
+    .gte('responded_at', INDONESIA_CHALLENGE.startsAt)
+    .lt('responded_at', INDONESIA_CHALLENGE.endsBefore)
     .lte('responded_at', now.toISOString())
-    .returns<BaliChallengeProposal[]>()
+    .returns<IndonesiaChallengeProposal[]>()
 
-  if (error) throw new Error('No se pudieron consultar los cierres del reto Bali', { cause: error })
-  return countBaliClients(data)
+  if (error)
+    throw new Error('No se pudieron consultar los cierres del reto Indonesia', { cause: error })
+  return countIndonesiaClients(data)
 }
 
-export async function BaliChallengeWidget() {
+export async function IndonesiaChallengeWidget() {
   const now = new Date()
   const closed = await getClosedClients(now)
-  const { target, monthlyPrice, endsBefore } = BALI_CHALLENGE
+  const { target, monthlyPrice, endsBefore } = INDONESIA_CHALLENGE
   const remaining = Math.max(0, target - closed)
-  const daysLeft = baliDaysLeft(now)
+  const daysLeft = indonesiaDaysLeft(now)
   const deadline = endsBefore.slice(0, 10)
   const countdown = daysLeft === 1 ? 'Último día' : `${daysLeft} días restantes`
   const progress =
@@ -55,7 +56,7 @@ export async function BaliChallengeWidget() {
 
   return (
     <section
-      aria-labelledby="bali-challenge-title"
+      aria-labelledby="indonesia-challenge-title"
       className="relative isolate overflow-hidden rounded-xl bg-[#122a25] text-white ring-1 ring-black/10"
     >
       <div
@@ -63,7 +64,7 @@ export async function BaliChallengeWidget() {
         className="pointer-events-none absolute inset-y-0 right-0 -z-10 hidden w-1/2 sm:block"
       >
         <Image
-          src="/reto-bali.jpg"
+          src="/reto-indonesia.jpg"
           alt=""
           fill
           sizes="(min-width: 1536px) 740px, 50vw"
@@ -77,14 +78,14 @@ export async function BaliChallengeWidget() {
             <Plane className="size-4" aria-hidden />
             Reto de Gerard
           </p>
-          <h2 id="bali-challenge-title" className="mt-1 text-2xl font-semibold tracking-tight">
-            Rumbo a Bali
+          <h2 id="indonesia-challenge-title" className="mt-1 text-2xl font-semibold tracking-tight">
+            Rumbo a Indonesia
           </h2>
           <p className="mt-1 flex flex-col gap-0.5 text-sm text-emerald-50/85">
             <span>
               {target} clientes en total con la oferta de {monthlyPrice} €/mes.
             </span>
-            <span>Si lo consigue, nos vamos un mes a trabajar desde Bali este verano.</span>
+            <span>Si lo consigue, nos vamos un mes a trabajar desde Indonesia este verano.</span>
           </p>
         </div>
         <div className="w-full max-w-72">
