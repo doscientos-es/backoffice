@@ -55,7 +55,7 @@ function browserError(error: unknown): Result {
     return {
       ok: false,
       error:
-        'Esta passkey no corresponde a este sitio. Entra en Bóveda, desbloquéala con tu contraseña maestra y pulsa «Añadir passkey».',
+        'Esta passkey no corresponde a este sitio. Puedes registrar una para este dispositivo desde Ajustes → Seguridad.',
     }
   }
   if (name === 'NotSupportedError' || /WebAuthn is not supported/i.test(message)) {
@@ -64,14 +64,14 @@ function browserError(error: unknown): Result {
   if (name === 'InvalidStateError') {
     return {
       ok: false,
-      error: 'La passkey ya no está disponible en este dispositivo. Añade una nueva desde Bóveda.',
+      error: 'No se ha podido usar esta passkey. Revisa las opciones en Ajustes → Seguridad.',
     }
   }
   if (name === 'UnknownError') {
     return {
       ok: false,
       error:
-        'El autenticador del dispositivo no ha podido procesar la passkey. Inténtalo de nuevo o añade otra desde Bóveda.',
+        'El autenticador del dispositivo no ha podido procesar la passkey. Inténtalo de nuevo o añade otra desde Ajustes → Seguridad.',
     }
   }
   return { ok: false, error: 'No se ha podido completar la verificación biométrica' }

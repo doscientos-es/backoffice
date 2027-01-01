@@ -44,10 +44,19 @@ describe('PasskeyStatusCard', () => {
     )
   })
 
-  it('shows the configured state without presenting another setup CTA', () => {
+  it('lets an account with an existing passkey enroll another one', () => {
     render(<PasskeyStatusCard configured vaultPasswordSet />)
 
     expect(screen.getByText('Configurada')).toBeDefined()
-    expect(screen.queryByRole('link', { name: /configurar biometría/i })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /añadir otra passkey/i }))
+    expect(screen.getByText('Formulario de biometría')).toBeDefined()
+  })
+
+  it('omits the enrollment action outside Security when a passkey is configured', () => {
+    render(<PasskeyStatusCard configured setupHref="/settings/security" />)
+
+    expect(screen.getByText('Configurada')).toBeDefined()
+    expect(screen.queryByRole('link')).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })
