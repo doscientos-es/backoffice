@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.309",
+      "date": "2027-01-01",
+      "title": "v0.1.309",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Gamificar el reto Rumbo a Bali (#66)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "857583edac18dd4ede6a1c98fd2c45f9d5d1ccef",
+          "type": "feat",
+          "scope": "inicio",
+          "breaking": false,
+          "description": "Gamificar el reto Rumbo a Bali (#66)"
+        }
+      ]
+    },
+    {
       "version": "0.1.308",
       "date": "2026-12-31",
       "title": "v0.1.308",

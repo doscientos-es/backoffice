@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2027-01-01 — v0.1.309
+
+### Nuevas funciones
+
+- Gamificar el reto Rumbo a Bali (#66)
+
 ## 2026-12-31 — v0.1.308
 
 ### Correcciones
