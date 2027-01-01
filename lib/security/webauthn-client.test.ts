@@ -39,7 +39,7 @@ describe('completePasskeyAuthentication', () => {
     ).resolves.toEqual({
       ok: false,
       error:
-        'Esta passkey no corresponde a este sitio. Entra en Bóveda, desbloquéala con tu contraseña maestra y pulsa «Añadir passkey».',
+        'Esta passkey no corresponde a este sitio. Puedes registrar una para este dispositivo desde Ajustes → Seguridad.',
     })
     expect(finishPasskeyAuthentication).not.toHaveBeenCalled()
   })

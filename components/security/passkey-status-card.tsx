@@ -23,6 +23,7 @@ export function PasskeyStatusCard({
   setupHref?: string
 }) {
   const [enrolling, setEnrolling] = useState(false)
+  const enrollmentLabel = configured ? 'Añadir otra passkey' : 'Configurar biometría'
 
   return (
     <>
@@ -41,7 +42,7 @@ export function PasskeyStatusCard({
                 <CardTitle>Biometría y passkeys</CardTitle>
                 <CardDescription>
                   {configured
-                    ? 'Tu cuenta puede confirmar acciones sensibles con el bloqueo del dispositivo.'
+                    ? 'Confirma acciones sensibles con una passkey. Puedes añadir otra desde el dispositivo donde quieras usarla.'
                     : 'Protege las acciones sensibles con Face ID, Windows Hello, Touch ID o el PIN del dispositivo.'}
                 </CardDescription>
               </div>
@@ -51,17 +52,17 @@ export function PasskeyStatusCard({
             </Badge>
           </div>
         </CardHeader>
-        {!configured ? (
+        {!configured || !setupHref ? (
           <CardContent className="pt-0">
             {setupHref ? (
               <Button asChild size="sm">
                 <Link href={setupHref}>
-                  <Fingerprint className="size-3.5" /> Configurar biometría
+                  <Fingerprint className="size-3.5" /> {enrollmentLabel}
                 </Link>
               </Button>
             ) : (
               <Button size="sm" onClick={() => setEnrolling(true)}>
-                <Fingerprint className="size-3.5" /> Configurar biometría
+                <Fingerprint className="size-3.5" /> {enrollmentLabel}
               </Button>
             )}
           </CardContent>
@@ -71,11 +72,11 @@ export function PasskeyStatusCard({
         <Dialog open={enrolling} onOpenChange={setEnrolling}>
           <DialogContent className="sm:max-w-sm">
             <DialogHeader>
-              <DialogTitle>Configurar biometría</DialogTitle>
+              <DialogTitle>{enrollmentLabel}</DialogTitle>
               <DialogDescription>
                 {vaultPasswordSet
                   ? 'Confirma tu contraseña maestra antes de registrar la passkey de este dispositivo.'
-                  : 'Antes de activar la biometría, configura una contraseña maestra para la bóveda.'}
+                  : 'Configura una contraseña maestra para la bóveda antes de añadir una passkey.'}
               </DialogDescription>
             </DialogHeader>
             {vaultPasswordSet ? (
