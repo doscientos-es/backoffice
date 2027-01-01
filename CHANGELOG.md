@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2027-01-01 — v0.1.311
+
+### Correcciones
+
+- Separar las passkeys personales de la bóveda (#68)
+
 ## 2027-01-01 — v0.1.310
 
 ### Correcciones

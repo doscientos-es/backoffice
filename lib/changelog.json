@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.311",
+      "date": "2027-01-01",
+      "title": "v0.1.311",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Separar las passkeys personales de la bóveda (#68)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "d5f22c9ee82bc7dcc3457a8a07c6e3e48d7d3da4",
+          "type": "fix",
+          "scope": "seguridad",
+          "breaking": false,
+          "description": "Separar las passkeys personales de la bóveda (#68)"
+        }
+      ]
+    },
+    {
       "version": "0.1.310",
       "date": "2027-01-01",
       "title": "v0.1.310",
