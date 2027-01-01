@@ -19,6 +19,7 @@ import { hasRegisteredPasskey } from '@/lib/security/webauthn'
 import { getGreeting, parseDashboardRange } from '@/lib/utils/date'
 
 import { AvisosWidget } from './_components/avisos-widget'
+import { BaliChallengeWidget } from './_components/bali-challenge-widget'
 import { CreateMenu } from './_components/create-menu'
 import { EnablePushBanner } from './_components/enable-push-banner'
 import { GoalsWidget } from './_components/goals-widget'
@@ -105,6 +106,10 @@ export default async function InicioPage({ searchParams }: PageProps) {
           <CreateMenu role={user.role} />
         </div>
       </header>
+
+      <SectionBoundary pending={null} label="No se pudo cargar el reto Rumbo a Bali">
+        <BaliChallengeWidget />
+      </SectionBoundary>
 
       <div className="flex flex-col gap-3 empty:hidden">
         <EnablePushBanner />
