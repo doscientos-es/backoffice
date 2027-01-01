@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2027-01-01 — v0.1.310
+
+### Correcciones
+
+- Añadir otra passkey y cambiar el reto a Indonesia (#67)
+
 ## 2027-01-01 — v0.1.309
 
 ### Nuevas funciones

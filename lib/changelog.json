@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.310",
+      "date": "2027-01-01",
+      "title": "v0.1.310",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Añadir otra passkey y cambiar el reto a Indonesia (#67)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "8edda5fa9f5bf7553d12bd3dc59399358422f004",
+          "type": "fix",
+          "scope": null,
+          "breaking": false,
+          "description": "Añadir otra passkey y cambiar el reto a Indonesia (#67)"
+        }
+      ]
+    },
+    {
       "version": "0.1.309",
       "date": "2027-01-01",
       "title": "v0.1.309",
