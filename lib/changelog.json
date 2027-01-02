@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.314",
+      "date": "2027-01-02",
+      "title": "v0.1.314",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Guiar borradores, emisión, envío y cobro (#71)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "f8248adde63063feb94543af8a5a7c2c30a09de0",
+          "type": "feat",
+          "scope": "facturas",
+          "breaking": false,
+          "description": "Guiar borradores, emisión, envío y cobro (#71)"
+        }
+      ]
+    },
+    {
       "version": "0.1.313",
       "date": "2027-01-02",
       "title": "v0.1.313",

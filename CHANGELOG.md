@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2027-01-02 — v0.1.314
+
+### Nuevas funciones
+
+- Guiar borradores, emisión, envío y cobro (#71)
+
 ## 2027-01-02 — v0.1.313
 
 ### Mejoras
