@@ -31,6 +31,7 @@ const ASSIGNEE_EMBED = 'assignee:assigned_to(id, name, avatar_url, github_handle
 
 /** Embed of an interaction's author, via the `performed_by` FK column. */
 const PERFORMER_EMBED = 'performer:performed_by(id, name, avatar_url, github_handle)'
+const RECENT_INTERACTION_COLUMNS = `id, type, subject, body, created_at, ${PERFORMER_EMBED}`
 
 const QUALIFICATION_COLUMNS =
   'company_size, solution_type, urgency, first_contacted_at, landing_path, landing_ref, landing_subject, calculator_cost, calculator_hours, event_id, conversion_step, utm_campaign, utm_content, first_landing_path, first_referrer, first_utm_source, first_utm_medium, first_utm_campaign, first_utm_term, first_utm_content, last_landing_path, last_referrer, last_utm_source, last_utm_medium, last_utm_campaign, last_utm_term, last_utm_content'
@@ -82,6 +83,17 @@ function mapMemberRef(value: unknown): LeadMemberRef | null {
     name: (m.name as string | null) ?? '',
     avatar_url: (m.avatar_url as string | null) ?? null,
     github_handle: (m.github_handle as string | null) ?? null,
+  }
+}
+
+function mapRecentInteraction(row: Record<string, unknown>): LeadInteraction {
+  return {
+    id: row.id as string,
+    type: row.type as string,
+    subject: (row.subject as string | null) ?? null,
+    body: (row.body as string | null) ?? null,
+    created_at: row.created_at as string,
+    performer: mapMemberRef(row.performer),
   }
 }
 
@@ -252,7 +264,14 @@ export async function getLeadRecentActivity(id: string): Promise<LeadInteraction
   if (leadError) throw leadError
   if (!lead) return null
 
-  return (await loadRecentInteractions([id], true)).get(id) ?? []
+  const { data, error } = await supabase
+    .from('lead_interactions')
+    .select(RECENT_INTERACTION_COLUMNS)
+    .eq('lead_id', id)
+    .order('created_at', { ascending: false })
+    .limit(RECENT_INTERACTIONS_PER_LEAD)
+  if (error) throw error
+  return (data ?? []).map(mapRecentInteraction)
 }
 
 /**
@@ -321,36 +340,30 @@ export async function getScheduledLeadMeetingDuration(leadId: string): Promise<n
   return suggestedCallDurationMinutes(data ?? [])
 }
 
-async function loadRecentInteractions(
-  leadIds: string[],
-  failOnError = false,
-): Promise<Map<string, LeadInteraction[]>> {
+async function loadRecentInteractions(leadIds: string[]): Promise<Map<string, LeadInteraction[]>> {
   const byLead = new Map<string, LeadInteraction[]>()
   if (leadIds.length === 0) return byLead
 
   const supabase = await createServerClient()
-  const { data, error } = await supabase
-    .from('lead_interactions')
-    .select(`id, lead_id, type, subject, body, created_at, ${PERFORMER_EMBED}`)
-    .in('lead_id', leadIds)
-    .order('created_at', { ascending: false })
-    .limit(leadIds.length * RECENT_INTERACTIONS_PER_LEAD)
+  // Use the per-lead time index with a limit for each visible lead.
+  const { data, error } = await notDeleted(
+    supabase
+      .from('leads')
+      .select(
+        `id, recent:lead_interactions!lead_interactions_lead_id_fkey(${RECENT_INTERACTION_COLUMNS})`,
+      )
+      .in('id', leadIds),
+  )
+    .order('created_at', { referencedTable: 'recent', ascending: false })
+    .limit(RECENT_INTERACTIONS_PER_LEAD, { referencedTable: 'recent' })
 
-  if (error && failOnError) throw error
-  for (const i of data ?? []) {
-    const leadId = i.lead_id as string
-    const list = byLead.get(leadId) ?? []
-    if (list.length < RECENT_INTERACTIONS_PER_LEAD) {
-      list.push({
-        id: i.id as string,
-        type: i.type as string,
-        subject: (i.subject as string | null) ?? null,
-        body: (i.body as string | null) ?? null,
-        created_at: i.created_at as string,
-        performer: mapMemberRef(i.performer),
-      })
-      byLead.set(leadId, list)
-    }
+  if (error) {
+    log.warn({ code: error.code }, 'recent_interactions_list_failed')
+    return byLead
+  }
+  for (const row of data ?? []) {
+    const recent = Array.isArray(row.recent) ? row.recent : []
+    byLead.set(row.id as string, recent.map(mapRecentInteraction))
   }
   return byLead
 }
