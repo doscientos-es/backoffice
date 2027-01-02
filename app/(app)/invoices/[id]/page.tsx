@@ -27,6 +27,7 @@ import { requireUser } from '@/lib/auth'
 import { buildVatBreakdown } from '@/lib/finance'
 import type { InvoicePaymentFollowUp } from '@/lib/invoices/payment-follow-ups'
 import { findInvoiceDeliveries } from '@/lib/invoices/queries'
+import { reportPageDataTiming } from '@/lib/page-timing'
 import { can } from '@/lib/permissions'
 import { PAYMENT_METHOD_LABELS, type PaymentMethodType } from '@/lib/schemas/invoice'
 import { createServerClient } from '@/lib/supabase/server'
@@ -83,8 +84,10 @@ function verifactuWarnings(value: unknown): Array<{ code: string | null; message
 }
 
 export default async function InvoiceDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const startedAt = performance.now()
   const { id } = await params
   const user = await requireUser()
+  const authenticatedAt = performance.now()
   const supabase = await createServerClient()
 
   const { data: invoice } = await supabase
@@ -278,6 +281,7 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
     }
   }
 
+  reportPageDataTiming('invoices.detail', startedAt, authenticatedAt)
   return (
     <div className="flex flex-col gap-6">
       {invoice.verifactu_status === 'accepted' && aeatWarnings.length > 0 ? (

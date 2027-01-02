@@ -28,6 +28,7 @@ import { leadSaleProductLabel } from '@/lib/leads/sale-products'
 import type { LeadCompanyResearch as LeadCompanyResearchData } from '@/lib/leads/types'
 import { leadDisplayName } from '@/lib/leads/utils'
 import { listActiveMembers } from '@/lib/members/queries'
+import { reportPageDataTiming } from '@/lib/page-timing'
 import { can } from '@/lib/permissions'
 import { LEAD_STATUS } from '@/lib/status'
 import { formatDate, formatEUR } from '@/lib/utils'
@@ -86,9 +87,11 @@ export default async function LeadDetailPage({
     outcome?: string
   }>
 }) {
+  const startedAt = performance.now()
   const { id } = await params
   const query = await searchParams
   const user = await requireUser()
+  const authenticatedAt = performance.now()
   const canSeeProposalPrices = can(user.role, 'proposals.prices')
   const canEdit = user.role !== 'viewer'
   const canReadBilling =
@@ -179,6 +182,7 @@ export default async function LeadDetailPage({
     query?.callSessionId && callSessionIdPattern.test(query.callSessionId)
       ? query.callSessionId
       : undefined
+  reportPageDataTiming('leads.detail', startedAt, authenticatedAt)
   return (
     <div className="flex min-w-0 flex-col gap-3 sm:gap-5">
       <PageHeader
