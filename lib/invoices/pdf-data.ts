@@ -44,6 +44,7 @@ export type InvoicePdfData = {
   status: string
   verifactuStatus: string | null
   issueDate: string | null
+  operationDate: string | null
   dueDate: string | null
   idfact: string | null
   verifactuCsv: string | null
@@ -78,6 +79,7 @@ export type BuildInvoicePdfInput = {
     status: string | null
     verifactu_status: string | null
     issue_date: string | null
+    operation_date?: string | null
     due_date: string | null
     idfact: string | null
     verifactu_csv: string | null
@@ -85,6 +87,7 @@ export type BuildInvoicePdfInput = {
     subtotal: number | null
     total: number | null
     client_nif: string | null
+    client_name?: string | null
     client_address_street?: string | null
     client_address_zip?: string | null
     client_address_city?: string | null
@@ -194,10 +197,12 @@ export async function buildInvoicePdfData(input: BuildInvoicePdfInput): Promise<
     status: invoice.status ?? 'draft',
     verifactuStatus: invoice.verifactu_status,
     issueDate: invoice.issue_date,
+    operationDate: invoice.operation_date ?? null,
     dueDate: invoice.due_date ?? addDaysIso(invoice.issue_date, DEFAULT_DUE_DAYS),
     idfact: invoice.idfact,
     verifactuCsv: invoice.verifactu_csv,
-    clientName: input.clientName,
+    clientName:
+      invoice.status === 'draft' ? input.clientName : (invoice.client_name ?? input.clientName),
     clientLogoUrl: input.clientLogoUrl ?? null,
     clientNif: invoice.client_nif,
     clientAddress:

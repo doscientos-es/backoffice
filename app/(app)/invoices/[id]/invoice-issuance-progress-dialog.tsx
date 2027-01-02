@@ -25,6 +25,7 @@ export type InvoiceIssuancePhase =
   | 'verifying'
   | 'processing'
   | 'accepted'
+  | 'issued'
   | 'deferred'
   | 'delivery_error'
   | 'rejected'
@@ -115,18 +116,38 @@ export function InvoiceIssuanceProgressDialog({
   phase,
   error,
   csv,
+  manual = false,
   onClose,
 }: {
   open: boolean
   phase: InvoiceIssuancePhase
   error: string | null
   csv: string | null
+  manual?: boolean
   onClose: () => void
 }) {
-  const steps = stepsFor(phase, error)
+  const steps: Step[] = manual
+    ? [
+        {
+          title: 'Numeración y fecha de expedición',
+          detail:
+            phase === 'error'
+              ? (error ?? 'No se pudo emitir la factura')
+              : phase === 'issued'
+                ? 'Factura lista para enviar'
+                : 'Asignando el siguiente número de la serie',
+          state: phase === 'issued' ? 'complete' : phase === 'error' ? 'error' : 'active',
+        },
+      ]
+    : stepsFor(phase, error)
   const busy = phase === 'verifying' || phase === 'processing'
   const complete = steps.filter((step) => step.state === 'complete').length
-  const title = phase === 'accepted' ? 'Factura emitida y aceptada' : 'Emitiendo factura'
+  const title =
+    phase === 'issued'
+      ? 'Factura emitida'
+      : phase === 'accepted'
+        ? 'Factura emitida y aceptada'
+        : 'Emitiendo factura'
 
   return (
     <Dialog open={open} onOpenChange={(next) => !next && !busy && onClose()}>
@@ -141,7 +162,9 @@ export function InvoiceIssuanceProgressDialog({
             {title}
           </DialogTitle>
           <DialogDescription>
-            La factura no se considera emitida hasta que se complete el registro fiscal durable.
+            {manual
+              ? 'La factura se puede enviar al cliente una vez asignados el número y la fecha.'
+              : 'La factura no se considera emitida hasta que se complete el registro fiscal durable.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -150,17 +173,17 @@ export function InvoiceIssuanceProgressDialog({
             className="h-1.5 overflow-hidden rounded-full bg-muted"
             role="progressbar"
             aria-label="Progreso de emisión fiscal"
-            aria-valuemax={4}
+            aria-valuemax={steps.length}
             aria-valuemin={0}
             aria-valuenow={complete}
           >
             <div
               className="h-full bg-primary transition-all duration-500"
-              style={{ width: `${(complete / 4) * 100}%` }}
+              style={{ width: `${(complete / steps.length) * 100}%` }}
             />
           </div>
           <p className="text-right text-xs text-muted-foreground tabular-nums">
-            {complete} de 4 comprobaciones completadas
+            {complete} de {steps.length} comprobaciones completadas
           </p>
         </div>
 

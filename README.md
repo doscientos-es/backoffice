@@ -82,13 +82,12 @@ Consulta [Marketing > SEO y configuración de Google](docs/seo.md). Comparte el 
 
 ## Facturación interna (emisión externa)
 
-Desde el 31/12/2026, Backoffice conserva los documentos nuevos como borradores
-internos sin emisión fiscal, numeración ni envío a AEAT. El asesor debe emitir
-las facturas legalmente fuera de Backoffice y dentro de los plazos aplicables.
-No se modifica el histórico fiscal, sus CSV, QR ni registros de la AEAT.
-Los cobros pueden registrarse separadamente; no cambian el estado fiscal de un
-borrador. El webhook de Menos Líos conserva el registro idempotente del cobro
-y el borrador, sin entregar una factura fiscal al cliente; devuelve
-`invoice_review` para revisión por el equipo. El menú Libro registro permite descargar un CSV separado de borradores para gestoría. Las exportaciones del libro
-registro siguen reservadas a documentos emitidos. Reactivar la emisión requiere
-una migración revisada y un despliegue coordinado, no un botón o variable local.
+Las propuestas aceptadas conservan un borrador de factura por plazo. El equipo
+emite cada factura desde Backoffice, que le asigna número de serie y fecha,
+y puede enviarla al cliente por correo o WhatsApp y registrar el cobro.
+
+Durante el plazo transitorio, la emisión ordinaria no remite registros a AEAT
+ni añade un QR tributario. El plazo termina el 6 de octubre de 2028. El
+histórico de VERI*FACTU se conserva. El webhook de Menos Líos sigue guardando el
+cobro y su borrador para revisión. El menú Libro registro permite exportar las
+facturas emitidas para gestoría y consultar los borradores por separado.

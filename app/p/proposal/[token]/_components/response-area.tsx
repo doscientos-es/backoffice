@@ -1,6 +1,5 @@
 import { CircleCheck as CheckCircle2, Clock, FileText, Mail, XCircle } from 'lucide-react'
 
-import { ProposalPaymentOptions } from '@/components/portal/proposal-payment-options'
 import { formatPortalDate, formatPortalEUR } from '@/lib/portal/language'
 
 import { type PortalLanguage, makeTr } from '../_lib/i18n'
@@ -9,45 +8,32 @@ import { AcceptedSignatures, type AcceptedSignaturesData } from './accepted-sign
 type ConfirmedPayment = { id: string; amount: number }
 
 /**
- * Shown once the client has answered: answer date, then either the payment
- * options (accepted, deposit pending) or the deposit receipt (paid).
+ * Shows the decision and any historical payment receipt.
  */
 export function ResponseArea({
   token,
   language,
   status,
-  isTeam,
   respondedAt,
   signatures,
-  proposalId,
   proposalNumber,
   signalPaid,
   firstPayment,
-  depositAmount,
-  initialPaymentPercentage,
-  companyName,
-  iban,
   expired,
   contactEmail,
 }: {
   token: string
   language: PortalLanguage
   status: string
-  isTeam: boolean
   /** Not answered, but past its validity date: no longer acceptable. */
   expired: boolean
   /** Where a declined or expired lead can ask for a new version. */
   contactEmail: string | null
   respondedAt: string | null
   signatures: AcceptedSignaturesData | null
-  proposalId: string
   proposalNumber: string
   signalPaid: boolean
   firstPayment: ConfirmedPayment | undefined
-  depositAmount: number | null
-  initialPaymentPercentage: number | null
-  companyName: string | null
-  iban: string | null
 }) {
   const tr = makeTr(language)
   const accepted = status === 'accepted'
@@ -68,17 +54,11 @@ export function ResponseArea({
               'Hem rebut el teu primer pagament. T’escriurem aviat amb el calendari d’inici.',
               'We received your first payment. We will write to you shortly with the start schedule.',
             )
-          : depositAmount !== null
-            ? tr(
-                'Último paso: abona la señal para que podamos poner el proyecto en marcha.',
-                'Últim pas: abona la bestreta perquè puguem posar el projecte en marxa.',
-                'Last step: pay the deposit so we can get the project underway.',
-              )
-            : tr(
-                'Te escribiremos en breve con los siguientes pasos.',
-                'T’escriurem aviat amb els propers passos.',
-                'We will write to you shortly with the next steps.',
-              ),
+          : tr(
+              'Te escribiremos en breve con los siguientes pasos.',
+              'T’escriurem aviat amb els propers passos.',
+              'We will write to you shortly with the next steps.',
+            ),
       }
     : {
         Icon: rejected ? XCircle : Clock,
@@ -148,19 +128,6 @@ export function ResponseArea({
           {tr('Respondida el ', 'Resposta el ', 'Answered on ')}
           {formatPortalDate(respondedAt, language)}.
         </p>
-      ) : null}
-
-      {accepted && !signalPaid && !isTeam && depositAmount !== null ? (
-        <ProposalPaymentOptions
-          proposalId={proposalId}
-          token={token}
-          proposalNumber={proposalNumber}
-          initialPaymentPercentage={initialPaymentPercentage ?? 0}
-          depositAmount={depositAmount}
-          companyName={companyName}
-          iban={iban}
-          language={language}
-        />
       ) : null}
 
       {accepted && signalPaid && firstPayment ? (

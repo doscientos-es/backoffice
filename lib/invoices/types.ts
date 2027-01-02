@@ -125,6 +125,8 @@ type InvoiceDetail = {
   issue_date: string | null
   due_date: string | null
   client_nif: string | null
+  operation_date?: string | null
+  client_name?: string | null
   client_address_street: string | null
   client_address_zip: string | null
   client_address_city: string | null

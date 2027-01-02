@@ -39,6 +39,7 @@ vi.mock('@/lib/invoices/queries', async (importOriginal) => ({
   patchInvoiceStatus,
 }))
 vi.mock('@/lib/security/user-verification', () => ({ consumeUserVerification }))
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => ({ rpc }) }))
 vi.mock('@/lib/supabase/server', () => ({ createServerClient: async () => ({ rpc }) }))
 vi.mock('@/lib/verifactu/outbox', () => ({
   assertDurableVerifactuPackage: vi.fn(),
@@ -62,7 +63,7 @@ vi.mock('@/lib/logger', () => ({
   scopedLogger: () => ({ info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }),
 }))
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn() }))
-vi.mock('next/server', () => ({ after: vi.fn() }))
+vi.mock('next/server', () => ({ after: (task: () => unknown) => task() }))
 
 import { regularizeVerifactu, revertInvoicePayment, updateInvoiceStatus } from './actions'
 
@@ -85,23 +86,16 @@ beforeEach(() => {
 })
 
 describe('updateInvoiceStatus fiscal flow', () => {
-  it('creates an Alta ledger/outbox before attempting immediate delivery', async () => {
+  it('issues manually without submitting to AEAT when VERI*FACTU is disabled', async () => {
+    fiscalMode.enabled = false
     const result = await updateInvoiceStatus({ id: INVOICE_ID, status: 'issued' })
 
-    expect(result).toEqual({
-      ok: true,
-      fiscalDeliveryCsv: 'CSV-1',
-      fiscalDeliveryStatus: 'accepted',
-    })
-    expect(rpc).toHaveBeenCalledWith('issue_invoice_with_number_and_verifactu_outbox', {
+    expect(result).toEqual({ ok: true, fiscalDeliveryCsv: null, fiscalDeliveryStatus: null })
+    expect(rpc).toHaveBeenCalledWith('issue_invoice_without_verifactu', {
       p_invoice_id: INVOICE_ID,
-      p_software: expect.objectContaining({ producerNif: 'B12345678' }),
     })
-    expect(deliverVerifactuOutbox).toHaveBeenCalledWith(
-      'outbox-1',
-      expect.stringMatching(/^action:/),
-    )
-    expect(syncInvoiceQrFromLedger).toHaveBeenCalledWith(INVOICE_ID)
+    expect(deliverVerifactuOutbox).not.toHaveBeenCalled()
+    expect(syncInvoiceQrFromLedger).not.toHaveBeenCalled()
     expect(backupInvoiceToDrive).toHaveBeenCalledWith(INVOICE_ID, 'admin@example.test')
     expect(consumeUserVerification).toHaveBeenCalledWith('user-1', {
       intent: 'invoice.status.update',
@@ -140,17 +134,12 @@ describe('updateInvoiceStatus fiscal flow', () => {
     expect(syncInvoiceQrFromLedger).not.toHaveBeenCalled()
   })
 
-  it('reports a technical delivery failure without undoing the durable issuance', async () => {
-    deliverVerifactuOutbox.mockResolvedValue({ processed: true, status: 'error', csv: null })
-
+  it('does not report issuance or back up the draft when the database rejects issuance', async () => {
+    rpc.mockResolvedValueOnce({ error: { message: 'Completa los datos fiscales' } })
     const result = await updateInvoiceStatus({ id: INVOICE_ID, status: 'issued' })
-
-    expect(result).toEqual({ ok: true, fiscalDeliveryCsv: null, fiscalDeliveryStatus: 'error' })
-    expect(rpc).toHaveBeenCalledWith('issue_invoice_with_number_and_verifactu_outbox', {
-      p_invoice_id: INVOICE_ID,
-      p_software: expect.objectContaining({ producerNif: 'B12345678' }),
-    })
-    expect(syncInvoiceQrFromLedger).not.toHaveBeenCalled()
+    expect(result).toEqual({ ok: false, error: 'Completa los datos fiscales' })
+    expect(backupInvoiceToDrive).not.toHaveBeenCalled()
+    expect(deliverVerifactuOutbox).not.toHaveBeenCalled()
   })
 
   it('reverts a payment without enqueuing a second fiscal record', async () => {
@@ -197,16 +186,13 @@ describe('updateInvoiceStatus fiscal flow', () => {
 })
 
 describe('internal draft mode', () => {
-  it.each(['issued', 'cancelled'] as const)(
-    'blocks fiscal transition %s before the RPC',
-    async (status) => {
-      fiscalMode.enabled = false
-      const result = await updateInvoiceStatus({ id: INVOICE_ID, status })
-      expect(result).toEqual({ ok: false, error: 'Emisión fiscal desactivada' })
-      expect(rpc).not.toHaveBeenCalled()
-      expect(deliverVerifactuOutbox).not.toHaveBeenCalled()
-    },
-  )
+  it('blocks VERI*FACTU cancellation before the RPC', async () => {
+    fiscalMode.enabled = false
+    const result = await updateInvoiceStatus({ id: INVOICE_ID, status: 'cancelled' })
+    expect(result).toEqual({ ok: false, error: 'Emisión fiscal desactivada' })
+    expect(rpc).not.toHaveBeenCalled()
+    expect(deliverVerifactuOutbox).not.toHaveBeenCalled()
+  })
 
   it('blocks regularization before any fiscal verification or RPC', async () => {
     fiscalMode.enabled = false

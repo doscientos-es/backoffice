@@ -17,6 +17,7 @@ import {
 } from './invoice-issuance-progress-dialog'
 
 function issuancePhaseForDelivery(status: string | null): InvoiceIssuancePhase {
+  if (status === null) return 'issued'
   if (status === 'accepted') return 'accepted'
   if (status === 'rejected') return 'rejected'
   if (status === 'error') return 'delivery_error'
@@ -65,7 +66,8 @@ export function InvoiceIssuanceAction({
 
       const phase = issuancePhaseForDelivery(response.fiscalDeliveryStatus)
       setResult({ phase, error: null, csv: response.fiscalDeliveryCsv })
-      if (phase === 'accepted') feedback.setSuccess('Factura emitida y aceptada por AEAT')
+      if (phase === 'issued') feedback.setSuccess('Factura emitida')
+      else if (phase === 'accepted') feedback.setSuccess('Factura emitida y aceptada por AEAT')
       else if (phase === 'rejected')
         feedback.setError('La factura se emitió, pero AEAT rechazó el registro fiscal.')
       else if (phase === 'delivery_error')
@@ -84,13 +86,14 @@ export function InvoiceIssuanceAction({
         onClick={handleIssue}
       >
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-        {pending ? 'Emitiendo…' : 'Emitir'}
+        {pending ? 'Emitiendo…' : 'Emitir factura'}
       </Button>
       <InvoiceIssuanceProgressDialog
         open={open}
         phase={result.phase}
         error={result.error}
         csv={result.csv}
+        manual
         onClose={() => {
           setOpen(false)
           if (result.phase !== 'error') onIssuedSuccessfully?.()

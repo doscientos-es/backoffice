@@ -1,20 +1,8 @@
-import { formatPortalEUR } from '@/lib/portal/language'
-
-import type { PortalLanguage, Tr } from '../_lib/i18n'
+import type { Tr } from '../_lib/i18n'
 import { PROPOSAL_SURFACE_CLASS, SectionLabel } from './primitives'
 
 /** "What happens when I accept" in three plain steps, to lower the fear of the unknown. */
-export function NextSteps({
-  language,
-  tr,
-  needsFiscal,
-  depositAmount,
-}: {
-  language: PortalLanguage
-  tr: Tr
-  needsFiscal: boolean
-  depositAmount: number | null
-}) {
+export function NextSteps({ tr, needsFiscal }: { tr: Tr; needsFiscal: boolean }) {
   const steps = [
     {
       title: tr('Firmas la propuesta', 'Signes la proposta', 'You sign the proposal'),
@@ -31,30 +19,16 @@ export function NextSteps({
           ),
     },
     {
-      title:
-        depositAmount !== null
-          ? tr(
-              `Abonas la señal (${formatPortalEUR(depositAmount, language)})`,
-              `Abones la bestreta (${formatPortalEUR(depositAmount, language)})`,
-              `You pay the deposit (${formatPortalEUR(depositAmount, language)})`,
-            )
-          : tr(
-              'Acordamos el primer pago',
-              'Acordem el primer pagament',
-              'We agree the first payment',
-            ),
-      body:
-        depositAmount !== null
-          ? tr(
-              'Tras firmar eliges cómo pagarla y te enviamos el justificante.',
-              'Després de signar tries com pagar-la i t’enviem el justificant.',
-              'After signing you choose how to pay and we send you the receipt.',
-            )
-          : tr(
-              'Te indicamos cómo y cuándo según las condiciones de pago.',
-              'T’indiquem com i quan segons les condicions de pagament.',
-              'We tell you how and when, following the payment terms.',
-            ),
+      title: tr(
+        'Acordamos el primer pago',
+        'Acordem el primer pagament',
+        'We agree the first payment',
+      ),
+      body: tr(
+        'Te indicamos cómo y cuándo según las condiciones de pago.',
+        'T’indiquem com i quan segons les condicions de pagament.',
+        'We tell you how and when, following the payment terms.',
+      ),
     },
     {
       title: tr('Arrancamos', 'Arrenquem', 'We get started'),

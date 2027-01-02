@@ -103,10 +103,6 @@ export default async function InvoicesPage({
       title="Facturas"
       summary={
         <div className="space-y-3">
-          <p role="status" className="text-sm text-muted-foreground">
-            Emisión fiscal desactivada. Los nuevos documentos son borradores internos, pendientes de
-            emisión por la gestoría.
-          </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Pendientes de cobro"
@@ -150,7 +146,7 @@ export default async function InvoicesPage({
                 className="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
                 aria-hidden
               />
-              Histórico de Verifactu (emisión desactivada)
+              Histórico de VERI*FACTU
               {!aeatHealth.queueAvailable ? (
                 <span className="text-xs text-muted-foreground">Cola no disponible</span>
               ) : aeatHealth.blocked > 0 ? (

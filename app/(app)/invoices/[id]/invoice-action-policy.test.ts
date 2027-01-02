@@ -12,10 +12,10 @@ const invoice = {
 }
 
 describe('getInvoiceActionPolicy', () => {
-  it('only exposes draft-safe actions before issuance', () => {
+  it('exposes manual issuance for a draft', () => {
     expect(getInvoiceActionPolicy(invoice)).toMatchObject({
       canEdit: true,
-      canIssue: false,
+      canIssue: true,
       canRecordPayment: true,
       canRectify: false,
     })
