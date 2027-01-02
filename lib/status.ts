@@ -101,10 +101,10 @@ export const MEETING_PROJECT_STATUSES = [
 ] as const satisfies readonly ProjectStatus[]
 
 export const PROJECT_STATUS: StatusMeta<ProjectStatus> = {
-  planning: { label: 'Planificación', variant: 'info' },
-  active: { label: 'Activo', variant: 'success' },
+  planning: { label: 'Planificación', variant: 'neutral' },
+  active: { label: 'Activo', variant: 'info' },
   on_hold: { label: 'En pausa', variant: 'warning' },
-  done: { label: 'Finalizado', variant: 'info' },
+  done: { label: 'Finalizado', variant: 'success' },
   cancelled: { label: 'Cancelado', variant: 'danger' },
 }
 

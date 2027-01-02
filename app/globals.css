@@ -636,6 +636,24 @@ table,
   }
 }
 
+.settings-sidebar-desktop {
+  display: none;
+}
+
+@media (min-width: 64rem) {
+  #app-main:has(> .settings-workspace) {
+    padding: 0;
+  }
+
+  .settings-sidebar-desktop {
+    display: flex;
+  }
+
+  .settings-section-picker {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .app-mobile-tab {
     transition: none;

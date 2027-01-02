@@ -13,7 +13,7 @@ import { StatusBadge } from '@/components/ui/status-badge'
 import { canViewFinance, requireUser } from '@/lib/auth'
 import { githubDefaultInstallationId, isAIEnabled } from '@/lib/env'
 import { computeProjectProfitability } from '@/lib/finance'
-import { can } from '@/lib/permissions'
+import { can, PROJECT_CREATION_ROLES } from '@/lib/permissions'
 import { getProjectWorkspace } from '@/lib/projects/queries'
 import { INVOICE_STATUS, PROJECT_STATUS, PROPOSAL_STATUS } from '@/lib/status'
 import { createServerClient } from '@/lib/supabase/server'
@@ -29,6 +29,7 @@ import { DeleteProjectButton } from './delete-project-button'
 import { LinkProposalButton } from './link-proposal-button'
 import { MonthlyInvoiceSection } from './monthly-invoice-section'
 import { ProjectEditDialog } from './project-edit-dialog'
+import { ProjectFinishDialog } from './project-finish-dialog'
 import { ProjectPortalSection } from './project-portal-section'
 import { ProjectTasksViewToggle } from './project-tasks-view-toggle'
 import { ProjectTeamSection } from './project-team-section'
@@ -132,16 +133,15 @@ export default async function ProjectDetailPage({
       }
     },
   )
-  const invoicedTotal = ((invoiceTotals ?? []) as Array<{ total: number | string | null }>).reduce(
-    (sum, r) => sum + Number(r.total ?? 0),
-    0,
-  )
+  const linkedInvoices = (invoiceTotals ?? []) as Array<{
+    total: number | string | null
+    status: string | null
+  }>
+  const invoicedTotal = linkedInvoices.reduce((sum, r) => sum + Number(r.total ?? 0), 0)
 
   // Profitability: revenue excludes drafts/cancelled, hours are valued with the
   // company-wide internal hourly cost (Ajustes › Empresa), expenses exclude cancelled.
-  const computableRevenue = (
-    (invoiceTotals ?? []) as Array<{ total: number | string | null; status: string | null }>
-  )
+  const computableRevenue = linkedInvoices
     .filter((r) => r.status !== 'draft' && r.status !== 'cancelled')
     .reduce((sum, r) => sum + Number(r.total ?? 0), 0)
   const expensesTotal = ((expenseTotals ?? []) as Array<{ total: number | string | null }>).reduce(
@@ -169,7 +169,7 @@ export default async function ProjectDetailPage({
           { label: project.name as string },
         ]}
         actions={
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
             <CopySummaryButton
               lines={(() => {
                 const parts: string[] = []
@@ -200,6 +200,20 @@ export default async function ProjectDetailPage({
             />
             <GitHubModeBadge mode={(project.github_sync_mode as GitHubSyncMode | null) ?? 'none'} />
             <StatusBadge meta={PROJECT_STATUS} value={project.status as string} />
+            {PROJECT_CREATION_ROLES.includes(user.role) && project.status !== 'cancelled' && (
+              <ProjectFinishDialog
+                projectId={id}
+                version={Number(project.version)}
+                finished={project.status === 'done'}
+                unpaidInvoices={
+                  canSeeFinance
+                    ? linkedInvoices.filter(
+                        ({ status }) => status === 'issued' || status === 'overdue',
+                      ).length
+                    : 0
+                }
+              />
+            )}
             {user.role === 'owner' || user.role === 'admin' ? (
               <Button asChild size="sm" variant="outline">
                 <Link href={`/webs/new?project_id=${id}`}>Nueva web</Link>
@@ -253,7 +267,9 @@ export default async function ProjectDetailPage({
                 (recipientName ?? '—')
               )}
             </DetailRow>
-            <DetailRow label="Estado">{project.status as string}</DetailRow>
+            <DetailRow label="Estado">
+              <StatusBadge meta={PROJECT_STATUS} value={project.status as string} />
+            </DetailRow>
             <DetailRow label="Inicio">{formatDate(project.starts_at as string | null)}</DetailRow>
             <DetailRow label="Fin previsto">
               {formatDate(project.ends_at as string | null)}

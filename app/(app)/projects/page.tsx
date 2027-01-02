@@ -8,7 +8,7 @@ import { requireUser } from '@/lib/auth'
 import { listAccessibleProjects, listProjects } from '@/lib/projects/queries'
 import { PROJECT_LIST_PAGE_SIZE, PROJECT_SORT_COLUMNS } from '@/lib/projects/types'
 import { PROJECT_STATUS } from '@/lib/status'
-import { formatDate } from '@/lib/utils'
+import { cn, formatDate } from '@/lib/utils'
 import {
   parseEnumParam,
   parsePage,
@@ -23,10 +23,15 @@ import { ProjectsList } from './projects-list'
 export const metadata: Metadata = { title: 'Proyectos · doscientos' }
 export const dynamic = 'force-dynamic'
 
-const STATUS_OPTIONS = Object.entries(PROJECT_STATUS).map(([value, { label }]) => ({
-  value,
-  label,
-}))
+const STATUS_OPTIONS = [
+  { value: 'open', label: 'Sin finalizar' },
+  ...Object.entries(PROJECT_STATUS).map(([value, { label }]) => ({ value, label })),
+]
+const PROJECT_VIEWS = [
+  { status: '', label: 'Todos' },
+  { status: 'open', label: 'Sin finalizar' },
+  { status: 'done', label: 'Finalizados' },
+] as const
 const PROJECT_COLUMNS = [
   { key: 'nombre', label: 'Nombre', sortKey: 'name' },
   { key: 'cliente', label: 'Cliente' },
@@ -59,7 +64,12 @@ export default async function ProjectsPage({
   const canEdit = user.role !== 'viewer'
   const sp = await searchParams
   const q = parseStringParam(sp, 'q')
-  const status = parseEnumParam(sp, 'status', Object.keys(PROJECT_STATUS)) ?? ''
+  const status =
+    parseEnumParam(
+      sp,
+      'status',
+      STATUS_OPTIONS.map(({ value }) => value),
+    ) ?? ''
   const leadId = parseStringParam(sp, 'lead')
   const page = parsePage(sp)
   const assigned = user.role === 'delivery'
@@ -68,6 +78,34 @@ export default async function ProjectsPage({
     PROJECT_SORT_COLUMNS,
     assigned ? 'name' : 'updated_at',
     assigned ? 'asc' : 'desc',
+  )
+  const projectViews = (
+    <nav aria-label="Vistas de proyectos" className="flex flex-wrap gap-1">
+      {PROJECT_VIEWS.map((view) => {
+        const query = new URLSearchParams()
+        if (q) query.set('q', q)
+        if (leadId) query.set('lead', leadId)
+        if (sp.sort) query.set('sort', sort)
+        if (sp.dir) query.set('dir', dir)
+        if (view.status) query.set('status', view.status)
+        const active = view.status === status
+        return (
+          <Link
+            key={view.status}
+            href={query.size ? `/projects?${query}` : '/projects'}
+            aria-current={active ? 'page' : undefined}
+            className={cn(
+              'inline-flex min-h-9 items-center rounded-md px-3 text-sm font-medium focus-visible:outline-primary',
+              active
+                ? 'bg-primary/10 text-primary'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            {view.label}
+          </Link>
+        )
+      })}
+    </nav>
   )
 
   if (assigned) {
@@ -82,6 +120,7 @@ export default async function ProjectsPage({
       <ProjectsList
         canEdit={false}
         title="Proyectos asignados"
+        summary={projectViews}
         empty="Aún no tienes proyectos asignados."
         error={undefined}
         searchKey="q"
@@ -118,6 +157,7 @@ export default async function ProjectsPage({
     <ProjectsList
       canEdit={canEdit}
       title="Proyectos"
+      summary={projectViews}
       empty={q || status || leadId ? 'Sin coincidencias.' : 'Aún no hay proyectos.'}
       error={undefined}
       searchKey="q"

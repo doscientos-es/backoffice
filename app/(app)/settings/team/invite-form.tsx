@@ -1,7 +1,17 @@
 'use client'
 
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@doscientos/ui'
+import { UserPlus } from 'lucide-react'
 import { useRef, useState } from 'react'
 
+import { Button } from '@/components/ui/button'
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { FormFeedback, useFormFeedback } from '@/components/ui/form-feedback'
 import { Input } from '@/components/ui/input'
@@ -16,7 +26,27 @@ interface Props {
   actorRole: MemberRole
 }
 
-export function InviteForm({ actorRole }: Props) {
+export function InviteMemberDialog({ actorRole }: Props) {
+  return (
+    <Dialog>
+      <DialogTrigger asChild>
+        <Button type="button" size="sm" variant="outline">
+          <UserPlus className="size-4" aria-hidden />
+          Invitar miembro
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Invitar miembro</DialogTitle>
+          <DialogDescription>Envía un enlace de acceso al backoffice.</DialogDescription>
+        </DialogHeader>
+        <InviteForm actorRole={actorRole} />
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function InviteForm({ actorRole }: Props) {
   const feedback = useFormFeedback()
   const formRef = useRef<HTMLFormElement>(null)
   const [role, setRole] = useState<MemberRole>('member')
@@ -54,7 +84,7 @@ export function InviteForm({ actorRole }: Props) {
 
   return (
     <form ref={formRef} onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-[1fr_1fr_180px_180px]">
+      <div className="grid gap-4 sm:grid-cols-2">
         <Field>
           <FieldLabel htmlFor="invite_name" className="text-xs font-medium">
             Nombre <span className="font-normal text-muted-foreground">(opcional)</span>
@@ -123,7 +153,7 @@ export function InviteForm({ actorRole }: Props) {
         El invitado recibirá un enlace para activar su cuenta y, a partir de ahí, entrará con{' '}
         <strong>Continuar con Google</strong>. Caduca a las 72&nbsp;horas.
       </FieldDescription>
-      <div className="flex items-center justify-end gap-3 border-t border-border pt-4">
+      <div className="flex flex-wrap items-center justify-end gap-3 border-t border-border pt-4">
         <FormFeedback
           state={feedback.state}
           pendingLabel="Enviando…"

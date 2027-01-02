@@ -4,6 +4,7 @@ import { createServerClient } from '@/lib/supabase/server'
 
 import { loadProjectLeadOptions } from './lead-options'
 import {
+  OPEN_PROJECT_STATUSES,
   PROJECT_LIST_PAGE_SIZE,
   PROJECT_RELATED_LIMIT,
   PROJECT_TASKS_LIMIT,
@@ -32,7 +33,8 @@ export async function listProjects(params: ProjectListParams): Promise<ProjectLi
   )
 
   if (params.q && params.q.length > 0) query = query.ilike('name', `%${escapeIlike(params.q)}%`)
-  if (params.status) query = query.eq('status', params.status)
+  if (params.status === 'open') query = query.in('status', OPEN_PROJECT_STATUSES)
+  else if (params.status) query = query.eq('status', params.status)
   if (params.leadId) query = query.eq('lead_id', params.leadId)
 
   const sortCol = params.sort ?? 'created_at'
@@ -84,7 +86,8 @@ export async function listAccessibleProjects(
       ),
   )
   if (params.q) query = query.ilike('name', `%${escapeIlike(params.q)}%`)
-  if (params.status) query = query.eq('status', params.status)
+  if (params.status === 'open') query = query.in('status', OPEN_PROJECT_STATUSES)
+  else if (params.status) query = query.eq('status', params.status)
   const { data, count, error } = await query
     .order(params.sort ?? 'name', { ascending: params.dir !== 'desc', nullsFirst: false })
     .order('id')
