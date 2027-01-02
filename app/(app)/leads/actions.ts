@@ -27,6 +27,7 @@ import {
   normalizePhoneForWhatsApp,
 } from '@/lib/leads/call-workflow'
 import { normalizeCompanySize, normalizeLeadSource, normalizeUrgency } from '@/lib/leads/constants'
+import { getScheduledLeadMeetingDuration } from '@/lib/leads/queries'
 import { MENOS_LIOS_SALE_PRODUCT } from '@/lib/leads/sale-products'
 import { sanitizeLeadSharedText } from '@/lib/leads/shared-content'
 import {
@@ -36,6 +37,7 @@ import {
 } from '@/lib/leads/status-transitions'
 import { scopedLogger } from '@/lib/logger'
 import { assertMarketingEmailAllowed } from '@/lib/marketing/suppression'
+import { can } from '@/lib/permissions'
 import {
   AssignLeadOwnerInput,
   ArchiveLeadContactInput,
@@ -66,6 +68,16 @@ import { createAdminClient } from '@/lib/supabase/admin'
 import { createServerClient } from '@/lib/supabase/server'
 
 const log = scopedLogger('leads.actions')
+
+export const suggestLeadCallDuration = defineAction({
+  name: 'leads.suggestCallDuration',
+  schema: z.object({ leadId: z.guid() }),
+  handler: async ({ leadId }, { user }) => ({
+    durationMinutes: can(user.role, 'leads.read')
+      ? await getScheduledLeadMeetingDuration(leadId)
+      : null,
+  }),
+})
 
 /**
  * Speed-to-lead: stamps `first_contacted_at` on the first real outbound touch

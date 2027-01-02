@@ -189,10 +189,9 @@ export async function listLeads(params: LeadListParams): Promise<LeadListResult>
   const boardCapped = !isList && (data?.length ?? 0) > LEAD_BOARD_LIMIT
   const rows = isList ? (data ?? []) : (data ?? []).slice(0, LEAD_BOARD_LIMIT)
   const leadIds = rows.map((r) => r.id as string)
-  const [interactionsByLead, remindersByLead, durationsByLead, campaignNames] = await Promise.all([
+  const [interactionsByLead, remindersByLead, campaignNames] = await Promise.all([
     isList ? loadRecentInteractions(leadIds) : new Map<string, LeadInteraction[]>(),
     loadLeadReminders(leadIds),
-    isList ? loadScheduledMeetingDurations(leadIds) : new Map<string, number>(),
     loadMarketingCampaignNames(rows.map((lead) => (lead.utm_campaign as string | null) ?? null)),
   ])
 
@@ -239,7 +238,6 @@ export async function listLeads(params: LeadListParams): Promise<LeadListResult>
     activityDeferred: !isList,
     next_action: remindersByLead.nextActions.get(l.id as string) ?? null,
     scheduled_meeting_at: remindersByLead.scheduledMeetings.get(l.id as string) ?? null,
-    scheduled_meeting_duration_minutes: durationsByLead.get(l.id as string) ?? null,
   }))
 
   return { leads, count: isList ? (count ?? 0) : rows.length, boardCapped, error: null }
@@ -305,29 +303,22 @@ async function loadLeadReminders(leadIds: string[]): Promise<{
   return { nextActions, scheduledMeetings }
 }
 
-async function loadScheduledMeetingDurations(leadIds: string[]): Promise<Map<string, number>> {
-  const durationsByLead = new Map<string, number>()
-  if (leadIds.length === 0) return durationsByLead
-
+export async function getScheduledLeadMeetingDuration(leadId: string): Promise<number | null> {
   const supabase = await createServerClient()
-  const { data } = await supabase
+  const { data: lead, error: leadError } = await notDeleted(
+    supabase.from('leads').select('id').eq('id', leadId),
+  ).maybeSingle()
+  if (leadError) throw leadError
+  if (!lead) return null
+
+  const { data, error } = await supabase
     .from('lead_interactions')
-    .select('lead_id, type, payload')
-    .in('lead_id', leadIds)
+    .select('type, payload')
+    .eq('lead_id', leadId)
     .eq('type', 'meeting')
 
-  const interactionsByLead = new Map<string, Array<{ type: string; payload: unknown }>>()
-  for (const interaction of data ?? []) {
-    const leadId = interaction.lead_id as string
-    const interactions = interactionsByLead.get(leadId) ?? []
-    interactions.push({ type: interaction.type as string, payload: interaction.payload })
-    interactionsByLead.set(leadId, interactions)
-  }
-  for (const [leadId, interactions] of interactionsByLead) {
-    const duration = suggestedCallDurationMinutes(interactions)
-    if (duration !== null) durationsByLead.set(leadId, duration)
-  }
-  return durationsByLead
+  if (error) throw error
+  return suggestedCallDurationMinutes(data ?? [])
 }
 
 async function loadRecentInteractions(
@@ -489,17 +480,19 @@ export async function getLeadDetail(
     throw new Error('No se pudieron cargar las sugerencias descartadas de Meet.')
   }
 
-  const [campaignNames, marketingAdName] = await Promise.all([
-    loadMarketingCampaignNames([(lead.utm_campaign as string | null) ?? null]),
-    loadMarketingAdName((lead.utm_content as string | null) ?? null),
-  ])
-  const marketingCampaignName = campaignNames.get(lead.utm_campaign as string) ?? null
-
   const linkedClient = linkedClients?.[0]
   const linkedClientId = linkedClient?.id ?? null
   const linkedClientName = linkedClient?.name ?? null
 
-  const [{ data: proposalRows }, { data: projectRows }, { data: invoiceRows }] = await Promise.all([
+  const [
+    campaignNames,
+    marketingAdName,
+    { data: proposalRows },
+    { data: projectRows },
+    { data: invoiceRows },
+  ] = await Promise.all([
+    loadMarketingCampaignNames([(lead.utm_campaign as string | null) ?? null]),
+    loadMarketingAdName((lead.utm_content as string | null) ?? null),
     notDeleted(
       supabase
         .from('proposals')
@@ -520,6 +513,7 @@ export async function getLeadDetail(
       .order('issue_date', { ascending: false })
       .limit(LEAD_RELATED_LIMIT),
   ])
+  const marketingCampaignName = campaignNames.get(lead.utm_campaign as string) ?? null
 
   const proposalPriceById = new Map<string, number>()
   const proposalIds = (proposalRows ?? []).map((proposal) => proposal.id as string)

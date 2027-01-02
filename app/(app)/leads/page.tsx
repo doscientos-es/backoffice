@@ -12,6 +12,7 @@ import { listLeads } from '@/lib/leads/queries'
 import { LEAD_SALE_PRODUCTS, parseLeadSaleProduct } from '@/lib/leads/sale-products'
 import { LEAD_LIST_PAGE_SIZE, LEAD_SORT_COLUMNS, type LeadAttentionFilter } from '@/lib/leads/types'
 import { listActiveMembers } from '@/lib/members/queries'
+import { reportPageDataTiming } from '@/lib/page-timing'
 import { LEAD_STATUS, type LeadStatus } from '@/lib/status'
 import { parseSortParam } from '@/lib/utils/search-params'
 
@@ -63,6 +64,7 @@ export default async function LeadsPage({
     page?: string
   }>
 }) {
+  const startedAt = performance.now()
   const sp = await searchParams
   const view: 'board' | 'list' = sp.view === 'list' ? 'list' : 'board'
   const q = (sp.q ?? '').trim()
@@ -83,6 +85,7 @@ export default async function LeadsPage({
   const { sort, dir } = parseSortParam(sp, LEAD_SORT_COLUMNS, 'created_at', 'desc')
 
   const user = await requireUser()
+  const authenticatedAt = performance.now()
   const aiEnabled = isAIEnabled()
   const googleEnabled = isGoogleEnabled()
   const canEdit = user.role !== 'viewer'
@@ -113,6 +116,15 @@ export default async function LeadsPage({
     page,
     sort,
     dir,
+  }).then((result) => {
+    if (!result.error) {
+      reportPageDataTiming(
+        view === 'list' ? 'leads.list' : 'leads.board',
+        startedAt,
+        authenticatedAt,
+      )
+    }
+    return result
   })
   const members = await membersPromise
 

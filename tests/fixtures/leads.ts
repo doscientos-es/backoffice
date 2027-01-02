@@ -39,7 +39,6 @@ export function leadFixture(overrides: Partial<LeadListItem> = {}): LeadListItem
     recent_interactions: [],
     next_action: null,
     scheduled_meeting_at: null,
-    scheduled_meeting_duration_minutes: null,
     ...overrides,
   }
 }
