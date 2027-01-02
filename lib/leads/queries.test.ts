@@ -29,6 +29,8 @@ const state = vi.hoisted(() => ({
   leadOperations: [] as string[],
   tables: [] as string[],
   leadCountModes: [] as unknown[],
+  historyLimits: [] as Array<{ rows: number; referencedTable?: string }>,
+  historyOrders: [] as Array<{ column?: string; ascending?: boolean; referencedTable?: string }>,
 }))
 
 vi.mock('@/lib/supabase/server', () => ({
@@ -75,7 +77,7 @@ vi.mock('@/lib/supabase/server', () => ({
       // `limit()` (the next-action query ends in `order()`).
       const builder = {
         select(selectedColumns: string, options?: { count?: string }) {
-          if (table === 'leads') {
+          if (table === 'leads' && !selectedColumns.startsWith('id, recent:')) {
             state.leadSelect = selectedColumns
             state.leadSelections.push(selectedColumns)
             state.leadCountModes.push(options?.count)
@@ -91,8 +93,9 @@ vi.mock('@/lib/supabase/server', () => ({
           return builder
         },
         is: () => builder,
-        order: () => {
-          if (table === 'leads') state.leadOperations.push('order')
+        order: (column?: string, options?: { referencedTable?: string; ascending?: boolean }) => {
+          if (options?.referencedTable) state.historyOrders.push({ column, ...options })
+          else if (table === 'leads') state.leadOperations.push('order')
           return builder
         },
         or: (filter: string) => {
@@ -108,7 +111,10 @@ vi.mock('@/lib/supabase/server', () => ({
           if (table === 'leads') state.inCalls.push([column, values])
           return builder
         },
-        limit: async () => result,
+        limit: async (rows: number, options?: { referencedTable?: string }) => {
+          if (options?.referencedTable) state.historyLimits.push({ rows, ...options })
+          return result
+        },
         range: async () => {
           if (table === 'leads') state.leadOperations.push('range')
           return result
@@ -171,6 +177,8 @@ describe('listLeads client avatar enrichment', () => {
     state.leadOperations = []
     state.tables = []
     state.leadCountModes = []
+    state.historyLimits = []
+    state.historyOrders = []
   })
 
   it('loads the first board view without reading interaction history or counting all leads', async () => {
@@ -190,6 +198,39 @@ describe('listLeads client avatar enrichment', () => {
     expect(result.leads[0]).toMatchObject({ activityDeferred: true, recent_interactions: [] })
     expect(state.tables).toEqual(['leads', 'tasks'])
     expect(state.leadCountModes).toEqual([undefined])
+    expect(state.historyLimits).toEqual([])
+  })
+
+  it('limits recent activity per lead on the current list page', async () => {
+    const interaction = (id: string) => ({
+      id,
+      type: 'call',
+      created_at: '2026-01-02T09:00:00Z',
+    })
+    state.rows = [
+      { id: 'lead-1', recent: [interaction('one'), interaction('two'), interaction('three')] },
+      { id: 'lead-2', recent: [interaction('four')] },
+    ]
+    const result = await listLeads({
+      view: 'list',
+      q: '',
+      status: null,
+      source: null,
+      solutionType: null,
+      assignee: null,
+      attention: null,
+      page: 1,
+    })
+
+    expect(state.inCalls).toContainEqual(['id', ['lead-1', 'lead-2']])
+    expect(state.historyOrders).toEqual([
+      { column: 'created_at', ascending: false, referencedTable: 'recent' },
+    ])
+    expect(state.historyLimits).toEqual([{ rows: 3, referencedTable: 'recent' }])
+    expect(result.leads.map((lead) => lead.recent_interactions.map((entry) => entry.id))).toEqual([
+      ['one', 'two', 'three'],
+      ['four'],
+    ])
   })
 
   it.each(['board', 'list'] as const)(
