@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const actions = vi.hoisted(() => ({
-  logInvoiceWhatsappShare: vi.fn(),
+  confirmInvoiceExternalDelivery: vi.fn(),
   previewInvoiceEmail: vi.fn(),
   sendInvoiceEmail: vi.fn(),
 }))
@@ -86,12 +86,13 @@ describe('SendInvoiceButton', () => {
       invoiceNumber: 'F-2026-0042',
       portalUrl: 'https://backoffice.example.test/p/invoice/token',
     })
-    actions.logInvoiceWhatsappShare.mockResolvedValue({ ok: true })
+    actions.confirmInvoiceExternalDelivery.mockClear()
+    actions.confirmInvoiceExternalDelivery.mockResolvedValue({ ok: true })
     actions.sendInvoiceEmail.mockResolvedValue({ ok: true, mocked: false })
     vi.spyOn(window, 'open').mockImplementation(() => null)
   })
 
-  it('prefills WhatsApp, includes the portal URL, and logs the share', async () => {
+  it('prefills WhatsApp and logs the share after confirmation', async () => {
     render(<SendInvoiceButton invoiceId="00000000-0000-0000-0000-000000000001" />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Enviar al cliente' }))
@@ -100,12 +101,15 @@ describe('SendInvoiceButton', () => {
         '+34 600 123 456',
       ),
     )
-    fireEvent.click(screen.getByRole('button', { name: 'Compartir por WhatsApp' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir WhatsApp' }))
+    expect(actions.confirmInvoiceExternalDelivery).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar envío' }))
 
-    await waitFor(() => expect(actions.logInvoiceWhatsappShare).toHaveBeenCalled())
-    expect(actions.logInvoiceWhatsappShare).toHaveBeenCalledWith({
+    await waitFor(() => expect(actions.confirmInvoiceExternalDelivery).toHaveBeenCalled())
+    expect(actions.confirmInvoiceExternalDelivery).toHaveBeenCalledWith({
       id: '00000000-0000-0000-0000-000000000001',
-      phone: '+34 600 123 456',
+      channel: 'whatsapp',
+      recipient: '+34 600 123 456',
     })
     const url = new URL(vi.mocked(window.open).mock.calls[0]?.[0] as string)
     expect(url.hostname).toBe('wa.me')
@@ -128,6 +132,26 @@ describe('SendInvoiceButton', () => {
     await waitFor(() => expect(actions.sendInvoiceEmail).toHaveBeenCalled())
     expect(actions.sendInvoiceEmail).toHaveBeenCalledWith(
       expect.objectContaining({ attachPdf: true, to: 'cliente@example.test' }),
+    )
+  })
+
+  it('opens a Gmail draft and registers it only after confirmation', async () => {
+    render(<SendInvoiceButton invoiceId="00000000-0000-0000-0000-000000000001" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Enviar al cliente' }))
+    const gmail = screen.getByRole('button', { name: 'Abrir Gmail' }) as HTMLButtonElement
+    await waitFor(() => expect(gmail.disabled).toBe(false))
+    fireEvent.click(gmail)
+    const url = new URL(vi.mocked(window.open).mock.lastCall?.[0] as string)
+    expect(url.hostname).toBe('mail.google.com')
+    expect(url.searchParams.get('to')).toBe('cliente@example.test')
+    expect(actions.confirmInvoiceExternalDelivery).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Confirmar envío' }))
+    await waitFor(() =>
+      expect(actions.confirmInvoiceExternalDelivery).toHaveBeenCalledWith({
+        id: '00000000-0000-0000-0000-000000000001',
+        channel: 'email',
+        recipient: 'cliente@example.test',
+      }),
     )
   })
 })

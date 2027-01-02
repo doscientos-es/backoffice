@@ -30,8 +30,7 @@ type InitialEditableItem = Omit<LineItem, 'id'> & { id?: string }
 export type InvoiceEditorProps = {
   id: string
   initialTitle: string | null
-  initialIssueDate: string | null
-  setIssueDateOnIssuance?: boolean
+  initialOperationDate: string | null
   initialDueDate: string | null
   initialNotes: string | null
   initialPaymentTerms: string | null
@@ -44,8 +43,7 @@ export type InvoiceEditorProps = {
 export function InvoiceEditor({
   id,
   initialTitle,
-  initialIssueDate,
-  setIssueDateOnIssuance = false,
+  initialOperationDate,
   initialDueDate,
   initialNotes,
   initialPaymentTerms,
@@ -59,7 +57,7 @@ export function InvoiceEditor({
   const [expectedVersion, setExpectedVersion] = useState(initialVersion)
   const [conflictOpen, setConflictOpen] = useState(false)
 
-  const [issueDate, setIssueDate] = useState(initialIssueDate ?? '')
+  const [operationDate, setOperationDate] = useState(initialOperationDate ?? '')
   const [title, setTitle] = useState(initialTitle ?? '')
   const [dueDate, setDueDate] = useState(initialDueDate ?? '')
   const [notes, setNotes] = useState(initialNotes ?? '')
@@ -82,13 +80,13 @@ export function InvoiceEditor({
     }
     setDirty(true)
     setError(null)
-  }, [title, issueDate, dueDate, notes, paymentTerms, items])
+  }, [title, operationDate, dueDate, notes, paymentTerms, items])
 
   const buildPayload = () => ({
     id,
     expected_version: expectedVersion,
     title: title.trim() || null,
-    ...(setIssueDateOnIssuance ? {} : { issue_date: issueDate }),
+    operation_date: operationDate || null,
     due_date: dueDate || null,
     notes: notes || null,
     payment_terms: paymentTerms || null,
@@ -152,20 +150,17 @@ export function InvoiceEditor({
                   placeholder="Opcional"
                 />
               </FormRow>
-              {setIssueDateOnIssuance ? (
-                <p className="text-sm text-muted-foreground">
-                  La fecha de emisión se asigna al emitir la factura.
+              <FormRow label="Fecha de operación" htmlFor="operation-date">
+                <DateField
+                  id="operation-date"
+                  value={operationDate}
+                  onChange={setOperationDate}
+                  disabled={locked}
+                />
+                <p className="text-xs text-muted-foreground">
+                  Indícala si es distinta de la fecha de emisión.
                 </p>
-              ) : (
-                <FormRow label="Fecha de emisión" htmlFor="issue-date">
-                  <DateField
-                    id="issue-date"
-                    value={issueDate}
-                    onChange={setIssueDate}
-                    disabled={locked}
-                  />
-                </FormRow>
-              )}
+              </FormRow>
               <FormRow label="Fecha de vencimiento" htmlFor="due-date">
                 <DateField id="due-date" value={dueDate} onChange={setDueDate} disabled={locked} />
               </FormRow>

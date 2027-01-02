@@ -41,10 +41,10 @@ export const PreviewInvoiceEmailInput = SendInvoiceEmailInput.pick({ id: true, m
  * Input for logging that the portal link was shared over WhatsApp. Delivery
  * happens in WhatsApp itself, so only the recipient phone is recorded.
  */
-export const LogInvoiceWhatsappShareInput = z.object({
-  id: z.guid(),
-  phone: z.string().min(6).max(30),
-})
+export const ConfirmInvoiceExternalDeliveryInput = z.discriminatedUnion('channel', [
+  z.object({ id: z.guid(), channel: z.literal('whatsapp'), recipient: z.string().min(6).max(30) }),
+  z.object({ id: z.guid(), channel: z.literal('email'), recipient: z.email() }),
+])
 
 export const CreateInvoiceFromProposalInput = z.object({
   proposalId: z.guid(),
@@ -64,11 +64,18 @@ export const CreateMonthlyHourlyInvoiceInput = z.object({
 
 export const INVOICE_TITLE_MAX_LENGTH = 160
 
+export const CreateInvoiceDraftInput = z.object({
+  id: z.guid(),
+  clientId: z.guid(),
+  title: z.string().trim().min(1, 'Indica el nombre de la factura').max(INVOICE_TITLE_MAX_LENGTH),
+})
+
 export const UpdateInvoiceInput = z.object({
   id: z.guid(),
   expected_version: z.coerce.number().int().positive(),
   title: z.string().trim().max(INVOICE_TITLE_MAX_LENGTH).nullable().optional(),
   issue_date: z.string().optional(),
+  operation_date: z.iso.date().nullable().optional(),
   due_date: z.string().nullable().optional(),
   notes: z.string().max(4000).nullable().optional(),
   payment_terms: z.string().max(4000).nullable().optional(),

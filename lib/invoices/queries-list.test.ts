@@ -28,7 +28,7 @@ beforeEach(() => {
         return query
       })
     }
-    for (const method of ['or', 'order', 'range']) query[method] = vi.fn(() => query)
+    for (const method of ['or', 'order', 'range', 'limit']) query[method] = vi.fn(() => query)
     // oxlint-disable-next-line unicorn/no-thenable -- Supabase queries are awaitable.
     query.then = vi.fn((resolve, reject) => {
       const status = state.filters.get('status')

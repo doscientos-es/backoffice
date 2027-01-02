@@ -20,7 +20,18 @@ vi.mock('./invoice-issuance-action', () => ({
   InvoiceIssuanceAction: () => <button type="button">Emitir</button>,
 }))
 vi.mock('./invoice-payment-actions', () => ({
-  InvoicePaymentActions: () => <button type="button">Registrar cobro</button>,
+  InvoicePaymentActions: ({
+    canRecordPayment,
+    primary,
+  }: {
+    canRecordPayment: boolean
+    primary: boolean
+  }) =>
+    canRecordPayment ? (
+      <button data-primary={primary} type="button">
+        Registrar cobro
+      </button>
+    ) : null,
 }))
 vi.mock('./regularize-aeat-button', () => ({
   RegularizeAeatButton: () => <button type="button">Regularizar rechazo AEAT</button>,
@@ -29,8 +40,16 @@ vi.mock('./send-aeat-button', () => ({
   SendAeatButton: ({ label }: { label: string }) => <button type="button">{label}</button>,
 }))
 vi.mock('./send-invoice-button', () => ({
-  SendInvoiceButton: ({ lastSentAt }: { lastSentAt?: string | null }) => (
-    <button type="button">{lastSentAt ? 'Reenviar al cliente' : 'Enviar al cliente'}</button>
+  SendInvoiceButton: ({
+    lastSentAt,
+    primary,
+  }: {
+    lastSentAt?: string | null
+    primary: boolean
+  }) => (
+    <button data-primary={primary} type="button">
+      {lastSentAt ? 'Reenviar al cliente' : 'Enviar al cliente'}
+    </button>
   ),
 }))
 vi.mock('./invoice-more-actions', () => ({
@@ -60,8 +79,8 @@ describe('InvoiceActions', () => {
     expect(edit.getAttribute('href')).toBe('/invoices/invoice-1/edit')
   })
 
-  it('groups the quick client-delivery action separately from primary workflow buttons', () => {
-    const { container } = render(
+  it('highlights delivery after issuance and leaves the payment available as a secondary action', () => {
+    const { getByRole, queryByRole } = render(
       <InvoiceActions
         invoice={{
           id: 'invoice-1',
@@ -74,23 +93,39 @@ describe('InvoiceActions', () => {
       />,
     )
 
-    const root = container.firstElementChild as HTMLDivElement
-    const actionGroups = Array.from(root.children).filter(
-      (child): child is HTMLDivElement =>
-        child instanceof HTMLDivElement && child.classList.contains('justify-end'),
+    const steps = within(getByRole('list', { name: 'Pasos de la factura' })).getAllByRole(
+      'listitem',
     )
-    const [iconActions, primaryActions] = actionGroups
+    expect(steps[2]?.getAttribute('aria-current')).toBe('step')
+    expect(getByRole('button', { name: 'Enviar al cliente' }).getAttribute('data-primary')).toBe(
+      'true',
+    )
+    expect(getByRole('button', { name: 'Registrar cobro' }).getAttribute('data-primary')).toBe(
+      'false',
+    )
+    expect(queryByRole('button', { name: 'Reintentar envío' })).toBeNull()
+  })
 
-    if (!iconActions || !primaryActions) throw new Error('Missing invoice action groups')
-
-    expect(within(iconActions).getByRole('button', { name: 'Descargar PDF' })).toBeTruthy()
-    expect(within(iconActions).getByRole('button', { name: 'Enviar al cliente' })).toBeTruthy()
-    expect(within(iconActions).getByRole('button', { name: 'Más acciones' })).toBeTruthy()
-    expect(within(primaryActions).getByRole('button', { name: 'Registrar cobro' })).toBeTruthy()
-    expect(within(primaryActions).queryByRole('button', { name: 'Reintentar envío' })).toBeNull()
-    expect(
-      within(primaryActions).queryByRole('button', { name: 'Regularizar rechazo AEAT' }),
-    ).toBeNull()
+  it('promotes collection when there is a registered delivery', () => {
+    const { getByRole } = render(
+      <InvoiceActions
+        invoice={{
+          id: 'invoice-1',
+          status: 'issued',
+          verifactu_status: 'excluded',
+          verifactu_error: null,
+          total: 100,
+          amountPaid: 30,
+        }}
+        lastSentAt="2027-01-02T12:00:00Z"
+      />,
+    )
+    expect(getByRole('button', { name: 'Registrar cobro' }).getAttribute('data-primary')).toBe(
+      'true',
+    )
+    expect(getByRole('button', { name: 'Reenviar al cliente' }).getAttribute('data-primary')).toBe(
+      'false',
+    )
   })
 
   it('does not offer an AEAT send for a queued rejection recovery', () => {

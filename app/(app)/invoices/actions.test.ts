@@ -92,7 +92,11 @@ vi.mock('@/lib/verifactu/outbox', () => ({
 }))
 vi.mock('@doscientos/verifactu', () => ({ createVerifactuClient: vi.fn() }))
 
-import { createInvoicesFromProposalPlan, requestInvoiceFromProposal } from './actions'
+import {
+  createInvoiceDraft,
+  createInvoicesFromProposalPlan,
+  requestInvoiceFromProposal,
+} from './actions'
 
 const PROPOSAL_ID = '494d62cb-fd56-4650-b131-9e3a927a20ad'
 
@@ -103,6 +107,19 @@ beforeEach(() => {
   state.notifications = []
   state.invoicedPlanIds = []
   state.insertedInvoices = []
+})
+
+it('creates an unnumbered manual draft with the selected fiscal client', async () => {
+  state.role = 'admin'
+  const clientId = 'c7499d48-c363-4e15-95da-92f861e360ea'
+  const result = await createInvoiceDraft({ id: PROPOSAL_ID, clientId, title: 'Mantenimiento' })
+  expect(result).toEqual({ ok: true, id: 'invoice-1' })
+  expect(state.insertedInvoices).toHaveLength(1)
+  expect(state.insertedInvoices[0]).toMatchObject({
+    invoice: { client_id: clientId, title: 'Mantenimiento', status: 'draft', client_name: 'Acme' },
+    items: [],
+  })
+  expect(state.insertedInvoices[0]?.invoice).not.toHaveProperty('number')
 })
 
 describe('createInvoicesFromProposalPlan', () => {

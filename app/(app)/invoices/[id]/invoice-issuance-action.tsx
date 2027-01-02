@@ -81,7 +81,7 @@ export function InvoiceIssuanceAction({
     <>
       <Button
         className="justify-center whitespace-nowrap"
-        size="sm"
+        size="lg"
         disabled={pending || open}
         onClick={handleIssue}
       >

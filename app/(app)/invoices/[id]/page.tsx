@@ -344,26 +344,29 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
           ...(project ? [{ label: project.name, href: `/projects/${project.id}` }] : []),
           { label: invoiceTitle ?? (invoice.full_number as string | null) ?? 'Borrador' },
         ]}
-        actions={
-          <InvoiceActions
-            invoice={{
-              id: invoice.id as string,
-              status: invoice.status as string,
-              verifactu_status: invoice.verifactu_status as string,
-              verifactu_error: (invoice.verifactu_error as string | null) ?? null,
-              fiscal_delivery_state: (latestFiscalOutbox?.state as string | null) ?? null,
-              is_regularization_pending: isRegularizationPending,
-              is_rectification: Boolean(invoice.is_rectification),
-              is_uncollectible: Boolean(invoice.is_uncollectible),
-              total: Number(invoice.total ?? 0),
-              amountPaid,
-            }}
-            clientEmail={client?.email ?? null}
-            clientPhone={client?.phone ?? null}
-            lastSentAt={deliveries[0]?.created_at ?? null}
-            recipientFiscalReady={recipientFiscalReady}
-          />
-        }
+      />
+
+      <InvoiceActions
+        invoice={{
+          id: invoice.id as string,
+          status: invoice.status as string,
+          verifactu_status: invoice.verifactu_status as string,
+          verifactu_error: (invoice.verifactu_error as string | null) ?? null,
+          fiscal_delivery_state: (latestFiscalOutbox?.state as string | null) ?? null,
+          is_regularization_pending: isRegularizationPending,
+          is_rectification: Boolean(invoice.is_rectification),
+          is_uncollectible: Boolean(invoice.is_uncollectible),
+          total: Number(invoice.total ?? 0),
+          amountPaid,
+        }}
+        clientEmail={client?.email ?? null}
+        clientPhone={client?.phone ?? null}
+        lastSentAt={deliveries.find((delivery) => !delivery.mocked)?.created_at ?? null}
+        number={(invoice.full_number as string | null) ?? null}
+        issuedAt={(invoice.issue_date as string | null) ?? null}
+        paidAt={(invoice.paid_at as string | null) ?? null}
+        hasItems={Boolean(items?.length)}
+        recipientFiscalReady={recipientFiscalReady}
       />
 
       <InvoiceAutomationPanel

@@ -23,7 +23,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { buildInvoiceWhatsAppMessage, buildWhatsAppUrl } from '@/lib/leads/whatsapp'
 import { formatDate } from '@/lib/utils'
 
-import { logInvoiceWhatsappShare, previewInvoiceEmail, sendInvoiceEmail } from '../actions'
+import { confirmInvoiceExternalDelivery, previewInvoiceEmail, sendInvoiceEmail } from '../actions'
 
 /**
  * Opens a dialog to share the public portal link of an invoice with the client.
@@ -42,6 +42,7 @@ export function SendInvoiceButton({
   lastSentAt = null,
   iconOnly = false,
   hideTrigger = false,
+  primary = false,
   open: controlledOpen,
   onOpenChange: setControlledOpen,
 }: {
@@ -54,6 +55,7 @@ export function SendInvoiceButton({
   iconOnly?: boolean
   /** Lets another control (such as a row-actions menu) open the dialog. */
   hideTrigger?: boolean
+  primary?: boolean
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }) {
@@ -72,6 +74,10 @@ export function SendInvoiceButton({
   const [previewMessage, setPreviewMessage] = useState('')
   const [loadingPreview, setLoadingPreview] = useState(false)
   const [sharingWhatsapp, setSharingWhatsapp] = useState(false)
+  const [externalDelivery, setExternalDelivery] = useState<{
+    channel: 'email' | 'whatsapp'
+    recipient: string
+  } | null>(null)
 
   const loadPreview = async () => {
     setLoadingPreview(true)
@@ -114,6 +120,11 @@ export function SendInvoiceButton({
       attachPdf,
     })
     if (result.ok) {
+      if (result.recorded === false && !result.mocked) {
+        feedback.setError('El correo se envió, pero no se pudo registrar. Confirma el envío aquí.')
+        setExternalDelivery({ channel: 'email', recipient: to.trim() })
+        return
+      }
       feedback.setSuccess(result.mocked ? 'Email simulado (sin Resend)' : 'Email enviado')
       onOpenChange(false)
       router.refresh()
@@ -122,9 +133,7 @@ export function SendInvoiceButton({
     }
   }
 
-  // WhatsApp is delivered by the team member from their own account: we open the
-  // prefilled chat and only record that the link was shared.
-  const handleWhatsapp = async () => {
+  const openWhatsapp = () => {
     const digits = phone.replace(/\D/g, '')
     if (!digits) {
       feedback.setError('Añade un teléfono para compartir por WhatsApp.')
@@ -139,11 +148,34 @@ export function SendInvoiceButton({
       ? `${note}\n\n${portalUrl}`
       : buildInvoiceWhatsAppMessage(clientName, invoiceNumber, portalUrl)
     window.open(buildWhatsAppUrl(digits, text), '_blank', 'noopener,noreferrer')
+    setExternalDelivery({ channel: 'whatsapp', recipient: phone.trim() })
+  }
+
+  const openGmail = () => {
+    if (!portalUrl || !preview || !to.trim()) return
+    const body = [message.trim(), `Puedes consultar la factura ${invoiceNumber} aquí:`, portalUrl]
+      .filter(Boolean)
+      .join('\n\n')
+    const params = new URLSearchParams({
+      view: 'cm',
+      fs: '1',
+      to: to.trim(),
+      su: preview.subject,
+      body,
+    })
+    window.open(`https://mail.google.com/mail/?${params}`, '_blank', 'noopener,noreferrer')
+    setExternalDelivery({ channel: 'email', recipient: to.trim() })
+  }
+
+  const confirmDelivery = async () => {
+    if (!externalDelivery) return
     setSharingWhatsapp(true)
-    const result = await logInvoiceWhatsappShare({ id: invoiceId, phone: phone.trim() })
+    const result = await confirmInvoiceExternalDelivery({ id: invoiceId, ...externalDelivery })
     setSharingWhatsapp(false)
     if (result.ok) {
-      feedback.setSuccess('Envío por WhatsApp registrado')
+      setExternalDelivery(null)
+      feedback.setSuccess('Envío registrado')
+      onOpenChange(false)
       router.refresh()
     } else {
       feedback.setError(result.error)
@@ -159,7 +191,12 @@ export function SendInvoiceButton({
           <Mail className="h-4 w-4" />
         </IconButton>
       ) : (
-        <Button variant="outline" size="sm" onClick={() => onOpenChange(true)} type="button">
+        <Button
+          variant={primary ? 'default' : 'outline'}
+          size={primary ? 'lg' : 'sm'}
+          onClick={() => onOpenChange(true)}
+          type="button"
+        >
           <Mail className="mr-2 h-4 w-4" />
           {triggerLabel}
         </Button>
@@ -249,16 +286,44 @@ export function SendInvoiceButton({
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => void handleWhatsapp()}
+                  onClick={openWhatsapp}
                   disabled={!phone.trim() || !portalUrl || feedback.pending || sharingWhatsapp}
                 >
                   <WhatsAppIcon className="mr-2" />
-                  Compartir por WhatsApp
+                  Abrir WhatsApp
                 </Button>
-                <p className="text-xs text-muted-foreground">
-                  Se abre WhatsApp con el enlace y la nota; el envío queda registrado.
-                </p>
               </div>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={openGmail}
+                disabled={
+                  !to.trim() ||
+                  !portalUrl ||
+                  !preview ||
+                  loadingPreview ||
+                  feedback.pending ||
+                  sharingWhatsapp
+                }
+              >
+                <Mail className="size-4" aria-hidden />
+                Abrir Gmail
+              </Button>
+              {externalDelivery ? (
+                <div className="space-y-2 rounded-md border border-primary/25 bg-primary/5 p-3">
+                  <p className="text-sm">
+                    Confirma cuando hayas enviado la factura a {externalDelivery.recipient}.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    disabled={sharingWhatsapp}
+                    onClick={() => void confirmDelivery()}
+                  >
+                    Confirmar envío
+                  </Button>
+                </div>
+              ) : null}
             </div>
             <div className="overflow-hidden rounded-lg border border-border bg-muted/30">
               <div className="border-b bg-background px-4 py-3">
