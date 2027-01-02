@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.313",
+      "date": "2027-01-02",
+      "title": "v0.1.313",
+      "sections": [
+        {
+          "title": "Mejoras",
+          "items": [
+            "Acelerar Leads y Facturas en el back office (#70)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "2bed0cfbec6617ef8b67341894e636b805b3644e",
+          "type": "perf",
+          "scope": null,
+          "breaking": false,
+          "description": "Acelerar Leads y Facturas en el back office (#70)"
+        }
+      ]
+    },
+    {
       "version": "0.1.312",
       "date": "2027-01-02",
       "title": "v0.1.312",
