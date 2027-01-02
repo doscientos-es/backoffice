@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.316",
+      "date": "2027-01-02",
+      "title": "v0.1.316",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Aclarar el estado y acceso del borrador (#73)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "87b2b611c9748362ac4ca9bef9732ce9f0dca239",
+          "type": "fix",
+          "scope": "facturas",
+          "breaking": false,
+          "description": "Aclarar el estado y acceso del borrador (#73)"
+        }
+      ]
+    },
+    {
       "version": "0.1.315",
       "date": "2027-01-02",
       "title": "v0.1.315",
