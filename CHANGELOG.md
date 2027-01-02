@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2027-01-02 — v0.1.315
+
+### Mejoras
+
+- Bound recent activity independently for each lead (#72)
+
 ## 2027-01-02 — v0.1.314
 
 ### Nuevas funciones

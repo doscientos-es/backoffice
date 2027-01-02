@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.315",
+      "date": "2027-01-02",
+      "title": "v0.1.315",
+      "sections": [
+        {
+          "title": "Mejoras",
+          "items": [
+            "Bound recent activity independently for each lead (#72)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "441d64d9798a259fb05d9f9a4dd4ba40cc0f022e",
+          "type": "perf",
+          "scope": null,
+          "breaking": false,
+          "description": "Bound recent activity independently for each lead (#72)"
+        }
+      ]
+    },
+    {
       "version": "0.1.314",
       "date": "2027-01-02",
       "title": "v0.1.314",
