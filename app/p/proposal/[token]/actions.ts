@@ -14,16 +14,8 @@ import {
   hasCompleteFiscalData,
   promoteLeadFromClient,
 } from '@/lib/crm/conversion'
-import { externalAppUrl } from '@/lib/email/app-url'
-import { publicEnv, serverEnv } from '@/lib/env'
 import { backupProposalToDrive } from '@/lib/google/backup'
-import {
-  assertRedsysConfigured,
-  createRedsysPayment,
-  getRedsysUrl,
-} from '@/lib/integrations/redsys'
 import { sendProposalAcceptedEmail } from '@/lib/integrations/send-proposal-accepted-email'
-import { createDepositInvoice } from '@/lib/invoices/create-deposit-invoice'
 import {
   createProposalDraftInvoices,
   notifyInvoiceDraftsReady,
@@ -45,7 +37,6 @@ import {
   proposalAcceptanceSnapshot,
 } from '@/lib/proposals/proposal-acceptance'
 import { recordClientSignIntent, type ViewedProposal } from '@/lib/proposals/record-client-view'
-import { paymentInitialPercentage, paymentScheduleInput } from '@/lib/proposals/scope'
 import {
   AcceptProposalContractSignature,
   type AcceptProposalContractSignatureType,
@@ -80,16 +71,6 @@ async function requirePublicPortalAccess(
     ? { ok: true }
     : { ok: false, error: 'Vuelve a introducir la contraseña del portal' }
 }
-
-export type PaymentInitResult =
-  | {
-      ok: true
-      url: string
-      signatureVersion: string
-      merchantParameters: string
-      signature: string
-    }
-  | { ok: false; error: string }
 
 /**
  * Atomically transitions a proposal to `accepted`, performing the fiscal-data
@@ -525,96 +506,4 @@ function viewedProposal(row: Record<string, unknown>): ViewedProposal {
 /** Public unlock-form submit for a password-protected proposal portal link. */
 export async function unlockProposalPortal(input: unknown): Promise<ActionResult> {
   return unlockPortalResource('proposals', input)
-}
-
-/**
- * Initiates a Redsys payment (deposit/señal) for an accepted proposal.
- */
-export async function initiateProposalPayment(
-  proposalId: string,
-  token: string,
-): Promise<PaymentInitResult> {
-  const parsedProposalId = z.guid().safeParse(proposalId)
-  const parsedToken = ProposalPortalToken.safeParse(token)
-  if (!parsedProposalId.success || !parsedToken.success) {
-    return { ok: false, error: 'Propuesta no disponible para pago' }
-  }
-  try {
-    assertRedsysConfigured()
-  } catch {
-    return { ok: false, error: 'El pago electrónico no está disponible temporalmente' }
-  }
-  const admin = createAdminClient()
-  const appUrl = externalAppUrl(publicEnv.NEXT_PUBLIC_APP_URL)
-
-  const { data: proposal } = await admin
-    .from('proposals')
-    .select('id, status, total, payment_schedule, is_client_visible, portal_password_hash')
-    .eq('id', parsedProposalId.data)
-    .eq('portal_token', parsedToken.data)
-    .is('deleted_at', null)
-    .maybeSingle()
-
-  if (proposal?.status !== 'accepted') {
-    return { ok: false, error: 'Propuesta no disponible para pago' }
-  }
-  const access = await requirePublicPortalAccess(parsedToken.data, proposal)
-  if (!access.ok) return { ok: false, error: 'Propuesta no disponible para pago' }
-
-  const paymentSchedule = paymentScheduleInput.safeParse(proposal.payment_schedule)
-  const initialPercentage = paymentSchedule.success
-    ? paymentInitialPercentage(paymentSchedule.data)
-    : null
-  if (initialPercentage === null) {
-    return { ok: false, error: 'La forma de pago seleccionada no admite cobro automático' }
-  }
-  const depositInvoice = await createDepositInvoice(admin, parsedProposalId.data)
-  if (!depositInvoice.ok || depositInvoice.total <= 0) {
-    log.error(
-      { proposalId: proposal.id, err: depositInvoice.ok ? 'zero_total' : depositInvoice.error },
-      'deposit_invoice_unavailable',
-    )
-    return { ok: false, error: 'No se pudo preparar la factura del primer plazo' }
-  }
-  if (depositInvoice.status === 'paid') {
-    return { ok: false, error: 'Ya existe un pago de señal pendiente o confirmado' }
-  }
-  const amount = depositInvoice.total
-
-  const { data: payment, error: insertError } = await admin.rpc('create_proposal_deposit_payment', {
-    p_proposal_id: parsedProposalId.data,
-    p_amount: amount,
-  })
-  const redsysOrder = (payment as Array<{ redsys_order: string }> | null)?.[0]?.redsys_order
-
-  if (insertError || !redsysOrder) {
-    if (insertError?.message === 'Ya existe un pago de señal pendiente o confirmado') {
-      return { ok: false, error: insertError.message }
-    }
-    return { ok: false, error: 'Error al crear el registro de pago' }
-  }
-
-  const env = serverEnv()
-  const amountCents = Math.round(amount * 100).toString()
-
-  const redsysData = createRedsysPayment({
-    Ds_Merchant_Amount: amountCents,
-    Ds_Merchant_Order: redsysOrder,
-    Ds_Merchant_MerchantCode: env.REDSYS_MERCHANT_CODE,
-    Ds_Merchant_Terminal: env.REDSYS_TERMINAL,
-    Ds_Merchant_Currency: env.REDSYS_CURRENCY,
-    Ds_Merchant_TransactionType: '0',
-    Ds_Merchant_MerchantURL: `${appUrl}/api/webhooks/redsys`,
-    Ds_Merchant_UrlOK: `${appUrl}/p/proposal/${parsedToken.data}?success=1`,
-    Ds_Merchant_UrlKO: `${appUrl}/p/proposal/${parsedToken.data}?error=1`,
-    Ds_Merchant_MerchantData: parsedProposalId.data,
-  })
-
-  return {
-    ok: true,
-    url: getRedsysUrl(),
-    signatureVersion: redsysData.Ds_SignatureVersion,
-    merchantParameters: redsysData.Ds_MerchantParameters,
-    signature: redsysData.Ds_Signature,
-  }
 }

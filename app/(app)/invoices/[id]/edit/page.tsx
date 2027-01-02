@@ -57,9 +57,7 @@ export default async function EditInvoicePage({ params }: { params: Promise<{ id
         initialTitle={invoiceTitle}
         initialVersion={Number(invoice.version)}
         initialIssueDate={invoice.issue_date}
-        setIssueDateOnIssuance={
-          invoice.subscription_id != null || invoice.proposal_payment_plan_item_id != null
-        }
+        setIssueDateOnIssuance
         initialDueDate={invoice.due_date}
         initialNotes={invoice.notes}
         initialPaymentTerms={invoice.payment_terms}

@@ -28,7 +28,6 @@ import {
   effectivePaymentPlan,
   type PaymentSchedule,
   parseScopeModules,
-  paymentInitialPercentage,
 } from '@/lib/proposals/scope'
 import { parseTimeline } from '@/lib/proposals/timeline'
 import type { ProposalStatus } from '@/lib/status'
@@ -149,9 +148,7 @@ export default async function PortalProposalPage({
   const {
     items,
     specs,
-    settings,
     payments: proposalPayments,
-    depositInvoice,
     contact,
     team,
   } = await loadProposalData(proposal)
@@ -300,14 +297,6 @@ export default async function PortalProposalPage({
 
   const confirmedPayments = proposalPayments ?? []
   const signalPaid = confirmedPayments.length > 0
-  const initialPaymentPercentage = paymentInitialPercentage(paymentSchedule)
-  const depositAmount =
-    initialPaymentPercentage === null
-      ? null
-      : depositInvoice
-        ? Number(depositInvoice.total)
-        : Math.round(Number(proposal.total) * initialPaymentPercentage) / 100
-
   const canRespond = !isDraft && !responded && !expired
   const paymentPlan = effectivePaymentPlan(proposal.payment_plan, proposal.payment_schedule)
   if (view === 'summary') {
@@ -419,10 +408,6 @@ export default async function PortalProposalPage({
             'One-time amount incl. VAT',
           ),
           validUntil: validUntil ? formatPortalDate(validUntil, portalLanguage) : undefined,
-          deposit:
-            depositAmount !== null && depositAmount > 0
-              ? formatPortalEUR(depositAmount, portalLanguage)
-              : undefined,
           recurringCharges,
           hasPaymentObligation: totals.oneTime.total > 0 || hasRecurring,
           floatingTotal:
@@ -585,14 +570,7 @@ export default async function PortalProposalPage({
             </div>
             <NotesSection notes={(proposal.notes as string | null) ?? null} tr={tr} />
             <SpecsSection specs={safeSpecs} language={portalLanguage} tr={tr} />
-            {canRespond ? (
-              <NextSteps
-                language={portalLanguage}
-                tr={tr}
-                needsFiscal={needsFiscal}
-                depositAmount={depositAmount}
-              />
-            ) : null}
+            {canRespond ? <NextSteps tr={tr} needsFiscal={needsFiscal} /> : null}
           </article>
           {maintenanceOffer.enabled ? (
             <div className={`${PROPOSAL_SURFACE_CLASS} overflow-hidden`}>
@@ -606,19 +584,13 @@ export default async function PortalProposalPage({
                 token={token}
                 language={portalLanguage}
                 status={status}
-                isTeam={isTeam}
                 expired={expired}
                 contactEmail={contact?.email ?? null}
                 respondedAt={respondedAt}
                 signatures={signatures}
-                proposalId={proposal.id as string}
                 proposalNumber={proposalNumber}
                 signalPaid={signalPaid}
                 firstPayment={confirmedPayments[0]}
-                depositAmount={depositAmount}
-                initialPaymentPercentage={initialPaymentPercentage}
-                companyName={(settings?.company_name as string | null) ?? null}
-                iban={(settings?.iban as string | null) ?? null}
               />
             </div>
           ) : canRespond ? (

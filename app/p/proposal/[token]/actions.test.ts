@@ -4,32 +4,17 @@ import { DEFAULT_MAINTENANCE_OFFER } from '@/lib/proposals/maintenance'
 
 import type {
   acceptProposal as AcceptProposalAction,
-  initiateProposalPayment as InitiateProposalPaymentAction,
   rejectProposal as RejectProposalAction,
 } from './actions'
 
 const {
-  assertRedsysConfigured,
-  createDepositInvoice,
   createProposalDraftInvoices,
   notifyInvoiceDraftsReady,
-  createRedsysPayment,
   isPortalUnlocked,
   sendProposalAcceptedEmail,
 } = vi.hoisted(() => ({
-  assertRedsysConfigured: vi.fn(),
-  createDepositInvoice: vi.fn(
-    async (): Promise<
-      { ok: true; invoiceId: string; total: number; status: string } | { ok: false; error: string }
-    > => ({ ok: true, invoiceId: 'inv-1', total: 500, status: 'draft' }),
-  ),
   createProposalDraftInvoices: vi.fn(async () => ({ ids: [] as string[], created: 0 })),
   notifyInvoiceDraftsReady: vi.fn(async () => undefined),
-  createRedsysPayment: vi.fn(() => ({
-    Ds_SignatureVersion: 'HMAC_SHA256_V1',
-    Ds_MerchantParameters: 'params',
-    Ds_Signature: 'signature',
-  })),
   isPortalUnlocked: vi.fn(async () => true),
   sendProposalAcceptedEmail: vi.fn(async () => undefined),
 }))
@@ -52,13 +37,7 @@ vi.mock('@/lib/invoices/proposal-drafts', () => ({
   createProposalDraftInvoices,
   notifyInvoiceDraftsReady,
 }))
-vi.mock('@/lib/invoices/create-deposit-invoice', () => ({ createDepositInvoice }))
 vi.mock('@/lib/integrations/send-proposal-accepted-email', () => ({ sendProposalAcceptedEmail }))
-vi.mock('@/lib/integrations/redsys', () => ({
-  assertRedsysConfigured,
-  createRedsysPayment,
-  getRedsysUrl: () => 'https://redsys.example.test',
-}))
 vi.mock('@/lib/portal/access', () => ({
   isPortalUnlocked,
   unlockPortalResource: vi.fn(),
@@ -176,14 +155,12 @@ const COMPLETE_CLIENT = {
 }
 
 let acceptProposal: typeof AcceptProposalAction
-let initiateProposalPayment: typeof InitiateProposalPaymentAction
 let rejectProposal: typeof RejectProposalAction
 
 beforeAll(async () => {
   const actions = await import('./actions')
   acceptProposal = (token, signature, fiscal, revision = 1, annexLanguage) =>
     actions.acceptProposal(token, signature, fiscal, revision, annexLanguage)
-  initiateProposalPayment = actions.initiateProposalPayment
   rejectProposal = actions.rejectProposal
 }, 30_000)
 
@@ -196,9 +173,6 @@ describe('portal proposal actions', () => {
     state.lastUpdateId = null
     state.lastRpc = null
     createProposalDraftInvoices.mockClear()
-    createDepositInvoice.mockClear()
-    assertRedsysConfigured.mockReset()
-    createRedsysPayment.mockClear()
     isPortalUnlocked.mockReset()
     isPortalUnlocked.mockResolvedValue(true)
     sendProposalAcceptedEmail.mockClear()
@@ -273,18 +247,6 @@ describe('portal proposal actions', () => {
       ok: false,
       error: 'Vuelve a introducir la contraseña del portal',
     })
-    state.fetchResult = {
-      data: {
-        id: '494d62cb-fd56-4650-b131-9e3a927a20ad',
-        status: 'accepted',
-        is_client_visible: true,
-        portal_password_hash: 'protected',
-      },
-      error: null,
-    }
-    await expect(
-      initiateProposalPayment('494d62cb-fd56-4650-b131-9e3a927a20ad', VALID_TOKEN),
-    ).resolves.toEqual({ ok: false, error: 'Propuesta no disponible para pago' })
     expect(state.lastPatch).toBeNull()
   })
 
@@ -542,91 +504,5 @@ describe('portal proposal actions', () => {
     })
     expect(state.lastRpc).toBeNull()
     expect(createProposalDraftInvoices).not.toHaveBeenCalled()
-  })
-
-  it('creates exactly the agreed deposit through the atomic payment RPC', async () => {
-    state.fetchResult = {
-      data: {
-        id: '494d62cb-fd56-4650-b131-9e3a927a20ad',
-        status: 'accepted',
-        total: 1_000,
-        payment_schedule: 'half_half',
-      },
-      error: null,
-    }
-    state.rpcResult = { data: [{ redsys_order: '1234567890' }], error: null }
-
-    await expect(
-      initiateProposalPayment('494d62cb-fd56-4650-b131-9e3a927a20ad', VALID_TOKEN),
-    ).resolves.toMatchObject({ ok: true, url: 'https://redsys.example.test' })
-    expect(state.lastRpc).toEqual({
-      name: 'create_proposal_deposit_payment',
-      args: { p_proposal_id: '494d62cb-fd56-4650-b131-9e3a927a20ad', p_amount: 500 },
-    })
-    expect(createRedsysPayment).toHaveBeenCalledWith(
-      expect.objectContaining({ Ds_Merchant_Amount: '50000', Ds_Merchant_Order: '1234567890' }),
-    )
-  })
-
-  it('returns the atomic duplicate-deposit error without creating a gateway request', async () => {
-    state.fetchResult = {
-      data: {
-        id: '494d62cb-fd56-4650-b131-9e3a927a20ad',
-        status: 'accepted',
-        total: 1_000,
-        payment_schedule: 'half_half',
-      },
-      error: null,
-    }
-    state.rpcResult = {
-      error: { message: 'Ya existe un pago de señal pendiente o confirmado' },
-    }
-
-    await expect(
-      initiateProposalPayment('494d62cb-fd56-4650-b131-9e3a927a20ad', VALID_TOKEN),
-    ).resolves.toEqual({ ok: false, error: 'Ya existe un pago de señal pendiente o confirmado' })
-    expect(createRedsysPayment).not.toHaveBeenCalled()
-  })
-
-  it('charges the first-milestone invoice total and refuses when it cannot be prepared', async () => {
-    state.fetchResult = {
-      data: {
-        id: '494d62cb-fd56-4650-b131-9e3a927a20ad',
-        status: 'accepted',
-        total: 1_000,
-        payment_schedule: 'half_half',
-      },
-      error: null,
-    }
-    state.rpcResult = { data: [{ redsys_order: '1234567890' }], error: null }
-    createDepositInvoice.mockResolvedValueOnce({
-      ok: true,
-      invoiceId: 'inv-1',
-      total: 500.01,
-      status: 'issued',
-    })
-    await initiateProposalPayment('494d62cb-fd56-4650-b131-9e3a927a20ad', VALID_TOKEN)
-    expect(state.lastRpc?.args).toMatchObject({ p_amount: 500.01 })
-
-    state.lastRpc = null
-    createDepositInvoice.mockResolvedValueOnce({ ok: false, error: 'sin cliente' })
-    await expect(
-      initiateProposalPayment('494d62cb-fd56-4650-b131-9e3a927a20ad', VALID_TOKEN),
-    ).resolves.toEqual({ ok: false, error: 'No se pudo preparar la factura del primer plazo' })
-    expect(state.lastRpc).toBeNull()
-  })
-
-  it('does not create a deposit when Redsys is unavailable', async () => {
-    assertRedsysConfigured.mockImplementationOnce(() => {
-      throw new Error('missing Redsys configuration')
-    })
-
-    await expect(
-      initiateProposalPayment('494d62cb-fd56-4650-b131-9e3a927a20ad', VALID_TOKEN),
-    ).resolves.toEqual({
-      ok: false,
-      error: 'El pago electrónico no está disponible temporalmente',
-    })
-    expect(state.lastRpc).toBeNull()
   })
 })

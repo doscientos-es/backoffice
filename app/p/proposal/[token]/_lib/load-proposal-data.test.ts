@@ -36,9 +36,7 @@ beforeEach(() => {
   })
   rows.proposal_items = [{ id: 'line-1' }]
   rows.proposal_specs = [{ id: 'spec-1' }]
-  rows.settings = { company_name: 'Example Studio', iban: null }
   rows.invoice_payments = [{ id: 'payment-1' }]
-  rows.invoices = { total: 605 }
   rows.team_members = { name: 'Ana', email: 'ana@example.test' }
   rows.proposal_team_members = []
 })
@@ -50,18 +48,14 @@ describe('loadProposalData', () => {
     expect(from.mock.calls.map(([table]) => table)).toEqual([
       'proposal_items',
       'proposal_specs',
-      'settings',
       'invoice_payments',
-      'invoices',
       'team_members',
       'proposal_team_members',
     ])
     expect(data).toEqual({
       items: rows.proposal_items,
       specs: rows.proposal_specs,
-      settings: rows.settings,
       payments: rows.invoice_payments,
-      depositInvoice: rows.invoices,
       contact: rows.team_members,
       team: [],
     })

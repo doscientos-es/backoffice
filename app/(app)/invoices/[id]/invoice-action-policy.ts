@@ -18,7 +18,7 @@ export function getInvoiceActionPolicy(invoice: InvoiceActionInvoice) {
 
   return {
     canEdit: isDraft,
-    canIssue: FISCAL_ISSUANCE_ENABLED && isDraft,
+    canIssue: isDraft && !invoice.is_rectification,
     canSendEmail: !isDraft,
     canRecordPayment: isIssued || isOverdue || (isDraft && invoice.amountPaid < invoice.total),
     canRevertPayment: FISCAL_ISSUANCE_ENABLED && isPaid,

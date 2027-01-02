@@ -181,6 +181,11 @@ function InvoicePdfDocument({ data }: { data: InvoicePdfData }) {
             {data.status !== 'draft' && data.issueDate ? (
               <Text style={styles.metaRow}>Emitida: {formatDate(data.issueDate)}</Text>
             ) : null}
+            {data.status !== 'draft' &&
+            data.operationDate &&
+            data.operationDate !== data.issueDate ? (
+              <Text style={styles.metaRow}>Operación: {formatDate(data.operationDate)}</Text>
+            ) : null}
             {data.dueDate ? (
               <Text style={styles.metaRow}>Vencimiento: {formatDate(data.dueDate)}</Text>
             ) : null}

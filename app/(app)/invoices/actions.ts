@@ -72,7 +72,6 @@ import {
   deliverInvoiceVerifactu,
   deliverVerifactuOutbox,
   type OutboxDelivery,
-  syncInvoiceQrFromLedger,
 } from '@/lib/verifactu/outbox'
 
 const log = scopedLogger('invoices.actions')
@@ -85,12 +84,9 @@ function outboxIdFromRpc(data: unknown): string {
   return outboxId
 }
 
-async function enqueueFiscalRecord(invoiceId: string, cancellation = false): Promise<string> {
+async function enqueueFiscalCancellation(invoiceId: string): Promise<string> {
   const supabase = await createServerClient()
-  const functionName = cancellation
-    ? 'cancel_invoice_with_verifactu_outbox'
-    : 'issue_invoice_with_number_and_verifactu_outbox'
-  const { data, error } = await supabase.rpc(functionName, {
+  const { data, error } = await supabase.rpc('cancel_invoice_with_verifactu_outbox', {
     p_invoice_id: invoiceId,
     p_software: verifactuSoftwareSnapshotFromEnv(),
   })
@@ -127,28 +123,30 @@ export const updateInvoiceStatus = defineAction<
   revalidate: (_p, input) => [`/invoices/${input.id}`, '/invoices', '/inicio'],
   handler: async (input, { user }) => {
     const { id, status } = input
+    if (status === 'cancelled') assertFiscalIssuanceEnabled()
     if (status === 'issued' || status === 'cancelled') {
-      assertFiscalIssuanceEnabled()
       await consumeUserVerification(
         user.id,
         userVerificationScope('invoice.status.update', `invoice:${id}:status:${status}`),
       )
     }
-    if (status === 'issued' || status === 'cancelled') {
-      await assertDurableVerifactuPackage(status === 'cancelled')
-      const outboxId = await enqueueFiscalRecord(id, status === 'cancelled')
+    if (status === 'issued') {
+      const { error } = await createAdminClient().rpc('issue_invoice_without_verifactu', {
+        p_invoice_id: id,
+      })
+      if (error) throw new Error(error.message)
+      after(() => backupInvoiceToDrive(id, user.email))
+      return { fiscalDeliveryStatus: null, fiscalDeliveryCsv: null }
+    }
+    if (status === 'cancelled') {
+      await assertDurableVerifactuPackage(true)
+      const outboxId = await enqueueFiscalCancellation(id)
       const delivery = await deliverVerifactuOutbox(outboxId, `action:${crypto.randomUUID()}`)
-      if (status === 'issued' && delivery.status === 'accepted') {
-        await syncInvoiceQrFromLedger(id)
-      }
       if (delivery.status !== 'accepted') {
         log.warn(
           { invoiceId: id, status: delivery.status },
           'verifactu_immediate_delivery_deferred',
         )
-      }
-      if (status === 'issued') {
-        void backupInvoiceToDrive(id, user.email)
       }
       return { fiscalDeliveryStatus: delivery.status, fiscalDeliveryCsv: delivery.csv }
     }
