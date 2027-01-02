@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Empty, EmptyHeader, EmptyTitle } from '@/components/ui/empty-state'
 import { type AccessScope, type MemberRole, requirePageRole } from '@/lib/auth'
+import { memberPayrollHref } from '@/lib/payroll/routes'
 import { effectiveAccessScope, ROLE_OPTIONS } from '@/lib/permissions'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { createServerClient } from '@/lib/supabase/server'
@@ -187,7 +188,7 @@ export default async function TeamSettingsPage() {
                             </Link>
                             {!isDeactivated && (
                               <Link
-                                href={`/settings/team/${m.id}/payroll` as never}
+                                href={memberPayrollHref(m.id)}
                                 prefetch={false}
                                 className="block text-xs text-primary hover:underline"
                               >

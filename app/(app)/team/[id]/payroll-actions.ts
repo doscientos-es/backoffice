@@ -7,6 +7,7 @@ import { redirect } from 'next/navigation'
 import { z } from 'zod'
 
 import { requireRole, requireUser } from '@/lib/auth'
+import { memberPayrollHref } from '@/lib/payroll/routes'
 import {
   isPayrollPdf,
   PAYROLL_BUCKET,
@@ -38,10 +39,10 @@ function finish(
   member: string,
   result: 'saved' | 'published' | 'accounted' | 'invalid' | 'error' | 'duplicate',
 ) {
-  revalidatePath('/settings/profile/payroll')
+  revalidatePath(`/team/${member}`)
   revalidatePath('/finance/salud')
   revalidatePath('/finance/expenses')
-  redirect(`/settings/team/${member}/payroll?result=${result}` as never)
+  redirect(memberPayrollHref(member, result))
 }
 
 export async function savePayrollTerms(member: string, data: FormData) {
@@ -96,9 +97,8 @@ export async function saveOwnPayrollIban(data: FormData) {
   const db = await createServerClient()
   // Never accept a member ID from the personal form.
   const result = await writePayrollIban(db, user.id, user.id, data)
-  revalidatePath('/settings/profile/payroll')
-  revalidatePath(`/settings/team/${user.id}/payroll`)
-  redirect(`/settings/profile/payroll?result=${result}` as never)
+  revalidatePath(`/team/${user.id}`)
+  redirect(memberPayrollHref(user.id, result))
 }
 
 export async function publishPayroll(member: string, data: FormData) {
@@ -152,7 +152,7 @@ export async function publishPayroll(member: string, data: FormData) {
   await sendWebPushToMembers([member], {
     title: 'Nueva nómina',
     body: 'Tienes una nueva nómina disponible en tu perfil.',
-    url: '/settings/profile/payroll',
+    url: memberPayrollHref(member),
     tag: `payroll-${id}`,
   }).catch(() => undefined)
   finish(member, 'published')
