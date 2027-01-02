@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2027-01-02 — v0.1.312
+
+### Nuevas funciones
+
+- Recuperar la emisión manual durante el plazo transitorio (#69)
+
 ## 2027-01-01 — v0.1.311
 
 ### Correcciones

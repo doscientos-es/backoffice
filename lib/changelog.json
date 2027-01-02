@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.312",
+      "date": "2027-01-02",
+      "title": "v0.1.312",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Recuperar la emisión manual durante el plazo transitorio (#69)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "5d1dffbdac8fd744b0a2c09f9ce3a91d3c355232",
+          "type": "feat",
+          "scope": "facturas",
+          "breaking": false,
+          "description": "Recuperar la emisión manual durante el plazo transitorio (#69)"
+        }
+      ]
+    },
+    {
       "version": "0.1.311",
       "date": "2027-01-01",
       "title": "v0.1.311",
