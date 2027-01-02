@@ -47,7 +47,6 @@ describe('ProposalActions', () => {
             total: '1.210 €',
             totalLabel: 'Importe inicial con IVA',
             validUntil: '28 dic 2026',
-            deposit: '363 €',
             recurringCharges: [{ label: 'Al mes', amount: '29,00 €' }],
             floatingTotal: '1.000 €',
             floatingTotalLabel: 'Inversión sin IVA',
@@ -60,7 +59,6 @@ describe('ProposalActions', () => {
     fireEvent.click(shortcut)
     let dialog = screen.getByRole('dialog', { name: 'Revisa y firma' })
     expect(within(dialog).getByText('Portal de prova')).toBeDefined()
-    expect(within(dialog).getByText('363 €')).toBeDefined()
     expect(accept).not.toHaveBeenCalled()
 
     fireEvent.click(within(dialog).getByRole('button', { name: 'Añadir firma' }))

@@ -173,8 +173,6 @@ describe('portal proposal actions', () => {
     state.lastUpdateId = null
     state.lastRpc = null
     createProposalDraftInvoices.mockClear()
-    assertRedsysConfigured.mockReset()
-    createRedsysPayment.mockClear()
     isPortalUnlocked.mockReset()
     isPortalUnlocked.mockResolvedValue(true)
     sendProposalAcceptedEmail.mockClear()

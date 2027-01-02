@@ -41,7 +41,6 @@ type ReviewSummary = {
   total: string
   totalLabel: string
   validUntil?: string
-  deposit?: string
   recurringCharges: readonly { label: string; amount: string }[]
   hasPaymentObligation?: boolean
   floatingTotal: string
@@ -141,7 +140,6 @@ export function ProposalActions({
           continueToSign: 'Afegeix la signatura',
           viewProposal: 'Veure proposta',
           validUntil: 'Vàlida fins al',
-          deposit: 'Bestreta després de signar',
           priceWithVat: 'Preu amb IVA',
           initialAmount: 'Inicial',
           goBack: 'Torna a la signatura',
@@ -220,7 +218,6 @@ export function ProposalActions({
             continueToSign: 'Add signature',
             viewProposal: 'Back to proposal',
             validUntil: 'Valid until',
-            deposit: 'Deposit after signing',
             priceWithVat: 'Price incl. VAT',
             initialAmount: 'Up front',
             goBack: 'Back to signature',
@@ -298,7 +295,6 @@ export function ProposalActions({
             continueToSign: 'Añadir firma',
             viewProposal: 'Ver propuesta',
             validUntil: 'Válida hasta',
-            deposit: 'Señal después de firmar',
             priceWithVat: 'Precio con IVA',
             initialAmount: 'Inicial',
             goBack: 'Volver a la firma',
@@ -633,12 +629,6 @@ export function ProposalActions({
               <div className="flex items-start justify-between gap-4 py-3">
                 <dt>{copy.validUntil}</dt>
                 <dd className="text-right">{review.validUntil}</dd>
-              </div>
-            ) : null}
-            {review.deposit ? (
-              <div className="flex items-start justify-between gap-4 py-3">
-                <dt>{copy.deposit}</dt>
-                <dd className="text-right tabular-nums">{review.deposit}</dd>
               </div>
             ) : null}
           </dl>
