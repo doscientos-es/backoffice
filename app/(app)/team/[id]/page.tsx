@@ -13,6 +13,7 @@ import {
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { z } from 'zod'
 
 import { BackLink } from '@/components/layout/back-link'
 import { DetailGrid, DetailRow } from '@/components/layout/detail-grid'
@@ -25,10 +26,13 @@ import { Empty, EmptyDescription, EmptyHeader, EmptyTitle } from '@/components/u
 import { StatusBadge } from '@/components/ui/status-badge'
 import { type MemberRole, requireUser } from '@/lib/auth'
 import { ACTIVE_LEAD_STATUSES } from '@/lib/leads/pipeline'
+import { memberPayrollHref, PAYROLL_TAB } from '@/lib/payroll/routes'
 import { ROLE_OPTIONS } from '@/lib/permissions'
 import { LEAD_STATUS, PROJECT_STATUS, TASK_STATUS } from '@/lib/status'
 import { createServerClient } from '@/lib/supabase/server'
-import { formatDate, memberAvatarUrl, relativeTime } from '@/lib/utils'
+import { cn, formatDate, memberAvatarUrl, relativeTime } from '@/lib/utils'
+
+import { PayrollTab } from './_components/payroll-tab'
 
 export const metadata: Metadata = { title: 'Detalle del miembro · doscientos' }
 export const dynamic = 'force-dynamic'
@@ -193,15 +197,94 @@ function EmptySection({ title, description }: { title: string; description: stri
 
 export default async function TeamMemberDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>
+  searchParams: Promise<{ tab?: string; result?: string }>
 }) {
-  await requireUser()
+  const viewer = await requireUser()
   const { id } = await params
+  if (!z.guid().safeParse(id).success) notFound()
+  const { tab, result } = await searchParams
   const supabase = await createServerClient()
+  const { data: memberData } = await supabase
+    .from('team_members')
+    .select(
+      'id, name, email, role, created_at, deleted_at, avatar_url, github_handle, job_title, phone, contact_email, email_alias, leads_assignable',
+    )
+    .eq('id', id)
+    .maybeSingle()
+  if (!memberData) notFound()
+
+  const member = memberData as unknown as Member
+  const ownProfile = viewer.id === member.id
+  const adminRole = viewer.role === 'owner' || viewer.role === 'admin'
+  const showPayroll = !member.deleted_at && (ownProfile || adminRole)
+  const payrollSelected = tab === PAYROLL_TAB
+  if (payrollSelected && !showPayroll) notFound()
+
+  const avatarUrl = memberAvatarUrl({
+    avatarUrl: member.avatar_url,
+    githubHandle: member.github_handle,
+  })
+  const tabs = [
+    { label: 'Resumen', href: `/team/${member.id}` as const, active: !payrollSelected },
+    { label: 'Nóminas', href: memberPayrollHref(member.id), active: payrollSelected },
+  ]
+  const header = (
+    <>
+      <PageHeader
+        title={member.name}
+        description={member.job_title ?? member.email}
+        back={<BackLink href="/settings/team" label="Volver al equipo" />}
+        icon={
+          <Avatar size="lg">
+            {avatarUrl ? (
+              <AvatarImage src={avatarUrl} alt={member.name} referrerPolicy="no-referrer" />
+            ) : null}
+            <AvatarFallback>{initials(member.name)}</AvatarFallback>
+          </Avatar>
+        }
+      />
+      {showPayroll && (
+        <nav aria-label="Secciones de la ficha" className="flex gap-x-5 border-b border-border">
+          {tabs.map(({ label, href, active }) => (
+            <Link
+              key={label}
+              href={href}
+              prefetch={false}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'inline-flex min-h-11 items-center border-b-2 px-1 text-sm font-medium focus-visible:outline-primary',
+                active
+                  ? 'border-primary text-primary'
+                  : 'border-transparent text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      )}
+    </>
+  )
+
+  if (payrollSelected) {
+    return (
+      <div className="flex min-w-0 flex-col gap-6">
+        {header}
+        <PayrollTab
+          db={supabase}
+          memberId={member.id}
+          ownProfile={ownProfile}
+          adminRole={adminRole}
+          result={result}
+        />
+      </div>
+    )
+  }
 
   const [
-    { data: memberData },
     { data: leadsData },
     { count: leadCount },
     { data: directTasksData },
@@ -213,13 +296,6 @@ export default async function TeamMemberDetailPage({
     { count: staleLeadCount },
     commercialActivity,
   ] = await Promise.all([
-    supabase
-      .from('team_members')
-      .select(
-        'id, name, email, role, created_at, deleted_at, avatar_url, github_handle, job_title, phone, contact_email, email_alias, leads_assignable',
-      )
-      .eq('id', id)
-      .maybeSingle(),
     supabase
       .from('leads')
       .select('id, name, company, status, estimated_value, updated_at, created_at')
@@ -268,9 +344,6 @@ export default async function TeamMemberDetailPage({
     getCommercialActivity(supabase, id),
   ])
 
-  if (!memberData) notFound()
-
-  const member = memberData as unknown as Member
   const directTasks = (directTasksData ?? []) as unknown as TaskRow[]
   const directTaskIds = new Set(directTasks.map((task) => task.id))
   const collaboratorTaskIds = (taskMembersData ?? [])
@@ -351,10 +424,6 @@ export default async function TeamMemberDetailPage({
     byLead.set(key, lead)
   }
   const topCommercialLeads = [...byLead.values()].sort((a, b) => b.minutes - a.minutes).slice(0, 10)
-  const avatarUrl = memberAvatarUrl({
-    avatarUrl: member.avatar_url,
-    githubHandle: member.github_handle,
-  })
   const recentActivity: MemberActivity[] = [
     ...interactions.map((interaction) => ({
       id: `interaction-${interaction.id}`,
@@ -386,19 +455,7 @@ export default async function TeamMemberDetailPage({
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={member.name}
-        description={member.job_title ?? member.email}
-        back={<BackLink href="/settings/team" label="Volver al equipo" />}
-        icon={
-          <Avatar size="lg">
-            {avatarUrl ? (
-              <AvatarImage src={avatarUrl} alt={member.name} referrerPolicy="no-referrer" />
-            ) : null}
-            <AvatarFallback>{initials(member.name)}</AvatarFallback>
-          </Avatar>
-        }
-      />
+      {header}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard

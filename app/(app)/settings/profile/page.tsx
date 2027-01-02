@@ -5,6 +5,7 @@ import { PageHeader } from '@/components/layout/page-header'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { requireUser } from '@/lib/auth'
+import { memberPayrollHref } from '@/lib/payroll/routes'
 import { HandwrittenSignatureSchema } from '@/lib/proposals/handwritten-signature'
 import { createServerClient } from '@/lib/supabase/server'
 
@@ -47,7 +48,7 @@ export default async function ProfileSettingsPage() {
             </p>
           </div>
           <Button asChild variant="outline">
-            <Link href={'/settings/profile/payroll' as never}>
+            <Link href={memberPayrollHref(user.id)} prefetch={false}>
               <FileText className="size-4" aria-hidden="true" /> Ver nóminas
             </Link>
           </Button>
