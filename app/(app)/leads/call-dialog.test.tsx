@@ -1,11 +1,15 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { leadFixture } from '@/tests/fixtures/leads'
+
 import { QCallDialog } from './call-dialog'
+import { LeadFastActions } from './lead-fast-actions'
 
 const mocks = vi.hoisted(() => ({
   logLeadCall: vi.fn(),
   scheduleLeadMeeting: vi.fn(),
+  suggestLeadCallDuration: vi.fn(),
   createReminder: vi.fn(),
   refresh: vi.fn(),
   error: vi.fn(),
@@ -16,6 +20,7 @@ vi.mock('sileo', () => ({ sileo: { error: mocks.error } }))
 vi.mock('./actions', () => ({
   logLeadCall: mocks.logLeadCall,
   scheduleLeadMeeting: mocks.scheduleLeadMeeting,
+  suggestLeadCallDuration: mocks.suggestLeadCallDuration,
 }))
 vi.mock('../reminders/actions', () => ({ createReminder: mocks.createReminder }))
 vi.mock('./call-digest-dialog', () => ({ CallDigestDialog: () => null }))
@@ -55,6 +60,34 @@ describe('seguimiento al registrar una llamada', () => {
   })
 
   afterEach(cleanup)
+
+  it.each([null, '25'])(
+    'consulta la duración al abrir y conserva la edición %s',
+    async (edited) => {
+      let resolveSuggestion!: (result: { ok: true; durationMinutes: number }) => void
+      mocks.suggestLeadCallDuration.mockReturnValue(
+        new Promise((resolve) => {
+          resolveSuggestion = resolve
+        }),
+      )
+      render(
+        <LeadFastActions
+          lead={leadFixture({ id: leadId })}
+          aiEnabled={false}
+          senderName="Equipo"
+        />,
+      )
+
+      expect(mocks.suggestLeadCallDuration).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar llamada' }))
+      expect(mocks.suggestLeadCallDuration).toHaveBeenCalledWith({ leadId })
+      const duration = screen.getByLabelText('Duración (min)') as HTMLInputElement
+      if (edited !== null) fireEvent.change(duration, { target: { value: edited } })
+      await act(async () => resolveSuggestion({ ok: true, durationMinutes: 45 }))
+
+      expect(duration.value).toBe(edited ?? '45')
+    },
+  )
 
   it('agenda una llamada telefónica como recordatorio', async () => {
     openCallDialog()

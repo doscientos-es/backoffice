@@ -98,55 +98,62 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
 
   if (!invoice) notFound()
 
-  const { data: items } = await supabase
-    .from('invoice_items')
-    .select('id, position, description, quantity, unit_price, vat_rate, subtotal')
-    .eq('invoice_id', id)
-    .order('position')
+  const fiscalStatusPromise = (async () => {
+    const { data: record } = await supabase
+      .from('verifactu_ledger')
+      .select('id, record_payload')
+      .eq('invoice_id', id)
+      .order('chain_sequence', { ascending: false })
+      .limit(1)
+      .maybeSingle()
 
-  const { data: settings } = await supabase.from('settings').select('*').eq('id', 1).maybeSingle()
+    if (!record?.id) return { record, outbox: null }
 
-  const { data: payments } = await supabase
-    .from('invoice_payments')
-    .select('id, amount, status, payment_method, ds_authorisation_code, created_at, confirmed_at')
-    .eq('invoice_id', id)
-    .order('created_at', { ascending: false })
-
-  const { data: workLogs } = await supabase
-    .from('work_logs')
-    .select('id, work_date, hours, start_time, end_time, note')
-    .eq('invoice_id', id)
-    .is('deleted_at', null)
-    .order('work_date', { ascending: true })
-
-  const deliveries = await findInvoiceDeliveries(id)
-
-  const { data: paymentFollowUp } = await supabase
-    .from('invoice_automations')
-    .select(
-      'id, invoice_id, kind, status, run_at, recipient, subject, message, attempt_count, sent_at, cancelled_at, last_error',
-    )
-    .eq('invoice_id', id)
-    .eq('kind', 'payment_follow_up')
-    .maybeSingle()
-
-  const { data: latestFiscalRecord } = await supabase
-    .from('verifactu_ledger')
-    .select('id, record_payload')
-    .eq('invoice_id', id)
-    .order('chain_sequence', { ascending: false })
-    .limit(1)
-    .maybeSingle()
-
-  let latestFiscalOutbox = null
-  if (latestFiscalRecord?.id) {
-    const result = await supabase
+    const { data: outbox } = await supabase
       .from('verifactu_outbox')
       .select('state, next_attempt_at, last_error')
-      .eq('ledger_id', latestFiscalRecord.id)
+      .eq('ledger_id', record.id)
       .maybeSingle()
-    latestFiscalOutbox = result.data
-  }
+    return { record, outbox }
+  })()
+
+  const [
+    { data: items },
+    { data: settings },
+    { data: payments },
+    { data: workLogs },
+    deliveries,
+    { data: paymentFollowUp },
+    { record: latestFiscalRecord, outbox: latestFiscalOutbox },
+  ] = await Promise.all([
+    supabase
+      .from('invoice_items')
+      .select('id, position, description, quantity, unit_price, vat_rate, subtotal')
+      .eq('invoice_id', id)
+      .order('position'),
+    supabase.from('settings').select('*').eq('id', 1).maybeSingle(),
+    supabase
+      .from('invoice_payments')
+      .select('id, amount, status, payment_method, ds_authorisation_code, created_at, confirmed_at')
+      .eq('invoice_id', id)
+      .order('created_at', { ascending: false }),
+    supabase
+      .from('work_logs')
+      .select('id, work_date, hours, start_time, end_time, note')
+      .eq('invoice_id', id)
+      .is('deleted_at', null)
+      .order('work_date', { ascending: true }),
+    findInvoiceDeliveries(id),
+    supabase
+      .from('invoice_automations')
+      .select(
+        'id, invoice_id, kind, status, run_at, recipient, subject, message, attempt_count, sent_at, cancelled_at, last_error',
+      )
+      .eq('invoice_id', id)
+      .eq('kind', 'payment_follow_up')
+      .maybeSingle(),
+    fiscalStatusPromise,
+  ])
 
   const issueDateLabel =
     invoice.status === 'draft'

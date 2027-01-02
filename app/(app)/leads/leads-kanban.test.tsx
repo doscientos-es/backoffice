@@ -60,7 +60,6 @@ const DRAGGABLE_LEAD: KanbanLead = {
   recent_interactions: [],
   next_action: null,
   scheduled_meeting_at: null,
-  scheduled_meeting_duration_minutes: null,
 }
 
 type HappyDOMWindow = Window & {

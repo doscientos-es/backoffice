@@ -10,7 +10,7 @@ import {
 } from '@doscientos/ui'
 import { Brain, Mail, MessageCircle, Phone, Sparkle as Sparkles } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ComponentProps, type ReactNode, useEffect, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { FormFeedback, useFormFeedback } from '@/components/ui/form-feedback'
@@ -28,7 +28,7 @@ import { readJsonResponse } from '@/lib/utils/http'
 
 import type { MomTestValues } from './[id]/mom-test-checklist'
 import { MomTestQuickDialog } from './[id]/mom-test-quick-dialog'
-import { logLeadCall, logLeadEmail } from './actions'
+import { logLeadCall, logLeadEmail, suggestLeadCallDuration } from './actions'
 import { CallDateField } from './call-date-field'
 import { CallDigestDialog } from './call-digest-dialog'
 import { WhatsAppComposer } from './whatsapp-composer'
@@ -139,7 +139,6 @@ export function LeadFastActions({ lead, aiEnabled, senderName }: Props) {
         leadLanguage={lead.language}
         senderName={senderName}
         aiEnabled={aiEnabled}
-        defaultDurationMinutes={lead.scheduled_meeting_duration_minutes}
       />
       <QuickWhatsAppDialog
         leadId={lead.id}
@@ -201,9 +200,16 @@ function QuickWhatsAppDialog({
   )
 }
 
-function IconTrigger({ label, children }: { label: string; children: ReactNode }) {
+function IconTrigger({
+  label,
+  children,
+  ...triggerProps
+}: ComponentProps<typeof Button> & {
+  label: string
+}) {
   return (
     <Button
+      {...triggerProps}
       type="button"
       variant="ghost"
       size="icon-sm"
@@ -255,7 +261,6 @@ function CallDialog({
   leadLanguage,
   senderName,
   aiEnabled,
-  defaultDurationMinutes,
 }: {
   leadId: string
   leadName: string
@@ -264,7 +269,6 @@ function CallDialog({
   leadLanguage?: string | null
   senderName: string
   aiEnabled: boolean
-  defaultDurationMinutes: number | null
 }) {
   const [open, setOpen] = useState(false)
   const [digestOpen, setDigestOpen] = useState(false)
@@ -274,15 +278,28 @@ function CallDialog({
   const [momTestValues, setMomTestValues] = useState<MomTestValues | null>(null)
   const [whatsappOpen, setWhatsappOpen] = useState(false)
   const [notes, setNotes] = useState('')
-  const [duration, setDuration] = useState(() => defaultDurationMinutes?.toString() ?? '')
+  const [durationInput, setDurationInput] = useState<string | null>(null)
+  const [suggestedDuration, setSuggestedDuration] = useState<number | null>(null)
+  const duration = durationInput ?? suggestedDuration?.toString() ?? ''
   const [callDate, setCallDate] = useState(todayIsoLocal)
   const [outcome, setOutcome] = useState<CallOutcome>('connected')
   const feedback = useFormFeedback()
   const router = useRouter()
 
   useEffect(() => {
-    if (open) setDuration(defaultDurationMinutes?.toString() ?? '')
-  }, [defaultDurationMinutes, open])
+    if (!open) return
+
+    let active = true
+    void suggestLeadCallDuration({ leadId }).then(
+      (result) => {
+        if (active && result.ok) setSuggestedDuration(result.durationMinutes)
+      },
+      () => undefined,
+    )
+    return () => {
+      active = false
+    }
+  }, [leadId, open])
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -297,7 +314,7 @@ function CallDialog({
     if (!res.ok) return feedback.setError(res.error)
     feedback.setSuccess('Llamada registrada')
     setNotes('')
-    setDuration(defaultDurationMinutes?.toString() ?? '')
+    setDurationInput(null)
     setCallDate(todayIsoLocal())
     setDigestKey((key) => key + 1)
     router.refresh()
@@ -324,7 +341,11 @@ function CallDialog({
         title="Registrar llamada"
         description={leadPhone ? `Teléfono: ${leadPhone}` : 'Sin teléfono guardado.'}
         open={open}
-        onOpenChange={setOpen}
+        onOpenChange={(nextOpen) => {
+          setDurationInput(null)
+          setSuggestedDuration(null)
+          setOpen(nextOpen)
+        }}
       >
         <form onSubmit={onSubmit} className="flex flex-col gap-3">
           <div className="grid grid-cols-2 gap-3">
@@ -353,7 +374,7 @@ function CallDialog({
                 min={0}
                 max={600}
                 value={duration}
-                onChange={(e) => setDuration(e.target.value)}
+                onChange={(e) => setDurationInput(e.target.value)}
                 placeholder="0"
               />
             </div>
