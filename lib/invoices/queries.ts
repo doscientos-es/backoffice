@@ -97,7 +97,7 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
     .order(sort, order)
   if (sort === 'issue_date') list.order('issued_at', order)
 
-  const [listRes, pendingRes, overdueRes, paidMonthRes, verifactuKoRes] = await Promise.all([
+  const [listRes, pendingRes, overdueRes, paidMonthRes] = await Promise.all([
     list.order('id').range(from, to),
     notDeleted(supabase.from('invoices').select('total', { count: 'exact' })).eq(
       'status',
@@ -110,10 +110,6 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
     notDeleted(supabase.from('invoices').select('total'))
       .eq('status', 'paid')
       .gte('issue_date', monthStart),
-    notDeleted(supabase.from('invoices').select('id', { count: 'exact', head: true })).in(
-      'verifactu_status',
-      ['rejected', 'error'],
-    ),
   ])
 
   if (listRes.error) log.error({ err: listRes.error.message }, 'list_invoices_failed')
@@ -166,7 +162,6 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
       overdueTotal,
       overdueCount: overdueRes.count ?? 0,
       paidMonthTotal,
-      verifactuKoCount: verifactuKoRes.count ?? 0,
     },
     error: listRes.error?.message ?? null,
   }

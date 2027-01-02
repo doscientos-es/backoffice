@@ -65,7 +65,6 @@ describe('listInvoices loading', () => {
       overdueTotal: 50,
       overdueCount: 1,
       paidMonthTotal: 50,
-      verifactuKoCount: 1,
     })
   })
 
