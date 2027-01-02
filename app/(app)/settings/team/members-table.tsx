@@ -137,7 +137,7 @@ export function MembersTable({
                 </TableHead>
                 <TableHead
                   scope="col"
-                  className="h-8 w-[6.25rem] px-2 text-xs text-muted-foreground sm:w-32 sm:px-4"
+                  className="h-8 w-32 px-4 text-xs text-muted-foreground max-sm:hidden"
                 >
                   Rol
                 </TableHead>
@@ -153,7 +153,7 @@ export function MembersTable({
               {visibleMembers.map((member) => {
                 const status = memberStatus(member)
                 return (
-                  <TableRow key={member.id} className="group relative focus-within:bg-muted/50">
+                  <TableRow key={member.id} className="relative focus-within:bg-muted/50">
                     <TableCell className="px-3 py-2.5 sm:px-4">
                       <button
                         type="button"
@@ -171,13 +171,16 @@ export function MembersTable({
                               </span>
                             )}
                           </span>
-                          <span className="block truncate text-xs text-muted-foreground">
+                          <span className="block truncate text-xs text-muted-foreground max-sm:hidden">
                             {member.email}
+                          </span>
+                          <span className="truncate text-xs text-muted-foreground sm:hidden">
+                            {ROLE_LABELS[member.role]}
                           </span>
                         </span>
                       </button>
                     </TableCell>
-                    <TableCell className="px-2 text-xs whitespace-normal sm:px-4 sm:text-sm">
+                    <TableCell className="px-4 whitespace-normal max-sm:hidden">
                       {ROLE_LABELS[member.role]}
                     </TableCell>
                     <TableCell className="px-2 sm:px-4">
