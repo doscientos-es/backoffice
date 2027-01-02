@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { usePasskeyVerification } from '@/components/security/use-passkey-verification'
 import { Button } from '@/components/ui/button'
+import { Field, FieldDescription, FieldLabel } from '@/components/ui/field'
 import { FormFeedback, useFormFeedback } from '@/components/ui/form-feedback'
 import { Select } from '@/components/ui/select'
 import type { AccessScope, MemberRole } from '@/lib/auth'
@@ -32,7 +33,7 @@ interface Props {
   leadsAssignable: boolean
 }
 
-export function MemberRowActions({
+export function MemberAccessActions({
   memberId,
   memberEmail,
   role,
@@ -176,83 +177,103 @@ export function MemberRowActions({
   }
 
   return (
-    <div className="flex items-center justify-end gap-2">
+    <div className="space-y-5">
       {challenge}
+      <section className="space-y-3">
+        <h2 className="font-medium">Rol y permisos</h2>
+        <div className="grid gap-3 min-[400px]:grid-cols-2">
+          <Field>
+            <FieldLabel htmlFor="member-role">Rol</FieldLabel>
+            <Select
+              id="member-role"
+              value={selectedRole}
+              disabled={disabledRoleSelect || feedback.pending}
+              onChange={onRoleChange}
+            >
+              {ROLE_OPTIONS.filter(
+                (option) => canEditOwner || option.value !== 'owner' || targetIsOwner,
+              ).map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="member-scope">Alcance</FieldLabel>
+            <Select
+              id="member-scope"
+              value={fullScopeRole ? 'all' : selectedScope}
+              disabled={isSelf || isDeactivated || fullScopeRole || feedback.pending}
+              onChange={onScopeChange}
+            >
+              {ACCESS_SCOPE_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </Select>
+          </Field>
+        </div>
+        <FieldDescription>
+          {ROLE_OPTIONS.find((option) => option.value === selectedRole)?.description}
+        </FieldDescription>
+      </section>
+
+      {canEditLeads && (
+        <section className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border p-3">
+          <h2 className="font-medium">Reparto automático de leads</h2>
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={feedback.pending}
+            onClick={onToggleLeadsAssignable}
+            aria-label="Participar en el reparto automático de leads"
+            aria-pressed={leadsAssignable}
+          >
+            {leadsAssignable ? 'Incluido' : 'Excluido'}
+          </Button>
+        </section>
+      )}
+
+      <section className="space-y-2 border-t border-border pt-3">
+        <h2 className="font-medium">Cuenta</h2>
+        <div className="flex flex-wrap gap-2">
+          {isPending && (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={feedback.pending}
+              onClick={onResendInvite}
+            >
+              Reenviar invitación
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={isSelf || feedback.pending || (targetIsOwner && !canEditOwner)}
+            onClick={onToggleActive}
+          >
+            {isDeactivated ? 'Reactivar cuenta' : 'Desactivar cuenta'}
+          </Button>
+          {canDelete && (
+            <Button
+              type="button"
+              size="sm"
+              variant="destructive"
+              disabled={feedback.pending}
+              onClick={onDelete}
+            >
+              Eliminar cuenta
+            </Button>
+          )}
+        </div>
+      </section>
       <FormFeedback state={feedback.state} pendingLabel="Guardando…" />
-      {canEditLeads ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={feedback.pending}
-          onClick={onToggleLeadsAssignable}
-          title={
-            leadsAssignable
-              ? 'Excluir del reparto automático de leads'
-              : 'Incluir en el reparto automático de leads'
-          }
-        >
-          {leadsAssignable ? 'Leads: sí' : 'Leads: no'}
-        </Button>
-      ) : null}
-      {isPending ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={feedback.pending}
-          onClick={onResendInvite}
-        >
-          Reenviar
-        </Button>
-      ) : null}
-      <Select
-        value={selectedRole}
-        disabled={disabledRoleSelect || feedback.pending}
-        className="h-8 w-36"
-        onChange={onRoleChange}
-        aria-label="Rol"
-      >
-        {ROLE_OPTIONS.filter((option) => canEditOwner || option.value !== 'owner').map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </Select>
-      <Select
-        value={fullScopeRole ? 'all' : selectedScope}
-        disabled={isSelf || isDeactivated || fullScopeRole || feedback.pending}
-        className="h-8 w-36"
-        onChange={onScopeChange}
-        aria-label="Alcance de registros"
-        title={ACCESS_SCOPE_OPTIONS.find((option) => option.value === selectedScope)?.description}
-      >
-        {ACCESS_SCOPE_OPTIONS.map((option) => (
-          <option key={option.value} value={option.value}>
-            {option.label}
-          </option>
-        ))}
-      </Select>
-      <Button
-        type="button"
-        size="sm"
-        variant="outline"
-        disabled={isSelf || feedback.pending || (targetIsOwner && !canEditOwner)}
-        onClick={onToggleActive}
-      >
-        {isDeactivated ? 'Reactivar' : 'Desactivar'}
-      </Button>
-      {canDelete ? (
-        <Button
-          type="button"
-          size="sm"
-          variant="destructive"
-          disabled={feedback.pending}
-          onClick={onDelete}
-        >
-          Eliminar
-        </Button>
-      ) : null}
     </div>
   )
 }

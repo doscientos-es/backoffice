@@ -163,8 +163,9 @@ describe('SettingsNav – responsive layout', () => {
     expect(nav?.className).toContain('flex-col')
     expect(nav?.className).toContain('flex')
     expect(nav?.className).not.toContain('overflow-x-auto')
-    expect(nav?.parentElement?.className).toContain('xl:block')
-    expect(nav?.closest('aside')?.className).toContain('xl:sticky')
+    expect(nav?.parentElement?.className).toContain('settings-sidebar-desktop')
+    expect(nav?.closest('aside')?.className).toContain('lg:sticky')
+    expect(nav?.closest('aside')?.className).toContain('lg:h-dvh')
   })
 
   it('keeps the sub-sidebar and mobile picker in one layout item', () => {

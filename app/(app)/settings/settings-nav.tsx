@@ -109,7 +109,7 @@ function SettingsLinks({
                   aria-current={active ? 'page' : undefined}
                   onClick={onNavigate}
                   className={cn(
-                    'group relative flex min-h-11 items-center gap-2 rounded-md px-2.5 py-2 text-sm transition-colors focus-visible:outline-primary xl:min-h-9',
+                    'group flex min-h-11 items-center gap-2 rounded-md px-2.5 py-2 text-sm transition-colors focus-visible:outline-primary lg:min-h-8',
                     active
                       ? 'bg-primary/10 font-medium text-primary'
                       : 'text-foreground/80 hover:bg-muted hover:text-foreground',
@@ -141,18 +141,19 @@ export function SettingsNav({ canManageTeam }: { canManageTeam: boolean }) {
     .find((item) => isActive(pathname, item.href))
 
   return (
-    <aside className="min-w-0 xl:sticky xl:top-0">
-      <div className="hidden xl:block">
+    <aside className="min-w-0 lg:sticky lg:top-0 lg:h-dvh lg:border-r lg:border-border lg:bg-card">
+      <div className="settings-sidebar-desktop h-full flex-col">
+        <p className="px-4 pt-5 pb-4 text-sm font-semibold">Ajustes</p>
         <nav
           aria-label="Secciones de ajustes"
-          className="flex max-h-[calc(100dvh-4rem)] w-full flex-col gap-4 overflow-y-auto rounded-xl border border-border bg-card px-2.5 py-4"
+          className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2.5 pb-3"
         >
           <SettingsLinks groups={groups} pathname={pathname} />
-          <span className="px-3 text-xs text-muted-foreground">v{version}</span>
+          <span className="mt-auto px-2.5 pt-4 text-xs text-muted-foreground">v{version}</span>
         </nav>
       </div>
 
-      <div className="xl:hidden">
+      <div className="settings-section-picker">
         <Drawer
           trigger={
             <button

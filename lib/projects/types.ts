@@ -5,6 +5,7 @@
 export const PROJECT_LIST_PAGE_SIZE = 25
 export const PROJECT_TASKS_LIMIT = 20
 export const PROJECT_RELATED_LIMIT = 10
+export const OPEN_PROJECT_STATUSES = ['planning', 'active', 'on_hold'] as const
 
 // ─── List ─────────────────────────────────────────────────────────────────────
 

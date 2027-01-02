@@ -15,6 +15,7 @@ import { publicEnv } from '@/lib/env'
 import { parseGithubRepoUrl } from '@/lib/integrations/github-sync'
 import { PROJECT_CREATION_ROLES } from '@/lib/permissions'
 import { buildPortalAccessPatch } from '@/lib/portal/access'
+import { OPEN_PROJECT_STATUSES } from '@/lib/projects/types'
 import { uuidIdInput } from '@/lib/schemas/common'
 import { UpdatePortalAccessInput } from '@/lib/schemas/portal'
 import {
@@ -160,6 +161,34 @@ export const updateProjectWorkspacePaths = defineAction({
     if (error) throw new Error(error.message)
     if (!data) throw new VersionConflictError()
     return { version: Number(data.version) }
+  },
+})
+
+export const setProjectFinished = defineAction({
+  name: 'projects.setFinished',
+  schema: z.object({
+    id: z.guid(),
+    expectedVersion: z.number().int().positive(),
+    finished: z.boolean(),
+  }),
+  roles: PROJECT_CREATION_ROLES,
+  revalidate: (_payload, input) => ['/projects', `/projects/${input.id}`],
+  handler: async ({ id, expectedVersion, finished }) => {
+    const supabase = await createServerClient()
+    const update = supabase
+      .from('projects')
+      .update({ status: finished ? 'done' : 'active' })
+      .eq('id', id)
+      .eq('version', expectedVersion)
+      .is('deleted_at', null)
+    const { data, error } = await (
+      finished ? update.in('status', OPEN_PROJECT_STATUSES) : update.eq('status', 'done')
+    )
+      .select('id')
+      .maybeSingle()
+
+    if (error) throw new Error(error.message)
+    if (!data) throw new VersionConflictError()
   },
 })
 
