@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2027-01-02 — v0.1.319
+
+### Nuevas funciones
+
+- Rediseña Equipo y añade el cierre de proyectos
+
 ## 2027-01-02 — v0.1.318
 
 ### Nuevas funciones

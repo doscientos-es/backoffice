@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.319",
+      "date": "2027-01-02",
+      "title": "v0.1.319",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Rediseña Equipo y añade el cierre de proyectos"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "24e6261aa8e155486d9f8b104492eab9b6cf2424",
+          "type": "feat",
+          "scope": "backoffice",
+          "breaking": false,
+          "description": "Rediseña Equipo y añade el cierre de proyectos"
+        }
+      ]
+    },
+    {
       "version": "0.1.318",
       "date": "2027-01-02",
       "title": "v0.1.318",
