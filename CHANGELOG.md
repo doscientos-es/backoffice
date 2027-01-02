@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2027-01-02 — v0.1.318
+
+### Nuevas funciones
+
+- Integra las nóminas en la ficha de cada persona (#75)
+
 ## 2027-01-02 — v0.1.317
 
 ### Correcciones

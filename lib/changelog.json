@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.318",
+      "date": "2027-01-02",
+      "title": "v0.1.318",
+      "sections": [
+        {
+          "title": "Nuevas funciones",
+          "items": [
+            "Integra las nóminas en la ficha de cada persona (#75)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "ece6d3b8de55de5e71b45696df3cd614106c4f35",
+          "type": "feat",
+          "scope": "equipo",
+          "breaking": false,
+          "description": "Integra las nóminas en la ficha de cada persona (#75)"
+        }
+      ]
+    },
+    {
       "version": "0.1.317",
       "date": "2027-01-02",
       "title": "v0.1.317",
