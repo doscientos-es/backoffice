@@ -2,19 +2,14 @@ import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const {
-  capturedListPageProps,
-  getVerifactuOperationalHealth,
-  listInvoiceClientOptions,
-  listInvoices,
-  requireUser,
-} = vi.hoisted(() => ({
-  capturedListPageProps: { current: null as unknown },
-  getVerifactuOperationalHealth: vi.fn(),
-  listInvoiceClientOptions: vi.fn(),
-  listInvoices: vi.fn(),
-  requireUser: vi.fn(),
-}))
+const { capturedListPageProps, listInvoiceClientOptions, listInvoices, requireUser } = vi.hoisted(
+  () => ({
+    capturedListPageProps: { current: null as unknown },
+    listInvoiceClientOptions: vi.fn(),
+    listInvoices: vi.fn(),
+    requireUser: vi.fn(),
+  }),
+)
 
 vi.mock('./invoices-list', () => ({
   InvoicesList: (props: unknown) => {
@@ -24,7 +19,6 @@ vi.mock('./invoices-list', () => ({
 }))
 vi.mock('@/lib/auth', () => ({ requireUser }))
 vi.mock('@/lib/invoices/queries', () => ({ listInvoices, listInvoiceClientOptions }))
-vi.mock('@/lib/verifactu/health', () => ({ getVerifactuOperationalHealth }))
 
 import InvoicesPage from './page'
 
@@ -69,17 +63,8 @@ describe('InvoicesPage', () => {
         overdueTotal: 0,
         overdueCount: 0,
         paidMonthTotal: 0,
-        verifactuKoCount: 0,
       },
       error: null,
-    })
-    getVerifactuOperationalHealth.mockResolvedValue({
-      queueAvailable: true,
-      pending: 0,
-      retrying: 0,
-      blocked: 0,
-      diagnostic: { status: 'passed', ranAt: null },
-      certificate: { status: 'ok', expiresAt: null, daysRemaining: null },
     })
 
     renderToStaticMarkup(await InvoicesPage({ searchParams: Promise.resolve({}) }))
@@ -105,7 +90,7 @@ describe('InvoicesPage', () => {
     ).toEqual([])
   })
 
-  it('does not render the synthetic AEAT diagnostic card in the summary', async () => {
+  it('shows collection totals without historical Verifactu metrics', async () => {
     requireUser.mockResolvedValue({ id: 'user-1', role: 'owner' })
     listInvoices.mockResolvedValue({
       data: [],
@@ -116,26 +101,18 @@ describe('InvoicesPage', () => {
         overdueTotal: 0,
         overdueCount: 0,
         paidMonthTotal: 0,
-        verifactuKoCount: 0,
       },
       error: null,
-    })
-    getVerifactuOperationalHealth.mockResolvedValue({
-      queueAvailable: true,
-      pending: 0,
-      retrying: 0,
-      blocked: 0,
-      diagnostic: { status: 'passed', ranAt: null },
-      certificate: { status: 'ok', expiresAt: null, daysRemaining: null },
     })
 
     await InvoicesPage({ searchParams: Promise.resolve({}) })
 
     const props = capturedListPageProps.current as { summary: ReactElement }
     const summaryMarkup = renderToStaticMarkup(props.summary)
-    expect(summaryMarkup).not.toContain('Diagnóstico AEAT')
-    expect(summaryMarkup).not.toContain('Suite sintética obligatoria')
-    expect(summaryMarkup).not.toContain('Vigente')
+    expect(summaryMarkup).toContain('Pendientes de cobro')
+    expect(summaryMarkup).not.toContain('Histórico de Verifactu')
+    expect(summaryMarkup).not.toContain('Incidencias fiscales históricas')
+    expect(summaryMarkup).not.toContain('Vigencia del certificado')
   })
 
   it('offers clients without invoices and filters by ID from the URL', async () => {
@@ -154,16 +131,8 @@ describe('InvoicesPage', () => {
         overdueTotal: 0,
         overdueCount: 0,
         paidMonthTotal: 0,
-        verifactuKoCount: 0,
       },
       error: null,
-    })
-    getVerifactuOperationalHealth.mockResolvedValue({
-      queueAvailable: true,
-      pending: 0,
-      retrying: 0,
-      blocked: 0,
-      certificate: { status: 'ok', expiresAt: null, daysRemaining: null },
     })
 
     renderToStaticMarkup(

@@ -48,7 +48,6 @@ type InvoiceStats = {
   overdueTotal: number
   overdueCount: number
   paidMonthTotal: number
-  verifactuKoCount: number
 }
 
 export const INVOICE_SORT_COLUMNS = [

@@ -1,13 +1,4 @@
-import {
-  TriangleAlert as AlertTriangle,
-  CircleCheck as CheckCircle2,
-  ChevronDown,
-  Clock,
-  KeyRound,
-  RefreshCcw,
-  Send,
-  ShieldAlert,
-} from 'lucide-react'
+import { TriangleAlert as AlertTriangle, CircleCheck as CheckCircle2, Clock } from 'lucide-react'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { z } from 'zod'
@@ -27,7 +18,6 @@ import { can } from '@/lib/permissions'
 import { INVOICE_STATUS } from '@/lib/status'
 import { formatDate, formatEUR } from '@/lib/utils'
 import { parsePage, parseSortParam, parseStringParam } from '@/lib/utils/search-params'
-import { getVerifactuOperationalHealth } from '@/lib/verifactu/health'
 
 import { InvoiceListRowActions } from './invoice-list-row-actions'
 import { InvoicesList } from './invoices-list'
@@ -78,20 +68,12 @@ export default async function InvoicesPage({
   const page = parsePage(sp)
   const { sort, dir } = parseSortParam(sp, INVOICE_SORT_COLUMNS, 'created_at', 'desc')
 
-  const [{ data, count, stats, filteredTotal, error }, aeatHealth, clients] = await Promise.all([
+  const [{ data, count, stats, filteredTotal, error }, clients] = await Promise.all([
     listInvoices({ q, status, verifactu, leadId, clientId, billingSource, page, sort, dir }),
-    getVerifactuOperationalHealth(),
     listInvoiceClientOptions(),
   ])
 
-  const {
-    pendingTotal,
-    pendingCount,
-    overdueTotal,
-    overdueCount,
-    paidMonthTotal,
-    verifactuKoCount,
-  } = stats
+  const { pendingTotal, pendingCount, overdueTotal, overdueCount, paidMonthTotal } = stats
 
   const hasOtherFilters = Boolean(q || status || verifactu || leadId || billingSource)
   const filteredEmpty =
@@ -105,7 +87,7 @@ export default async function InvoicesPage({
       title="Facturas"
       summary={
         <div className="space-y-3">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
             <StatCard
               label="Pendientes de cobro"
               value={formatEUR(pendingTotal)}
@@ -132,90 +114,7 @@ export default async function InvoicesPage({
               icon={CheckCircle2}
               hint={`Desde ${formatDate(monthStart)}`}
             />
-            <StatCard
-              label="Incidencias fiscales históricas"
-              value={verifactuKoCount}
-              density="inline"
-              tone={verifactuKoCount > 0 ? 'danger' : 'default'}
-              icon={ShieldAlert}
-              hint="Rechazadas por AEAT"
-              href="/invoices?verifactu=rejected"
-            />
           </div>
-          <details className="group rounded-md border border-border bg-card">
-            <summary className="flex min-h-10 cursor-pointer list-none flex-wrap items-center gap-x-2 gap-y-1 rounded-md px-3 py-2 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary [&::-webkit-details-marker]:hidden">
-              <ChevronDown
-                className="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
-                aria-hidden
-              />
-              Histórico de VERI*FACTU
-              {!aeatHealth.queueAvailable ? (
-                <span className="text-xs text-muted-foreground">Cola no disponible</span>
-              ) : aeatHealth.blocked > 0 ? (
-                <span className="text-xs text-muted-foreground">
-                  {aeatHealth.blocked} bloqueadas
-                </span>
-              ) : aeatHealth.retrying > 0 ? (
-                <span className="text-xs text-muted-foreground">
-                  {aeatHealth.retrying} en reintento
-                </span>
-              ) : aeatHealth.pending > 0 ? (
-                <span className="text-xs text-muted-foreground">
-                  {aeatHealth.pending} pendientes
-                </span>
-              ) : null}
-              {aeatHealth.certificate.status !== 'ok' ? (
-                <span className="text-xs text-muted-foreground">Revisar certificado</span>
-              ) : null}
-            </summary>
-            <div className="grid grid-cols-1 gap-2 border-t border-border p-2 sm:grid-cols-2 xl:grid-cols-4">
-              <StatCard
-                label="Cola pendiente"
-                value={aeatHealth.queueAvailable ? aeatHealth.pending : '—'}
-                density="inline"
-                tone={aeatHealth.pending > 0 ? 'warning' : 'default'}
-                icon={Send}
-                hint="En espera o procesando"
-              />
-              <StatCard
-                label="Reintentos"
-                value={aeatHealth.queueAvailable ? aeatHealth.retrying : '—'}
-                density="inline"
-                tone={aeatHealth.retrying > 0 ? 'warning' : 'default'}
-                icon={RefreshCcw}
-                hint="Errores técnicos recuperables"
-                href="/invoices?verifactu=error"
-              />
-              <StatCard
-                label="Bloqueadas"
-                value={aeatHealth.queueAvailable ? aeatHealth.blocked : '—'}
-                density="inline"
-                tone={aeatHealth.blocked > 0 ? 'danger' : 'default'}
-                icon={AlertTriangle}
-                hint="Rechazo o error definitivo"
-                href="/invoices?verifactu=rejected"
-              />
-              <StatCard
-                label="Certificado"
-                value={
-                  aeatHealth.certificate.daysRemaining === null
-                    ? 'Sin fecha'
-                    : `${aeatHealth.certificate.daysRemaining} días`
-                }
-                density="inline"
-                tone={
-                  aeatHealth.certificate.status === 'ok'
-                    ? 'success'
-                    : aeatHealth.certificate.status === 'warning'
-                      ? 'warning'
-                      : 'danger'
-                }
-                icon={KeyRound}
-                hint="Vigencia del certificado P12"
-                href="/settings"
-              />
-            </div>
-          </details>
           {clients.unavailable ? (
             <p role="status" className="text-sm text-muted-foreground">
               No se pudo cargar el filtro de clientes. Puedes seguir usando la búsqueda.
