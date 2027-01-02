@@ -98,7 +98,7 @@ export function MembersTable({
       <div className="overflow-hidden rounded-xl border border-border bg-card">
         <div className="flex min-h-14 flex-wrap items-center justify-between gap-2 px-3 py-2 sm:px-4">
           {members.length > 0 && (
-            <label className="relative min-w-32 flex-1 sm:max-w-64">
+            <div className="relative min-w-32 flex-1 sm:max-w-64">
               <Search
                 className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
                 aria-hidden
@@ -111,7 +111,7 @@ export function MembersTable({
                 onChange={(event) => setQuery(event.target.value)}
                 className="h-8 pl-8"
               />
-            </label>
+            </div>
           )}
           <div className="ml-auto shrink-0">
             <InviteMemberDialog actorRole={actorRole} />
