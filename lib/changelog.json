@@ -1,6 +1,28 @@
 {
   "releases": [
     {
+      "version": "0.1.317",
+      "date": "2027-01-02",
+      "title": "v0.1.317",
+      "sections": [
+        {
+          "title": "Correcciones",
+          "items": [
+            "Retira el histórico de Verifactu del resumen (#74)"
+          ]
+        }
+      ],
+      "changes": [
+        {
+          "sha": "40c00b7798e127342face596033ba2529fb24d0b",
+          "type": "fix",
+          "scope": "facturas",
+          "breaking": false,
+          "description": "Retira el histórico de Verifactu del resumen (#74)"
+        }
+      ]
+    },
+    {
       "version": "0.1.316",
       "date": "2027-01-02",
       "title": "v0.1.316",

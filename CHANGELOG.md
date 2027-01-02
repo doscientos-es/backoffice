@@ -2,6 +2,12 @@
 
 <!-- generado desde Git con Conventional Commits; no editar a mano -->
 
+## 2027-01-02 — v0.1.317
+
+### Correcciones
+
+- Retira el histórico de Verifactu del resumen (#74)
+
 ## 2027-01-02 — v0.1.316
 
 ### Correcciones
