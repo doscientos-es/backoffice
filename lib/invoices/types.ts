@@ -28,6 +28,8 @@ type InvoiceListItem = {
   full_number: string | null
   idfact: string | null
   concepts: string[]
+  title?: string | null
+  sent?: boolean
   status: string | null
   verifactu_status: string | null
   total: number | null
@@ -230,6 +232,8 @@ export type InvoiceStatusPatch = {
 
 /** Data required to insert a new invoice row. */
 export type NewInvoiceData = {
+  id?: string
+  title?: string | null
   client_id: string
   project_id: string | null
   proposal_id?: string | null

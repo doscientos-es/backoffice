@@ -47,11 +47,12 @@ import {
 } from '@/lib/proposals/scope'
 import { uuidIdInput } from '@/lib/schemas/common'
 import {
+  ConfirmInvoiceExternalDeliveryInput,
+  CreateInvoiceDraftInput,
   CreateInvoiceFromProposalInput,
   CreateInvoicesFromProposalPlanInput,
   CreateMonthlyHourlyInvoiceInput,
   CreateRectificationInput,
-  LogInvoiceWhatsappShareInput,
   MarkUncollectibleInput,
   PreviewInvoiceEmailInput,
   RecordInvoicePaymentInput,
@@ -75,6 +76,56 @@ import {
 } from '@/lib/verifactu/outbox'
 
 const log = scopedLogger('invoices.actions')
+
+export const createInvoiceDraft = defineAction<typeof CreateInvoiceDraftInput, { id: string }>({
+  name: 'invoices.createDraft',
+  schema: CreateInvoiceDraftInput,
+  roles: ['owner', 'admin'],
+  revalidate: ['/invoices'],
+  handler: async ({ id, clientId, title }, { user }) => {
+    const [client, series] = await Promise.all([findClientInfo(clientId), findInvoiceSeries()])
+    if (!client) throw new Error('Cliente no encontrado')
+
+    try {
+      return await insertInvoiceWithItems(
+        {
+          id,
+          title,
+          client_id: clientId,
+          project_id: null,
+          series,
+          status: 'draft',
+          currency: 'EUR',
+          subtotal: 0,
+          tax_amount: 0,
+          total: 0,
+          created_by: user.id,
+          client_nif: client.nif,
+          client_name: client.name,
+          client_address_street: client.billing_address_street,
+          client_address_zip: client.billing_address_zip,
+          client_address_city: client.billing_address_city,
+          client_address_province: client.billing_address_province,
+          client_address_country: client.billing_address_country,
+        },
+        [],
+      )
+    } catch (error) {
+      const supabase = await createServerClient()
+      const { data: existing } = await supabase
+        .from('invoices')
+        .select('id')
+        .eq('id', id)
+        .eq('created_by', user.id)
+        .eq('client_id', clientId)
+        .eq('status', 'draft')
+        .is('deleted_at', null)
+        .maybeSingle()
+      if (existing) return { id }
+      throw error
+    }
+  },
+})
 
 function outboxIdFromRpc(data: unknown): string {
   const row = Array.isArray(data) ? data[0] : data
@@ -822,6 +873,7 @@ export const updateInvoice = defineAction<typeof UpdateInvoiceInputSchema, { ver
     const headerPatch: Record<string, unknown> = {}
     if (input.title !== undefined) headerPatch.title = input.title || null
     if (input.issue_date) headerPatch.issue_date = input.issue_date
+    if (input.operation_date !== undefined) headerPatch.operation_date = input.operation_date
     if (input.due_date !== undefined) headerPatch.due_date = input.due_date ?? null
     if (input.notes !== undefined) headerPatch.notes = input.notes
     if (input.payment_terms !== undefined) headerPatch.payment_terms = input.payment_terms ?? null
@@ -1002,11 +1054,11 @@ export const previewInvoiceEmail = defineAction<
  */
 export const sendInvoiceEmail = defineAction<
   typeof SendInvoiceEmailInput,
-  { portalUrl: string; mocked: boolean; attachedPdf: boolean }
+  { portalUrl: string; mocked: boolean; attachedPdf: boolean; recorded: boolean }
 >({
   name: 'invoices.sendEmail',
   schema: SendInvoiceEmailInput,
-  revalidate: (_p, input) => [`/invoices/${input.id}`],
+  revalidate: (_p, input) => [`/invoices/${input.id}`, '/invoices'],
   handler: async (input, { user }) => {
     const { id, to: overrideTo, message, attachPdf } = input
 
@@ -1033,7 +1085,7 @@ export const sendInvoiceEmail = defineAction<
       tags: { invoice_id: id, kind: 'invoice_link' },
     })
 
-    await insertInvoiceDelivery({
+    const recorded = await insertInvoiceDelivery({
       invoiceId: id,
       channel: 'email',
       recipient,
@@ -1042,6 +1094,9 @@ export const sendInvoiceEmail = defineAction<
       mocked: result.mocked,
       sentBy: user.id,
     })
+    if (!recorded || result.mocked) {
+      return { portalUrl, mocked: result.mocked, attachedPdf: Boolean(attachment), recorded }
+    }
     const sentAt = new Date().toISOString()
     after(async () => {
       try {
@@ -1051,7 +1106,7 @@ export const sendInvoiceEmail = defineAction<
       }
     })
 
-    return { portalUrl, mocked: result.mocked, attachedPdf: Boolean(attachment) }
+    return { portalUrl, mocked: result.mocked, attachedPdf: Boolean(attachment), recorded }
   },
 })
 
@@ -1060,15 +1115,13 @@ export const sendInvoiceEmail = defineAction<
  * The message itself is composed in WhatsApp by the team member, so this only
  * keeps the delivery history complete for later diagnosis.
  */
-export const logInvoiceWhatsappShare = defineAction<
-  typeof LogInvoiceWhatsappShareInput,
-  { portalUrl: string }
->({
-  name: 'invoices.logWhatsappShare',
-  schema: LogInvoiceWhatsappShareInput,
-  revalidate: (_p, input) => [`/invoices/${input.id}`],
+export const confirmInvoiceExternalDelivery = defineAction({
+  name: 'invoices.confirmExternalDelivery',
+  schema: ConfirmInvoiceExternalDeliveryInput,
+  roles: ['owner', 'admin', 'member'],
+  revalidate: (_p, input) => [`/invoices/${input.id}`, '/invoices'],
   handler: async (input, { user }) => {
-    const { id, phone } = input
+    const { id, channel, recipient } = input
 
     const invoice = await findInvoiceForEmail(id)
     if (!invoice) throw new Error('Factura no encontrada')
@@ -1076,12 +1129,13 @@ export const logInvoiceWhatsappShare = defineAction<
     if (!invoice.is_client_visible) throw new Error('La factura no es visible para el cliente')
     if (!invoice.portal_token) throw new Error('La factura no tiene token de portal')
 
-    await insertInvoiceDelivery({
+    const recorded = await insertInvoiceDelivery({
       invoiceId: id,
-      channel: 'whatsapp',
-      recipient: phone,
+      channel,
+      recipient,
       sentBy: user.id,
     })
+    if (!recorded) throw new Error('No se pudo registrar el envío. Vuelve a confirmar el envío.')
     const sentAt = new Date().toISOString()
     after(async () => {
       try {
@@ -1091,8 +1145,7 @@ export const logInvoiceWhatsappShare = defineAction<
       }
     })
 
-    const appUrl = externalAppUrl(publicEnv.NEXT_PUBLIC_APP_URL)
-    return { portalUrl: `${appUrl}/p/invoice/${invoice.portal_token}` }
+    return {}
   },
 })
 

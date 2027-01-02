@@ -77,7 +77,7 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
     if (params.q && params.q.length > 0) {
       const pattern = `%${escapeIlike(params.q)}%`
       query = query.or(
-        `full_number.ilike.${pattern},idfact.ilike.${pattern},client_name.ilike.${pattern}`,
+        `full_number.ilike.${pattern},idfact.ilike.${pattern},client_name.ilike.${pattern},title.ilike.${pattern}`,
       )
     }
     if (params.status) query = query.eq('status', params.status)
@@ -90,8 +90,11 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
   const sort = params.sort ?? 'issued_at'
   const order = { ascending: params.dir === 'asc', nullsFirst: false }
   const list = filtered(
-    'id, client_id, lead_id, billing_source, full_number, idfact, status, verifactu_status, total, issue_date, due_date, client_name, proposal_id, proposals(id, number, title), invoice_items(description, position)',
-  ).order(sort, order)
+    'id, title, client_id, lead_id, billing_source, full_number, idfact, status, verifactu_status, total, issue_date, due_date, client_name, proposal_id, proposals(id, number, title), invoice_items(description, position), invoice_deliveries(id)',
+  )
+    .eq('invoice_deliveries.mocked', false)
+    .limit(1, { referencedTable: 'invoice_deliveries' })
+    .order(sort, order)
   if (sort === 'issue_date') list.order('issued_at', order)
 
   const [listRes, pendingRes, overdueRes, paidMonthRes, verifactuKoRes] = await Promise.all([
@@ -133,6 +136,8 @@ export async function listInvoices(params: InvoiceListParams): Promise<InvoiceLi
       billing_source: parseInvoiceBillingSource(i.billing_source) ?? 'backoffice',
       full_number: (i.full_number as string | null) ?? null,
       idfact: (i.idfact as string | null) ?? null,
+      title: i.title ?? null,
+      sent: Boolean(i.invoice_deliveries?.length),
       concepts: invoiceConcepts(
         (
           i as unknown as {
@@ -372,6 +377,7 @@ export async function findClientInfo(clientId: string): Promise<ClientInfo | nul
       'name, nif, billing_address_street, billing_address_zip, billing_address_city, billing_address_province, billing_address_country',
     )
     .eq('id', clientId)
+    .is('deleted_at', null)
     .maybeSingle()
   if (!data) return null
   return {
@@ -419,6 +425,7 @@ export async function insertInvoiceWithItems(
     .single()
   if (invoiceError || !invoice)
     throw new Error(invoiceError?.message ?? 'No se pudo crear la factura')
+  if (!items.length) return { id: invoice.id as string }
 
   const { error: itemsError } = await supabase
     .from('invoice_items')
@@ -528,7 +535,7 @@ export async function insertInvoiceDelivery(entry: {
   providerMessageId?: string | null
   mocked?: boolean
   sentBy: string
-}): Promise<void> {
+}): Promise<boolean> {
   const supabase = await createServerClient()
   const { error } = await supabase.from('invoice_deliveries').insert({
     invoice_id: entry.invoiceId,
@@ -544,6 +551,7 @@ export async function insertInvoiceDelivery(entry: {
       { invoiceId: entry.invoiceId, channel: entry.channel, err: error.message },
       'insert_invoice_delivery_failed',
     )
+  return !error
 }
 
 /** Returns the invoice deliveries, most recent first. */

@@ -15,6 +15,7 @@ import { z } from 'zod'
 import { StatCard } from '@/components/layout/stat-card'
 import { StatusBadge } from '@/components/ui/status-badge'
 import { requireUser } from '@/lib/auth'
+import { invoiceProgress } from '@/lib/invoices/progress'
 import { listInvoiceClientOptions, listInvoices } from '@/lib/invoices/queries'
 import {
   INVOICE_BILLING_SOURCE_LABELS,
@@ -23,7 +24,7 @@ import {
   parseInvoiceBillingSource,
 } from '@/lib/invoices/types'
 import { can } from '@/lib/permissions'
-import { INVOICE_STATUS, VERIFACTU_STATUS } from '@/lib/status'
+import { INVOICE_STATUS } from '@/lib/status'
 import { formatDate, formatEUR } from '@/lib/utils'
 import { parsePage, parseSortParam, parseStringParam } from '@/lib/utils/search-params'
 import { getVerifactuOperationalHealth } from '@/lib/verifactu/health'
@@ -31,6 +32,7 @@ import { getVerifactuOperationalHealth } from '@/lib/verifactu/health'
 import { InvoiceListRowActions } from './invoice-list-row-actions'
 import { InvoicesList } from './invoices-list'
 import { InvoiceRegisterExport } from './monthly-register-export'
+import { NewInvoiceDraftButton } from './new-invoice-draft-button'
 
 export const metadata: Metadata = { title: 'Facturas · doscientos' }
 export const dynamic = 'force-dynamic'
@@ -226,8 +228,15 @@ export default async function InvoicesPage({
       filteredEmpty={filteredEmpty}
       error={error ?? undefined}
       searchKey="q"
-      searchPlaceholder="Buscar por cliente, número o IDFACT…"
-      actions={<InvoiceRegisterExport year={now.getFullYear()} />}
+      searchPlaceholder="Buscar por cliente, nombre o número…"
+      actions={
+        <>
+          <InvoiceRegisterExport year={now.getFullYear()} />
+          {user.role === 'owner' || user.role === 'admin' ? (
+            <NewInvoiceDraftButton clients={clients.options} />
+          ) : null}
+        </>
+      }
       filters={[
         {
           key: 'client',
@@ -253,7 +262,7 @@ export default async function InvoicesPage({
         { key: 'cliente', label: 'Cliente', sortKey: 'client_name', minWidth: '11rem' },
         { key: 'conceptos', label: 'Conceptos', minWidth: '15rem' },
         { key: 'estado', label: 'Estado', sortKey: 'status' },
-        { key: 'verifactu', label: 'Verifactu' },
+        { key: 'flujo', label: 'Flujo' },
         { key: 'importe', label: 'Importe', align: 'right', sortKey: 'total' },
         { key: 'emision', label: 'Emisión', sortKey: 'issue_date', minWidth: '7rem' },
       ]}
@@ -265,8 +274,18 @@ export default async function InvoicesPage({
         cells: {
           n: {
             content: (
-              <span key="number" className="font-semibold whitespace-nowrap tabular-nums">
-                {i.full_number ?? (i.status === 'draft' ? 'Borrador' : '—')}
+              <span key="number" className="block min-w-0">
+                <span className="block font-semibold whitespace-nowrap tabular-nums">
+                  {i.full_number ?? (i.status === 'draft' ? 'Borrador' : '—')}
+                </span>
+                {i.title ? (
+                  <span
+                    className="line-clamp-2 text-xs font-normal text-muted-foreground"
+                    title={i.title}
+                  >
+                    {i.title}
+                  </span>
+                ) : null}
               </span>
             ),
             value: i.full_number ?? '',
@@ -301,18 +320,13 @@ export default async function InvoicesPage({
             content: <StatusBadge key="status" meta={INVOICE_STATUS} value={i.status ?? ''} />,
             value: i.status ?? '',
           },
-          verifactu: {
-            content:
-              i.status === 'draft' ? (
-                '—'
-              ) : (
-                <StatusBadge
-                  key="verifactu"
-                  meta={VERIFACTU_STATUS}
-                  value={i.verifactu_status ?? ''}
-                />
-              ),
-            value: i.status === 'draft' ? '' : (i.verifactu_status ?? ''),
+          flujo: {
+            content: (
+              <span className="text-sm font-medium whitespace-nowrap">
+                {invoiceProgress(i.status, Boolean(i.sent)).label}
+              </span>
+            ),
+            value: invoiceProgress(i.status, Boolean(i.sent)).label,
           },
           importe: {
             content: (

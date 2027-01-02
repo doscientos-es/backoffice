@@ -35,7 +35,7 @@ export function InvoicesList(props: InvoicesListProps) {
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-border px-3">
               <div className="flex flex-wrap items-center gap-1.5 py-1 text-xs text-muted-foreground">
                 {row.cells.estado?.content}
-                {row.cells.verifactu?.content}
+                {row.cells.flujo?.content}
                 {row.cells.emision?.content}
               </div>
               {row.rowActions}

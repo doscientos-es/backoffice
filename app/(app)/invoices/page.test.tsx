@@ -94,10 +94,10 @@ describe('InvoicesPage', () => {
       filters: Array<{ key: string }>
       searchPlaceholder: string
     }
-    const visibleKeys = ['n', 'cliente', 'conceptos', 'estado', 'verifactu', 'importe', 'emision']
+    const visibleKeys = ['n', 'cliente', 'conceptos', 'estado', 'flujo', 'importe', 'emision']
     expect(props.columns.map((column) => column.key)).toEqual(visibleKeys)
     expect(props.filters.map((filter) => filter.key)).toContain('origin')
-    expect(props.searchPlaceholder).toContain('IDFACT')
+    expect(props.searchPlaceholder).toContain('nombre')
     expect(props.rows).toHaveLength(1)
     expect(Object.keys(props.rows[0]?.cells ?? {})).toEqual(visibleKeys)
     expect(

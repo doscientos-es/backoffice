@@ -25,6 +25,7 @@ interface Props {
   amountPaid: number
   canRecordPayment: boolean
   canRevertPayment: boolean
+  primary?: boolean
   feedback: InvoiceFeedback
   verifyStatusChange: VerifyInvoiceStatusChange
   onChanged: () => void
@@ -37,6 +38,7 @@ export function InvoicePaymentActions({
   amountPaid,
   canRecordPayment,
   canRevertPayment,
+  primary = false,
   feedback,
   verifyStatusChange,
   onChanged,
@@ -92,11 +94,11 @@ export function InvoicePaymentActions({
       {canRecordPayment ? (
         <>
           <Button
-            variant="outline"
-            size="sm"
+            variant={primary ? 'default' : 'outline'}
+            size={primary ? 'lg' : 'sm'}
             disabled={pending}
             onClick={openPayment}
-            className="text-success-foreground hover:text-success-foreground justify-center whitespace-nowrap"
+            className="justify-center whitespace-nowrap"
           >
             <CheckCircle2 className="h-4 w-4" /> Registrar cobro
           </Button>
