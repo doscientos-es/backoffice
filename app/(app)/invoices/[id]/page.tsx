@@ -610,10 +610,12 @@ export default async function InvoiceDetailPage({ params }: { params: Promise<{ 
                 <CardTitle>Acceso del cliente</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-4">
-                <CopyPortalLink
-                  path={`/p/invoice/${invoice.portal_token as string}`}
-                  label="Enlace de pago"
-                />
+                {invoice.status !== 'draft' ? (
+                  <CopyPortalLink
+                    path={`/p/invoice/${invoice.portal_token as string}`}
+                    label="Enlace de pago"
+                  />
+                ) : null}
                 <PortalAccessControls
                   id={invoice.id as string}
                   initialVisible={(invoice.is_client_visible as boolean | null) ?? true}
